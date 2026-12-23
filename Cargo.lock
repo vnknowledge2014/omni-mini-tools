@@ -4625,12 +4625,16 @@ dependencies = [
  "deunicode",
  "gap-core",
  "gap-models",
+ "gap-route",
+ "gap-s1",
  "omni-utility-core",
  "omni-utility-tools",
  "reqwest 0.12.28",
  "serde",
  "serde_json",
+ "serde_yaml",
  "tokio",
+ "toml",
 ]
 
 [[package]]

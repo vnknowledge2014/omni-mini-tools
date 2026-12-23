@@ -15,3 +15,7 @@ tokio.workspace = true
 deunicode.workspace = true
 gap-core.workspace = true
 gap-models.workspace = true
+gap-route.workspace = true
+gap-s1.workspace = true
+toml.workspace = true
+serde_yaml.workspace = true

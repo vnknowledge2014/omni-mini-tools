@@ -34,6 +34,8 @@ default-features = false
 features = ["embed-minimal", "embed-ipc", "adapter-browser", "adapter-computer"]
 [workspace.dependencies.gap-route]
 path = "../GraphProtocol/crates/gap-route"
+[workspace.dependencies.gap-s1]
+path = "../GraphProtocol/crates/gap-s1"
 [workspace.dependencies.gap-ngc-browser]
 path = "../GraphProtocol/adapters/gap-ngc-browser"
 [workspace.dependencies.gap-ngc-computer]
@@ -102,6 +104,7 @@ kamadak-exif = "0.6"
 infer = "0.19"
 quick-xml = "0.37"
 serde_yaml = "0.9"
+toml = "1"
 unicode-names2 = { package = "unicode_names2", version = "1" }
 unicode-general-category = "1"
 similar = "2"
