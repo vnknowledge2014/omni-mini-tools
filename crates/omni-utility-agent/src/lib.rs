@@ -3,29 +3,28 @@
 
 use std::cmp::Reverse;
 use std::collections::{BinaryHeap, HashMap, HashSet};
-use std::sync::LazyLock;
 
 use omni_utility_core::{ErrorCode, ExecuteOptions, ToolError, MAX_BATCH_SIZE, MAX_TASK_STEPS};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
 
+pub mod laya;
+pub mod providers;
+pub mod runner;
 pub mod system1;
-pub use system1::{System1, System1Config, System1Provider};
-
-static LLM_HTTP_CLIENT: LazyLock<reqwest::Client> = LazyLock::new(|| {
-    reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(90))
-        .build()
-        .unwrap_or_default()
-});
-
-static LLM_LOOPBACK_CLIENT: LazyLock<reqwest::Client> = LazyLock::new(|| {
-    reqwest::Client::builder()
-        .no_proxy()
-        .timeout(std::time::Duration::from_secs(90))
-        .build()
-        .unwrap_or_default()
-});
+pub use laya::{
+    LayaCandidate, LayaDecisionConfig, LayaDecisionProvider, LayaDecisionRouter, LayaRouteOutcome,
+};
+pub use providers::{
+    build_anthropic_payload, build_gemini_payload, build_openai_payload, chat, chat_with_fallback,
+    list_provider_presets, load_providers_file, resolve_provider_chain, AgentProvidersFile,
+    AssistantTurn, ChatAttemptResult, ChatMessage, ProviderConfig, ProviderEntry, ProviderKind,
+    ProviderPreset, WireProtocol,
+};
+pub use runner::{
+    run_llm_with_meta_executor, AgentRunResult, EmbeddedAgent, EmbeddedAgentConfig, LlmLoopResult,
+};
+pub use system1::{System1, System1Config, System1Provider, System1RouteReport};
 
 pub(crate) fn is_loopback_url(url: &str) -> bool {
     let trimmed = url.trim();
@@ -48,14 +47,6 @@ pub(crate) fn is_loopback_url(url: &str) -> bool {
         || host
             .parse::<std::net::IpAddr>()
             .is_ok_and(|ip| ip.is_loopback())
-}
-
-fn llm_client_for(url: &str) -> &'static reqwest::Client {
-    if is_loopback_url(url) {
-        &LLM_LOOPBACK_CLIENT
-    } else {
-        &LLM_HTTP_CLIENT
-    }
 }
 
 /// Result of deterministic routing.
@@ -257,7 +248,7 @@ pub fn describe(slug: &str) -> Result<Value, ToolError> {
     }))
 }
 
-fn format_tool_result(slug: &str, out: &omni_utility_core::ToolOutput) -> Value {
+pub(crate) fn format_tool_result(slug: &str, out: &omni_utility_core::ToolOutput) -> Value {
     json!({
         "ok": true,
         "slug": slug,
@@ -271,7 +262,7 @@ fn format_tool_result(slug: &str, out: &omni_utility_core::ToolOutput) -> Value 
     })
 }
 
-fn merge_execute_options(base: &ExecuteOptions, raw: Option<&Value>) -> ExecuteOptions {
+pub(crate) fn merge_execute_options(base: &ExecuteOptions, raw: Option<&Value>) -> ExecuteOptions {
     let mut merged = base.clone();
     let Some(obj) = raw.and_then(Value::as_object) else {
         return merged;
@@ -420,15 +411,15 @@ pub fn execute_meta(name: &str, args: &Value) -> Result<Value, ToolError> {
 }
 
 #[derive(Debug)]
-struct ParsedTaskStep {
-    id: String,
-    slug: String,
-    depends_on: Vec<String>,
-    input: Value,
-    options: Option<Value>,
+pub(crate) struct ParsedTaskStep {
+    pub(crate) id: String,
+    pub(crate) slug: String,
+    pub(crate) depends_on: Vec<String>,
+    pub(crate) input: Value,
+    pub(crate) options: Option<Value>,
 }
 
-fn parse_task_steps(raw_steps: &[Value]) -> Result<Vec<ParsedTaskStep>, ToolError> {
+pub(crate) fn parse_task_steps(raw_steps: &[Value]) -> Result<Vec<ParsedTaskStep>, ToolError> {
     let mut explicit_ids = HashSet::new();
     for step in raw_steps {
         if let Some(id_val) = step.get("id").filter(|v| !v.is_null()) {
@@ -533,7 +524,7 @@ fn parse_task_steps(raw_steps: &[Value]) -> Result<Vec<ParsedTaskStep>, ToolErro
     Ok(steps)
 }
 
-fn topological_order(steps: &[ParsedTaskStep]) -> Result<Vec<usize>, ToolError> {
+pub(crate) fn topological_order(steps: &[ParsedTaskStep]) -> Result<Vec<usize>, ToolError> {
     let id_to_idx: HashMap<&str, usize> = steps
         .iter()
         .enumerate()
@@ -817,7 +808,7 @@ fn resolve_task_string(
     Ok(Value::String(out))
 }
 
-fn resolve_task_value(
+pub(crate) fn resolve_task_value(
     val: &Value,
     prev_output: Option<&Value>,
     step_outputs: &HashMap<String, Value>,
@@ -1092,459 +1083,6 @@ pub(crate) fn extract_input(query: &str) -> Value {
     json!({"text": query})
 }
 
-/// Chat message used by all providers.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct ChatMessage {
-    /// `system`, `user`, `assistant`, `tool`.
-    pub role: String,
-    /// Text content.
-    #[serde(default)]
-    pub content: String,
-    /// Tool calls requested by the assistant.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub tool_calls: Option<Value>,
-    /// Tool name / call ID for `role = "tool"`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub tool_call_id: Option<String>,
-}
-
-/// Wire protocol family for LLM chat providers.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum ProviderKind {
-    /// Local Ollama `/api/chat`.
-    OllamaLocal,
-    /// Hosted Ollama Cloud `/api/chat`.
-    OllamaCloud,
-    /// OpenAI-compatible `/chat/completions`.
-    OpenAi,
-    /// Anthropic Messages `/messages`.
-    Anthropic,
-}
-
-impl ProviderKind {
-    /// Parse a configured provider kind string.
-    pub fn parse(kind: &str) -> Result<Self, String> {
-        match kind.trim().to_ascii_lowercase().as_str() {
-            "ollama" | "ollama-local" | "ollama_local" => Ok(Self::OllamaLocal),
-            "ollama-cloud" | "ollama_cloud" | "ollama-cloud-api" => Ok(Self::OllamaCloud),
-            "openai" | "openai-compatible" | "openai_compatible" => Ok(Self::OpenAi),
-            "anthropic" => Ok(Self::Anthropic),
-            other => Err(format!("provider không hỗ trợ: {other}")),
-        }
-    }
-
-    /// Return `true` when this provider uses Ollama's `/api/chat` wire format.
-    #[must_use]
-    pub const fn is_ollama(self) -> bool {
-        matches!(self, Self::OllamaLocal | Self::OllamaCloud)
-    }
-}
-
-/// Provider configuration.
-#[derive(Debug, Clone)]
-pub struct ProviderConfig {
-    /// `ollama`, `ollama-cloud`, `openai` or `anthropic`.
-    pub kind: String,
-    /// Base URL.
-    pub base_url: String,
-    /// Model.
-    pub model: String,
-    /// API key.
-    pub api_key: Option<String>,
-}
-
-impl ProviderConfig {
-    /// Resolve the typed [`ProviderKind`] for this configuration.
-    pub fn provider_kind(&self) -> Result<ProviderKind, String> {
-        ProviderKind::parse(&self.kind)
-    }
-
-    /// Read provider configuration from environment variables.
-    #[must_use]
-    pub fn from_env(kind: Option<&str>) -> Self {
-        let kind = kind.unwrap_or("ollama").to_lowercase();
-        match kind.as_str() {
-            "ollama-cloud" | "ollama_cloud" | "ollama-cloud-api" => Self {
-                kind: "ollama-cloud".to_owned(),
-                base_url: std::env::var("OMNI_UTILITY_OLLAMA_CLOUD_URL")
-                    .unwrap_or_else(|_| "https://ollama.com".to_owned()),
-                model: std::env::var("OMNI_UTILITY_OLLAMA_CLOUD_MODEL")
-                    .unwrap_or_else(|_| "gemma4:31b-cloud".to_owned()),
-                api_key: std::env::var("OMNI_UTILITY_OLLAMA_CLOUD_API_KEY")
-                    .or_else(|_| std::env::var("OLLAMA_API_KEY"))
-                    .ok(),
-            },
-            "openai" => Self {
-                kind,
-                base_url: std::env::var("OMNI_UTILITY_OPENAI_BASE_URL")
-                    .unwrap_or_else(|_| "https://api.openai.com/v1".to_owned()),
-                model: std::env::var("OMNI_UTILITY_OPENAI_MODEL")
-                    .unwrap_or_else(|_| "gpt-4.1-mini".to_owned()),
-                api_key: std::env::var("OMNI_UTILITY_OPENAI_API_KEY").ok(),
-            },
-            "anthropic" => Self {
-                kind,
-                base_url: std::env::var("OMNI_UTILITY_ANTHROPIC_BASE_URL")
-                    .unwrap_or_else(|_| "https://api.anthropic.com/v1".to_owned()),
-                model: std::env::var("OMNI_UTILITY_ANTHROPIC_MODEL")
-                    .unwrap_or_else(|_| "claude-sonnet-4-5".to_owned()),
-                api_key: std::env::var("OMNI_UTILITY_ANTHROPIC_API_KEY").ok(),
-            },
-            _ => Self {
-                kind: "ollama".to_owned(),
-                base_url: std::env::var("OMNI_UTILITY_OLLAMA_URL")
-                    .unwrap_or_else(|_| "http://127.0.0.1:11434".to_owned()),
-                model: std::env::var("OMNI_UTILITY_OLLAMA_MODEL")
-                    .unwrap_or_else(|_| "gemma4:31b-cloud".to_owned()),
-                api_key: std::env::var("OMNI_UTILITY_OLLAMA_API_KEY").ok(),
-            },
-        }
-    }
-}
-
-/// One assistant turn.
-#[derive(Debug, Clone)]
-pub struct AssistantTurn {
-    /// Text.
-    pub content: String,
-    /// Tool calls: `[{"id","name","arguments"}]`.
-    pub tool_calls: Vec<(String, String, Value)>,
-}
-
-fn extract_tool_call_parts(raw: &Value) -> (String, String, Value) {
-    let id = raw
-        .get("id")
-        .and_then(Value::as_str)
-        .unwrap_or("call_0")
-        .to_owned();
-    let func = raw.get("function").unwrap_or(raw);
-    let name = func
-        .get("name")
-        .and_then(Value::as_str)
-        .unwrap_or("")
-        .to_owned();
-    let args_obj = match func.get("arguments").or_else(|| raw.get("input")) {
-        Some(Value::Object(map)) => Value::Object(map.clone()),
-        Some(Value::String(s)) => match serde_json::from_str::<Value>(s) {
-            Ok(Value::Object(map)) => Value::Object(map),
-            _ => Value::Object(Map::new()),
-        },
-        _ => Value::Object(Map::new()),
-    };
-    (id, name, args_obj)
-}
-
-/// Build an OpenAI `/chat/completions` or Ollama `/api/chat` wire JSON payload.
-///
-/// For `ProviderKind::OllamaLocal | ProviderKind::OllamaCloud`, `function.arguments` is serialized
-/// as a JSON object; for `ProviderKind::OpenAi`, it is serialized as a JSON string.
-#[must_use]
-pub fn build_openai_payload(config: &ProviderConfig, messages: &[ChatMessage]) -> Value {
-    let is_ollama = ProviderKind::parse(&config.kind).map_or_else(
-        |_| config.kind.starts_with("ollama"),
-        ProviderKind::is_ollama,
-    );
-
-    let mapped_messages: Vec<Value> = messages
-        .iter()
-        .map(|m| {
-            let mut o = Map::new();
-            o.insert("role".into(), json!(m.role));
-            o.insert("content".into(), json!(m.content));
-            if let Some(tc) = &m.tool_calls {
-                if let Some(arr) = tc.as_array() {
-                    let normalized: Vec<Value> = arr
-                        .iter()
-                        .map(|call| {
-                            let (id, name, args_obj) = extract_tool_call_parts(call);
-                            let wire_args = if is_ollama {
-                                args_obj
-                            } else {
-                                Value::String(
-                                    serde_json::to_string(&args_obj)
-                                        .unwrap_or_else(|_| "{}".to_owned()),
-                                )
-                            };
-                            json!({
-                                "id": id,
-                                "type": "function",
-                                "function": {
-                                    "name": name,
-                                    "arguments": wire_args,
-                                }
-                            })
-                        })
-                        .collect();
-                    o.insert("tool_calls".into(), Value::Array(normalized));
-                } else {
-                    o.insert("tool_calls".into(), tc.clone());
-                }
-            }
-            if let Some(id) = &m.tool_call_id {
-                o.insert("tool_call_id".into(), json!(id));
-            }
-            Value::Object(o)
-        })
-        .collect();
-
-    let mut body = json!({
-        "model": config.model,
-        "messages": mapped_messages,
-        "tools": tool_definitions(),
-        "stream": false
-    });
-    if is_ollama {
-        if let Some(obj) = body.as_object_mut() {
-            obj.insert("stream".into(), json!(false));
-            obj.insert(
-                "options".into(),
-                json!({"num_predict": 512, "temperature": 0}),
-            );
-        }
-    }
-    body
-}
-
-/// Build an Anthropic `/v1/messages` wire JSON payload with `tool_use` and `tool_result` blocks.
-#[must_use]
-pub fn build_anthropic_payload(config: &ProviderConfig, messages: &[ChatMessage]) -> Value {
-    let system_text = messages
-        .iter()
-        .filter(|m| m.role == "system" && !m.content.trim().is_empty())
-        .map(|m| m.content.as_str())
-        .collect::<Vec<_>>()
-        .join("\n\n");
-
-    let mut wire_messages: Vec<Value> = Vec::new();
-    for m in messages.iter().filter(|m| m.role != "system") {
-        match m.role.as_str() {
-            "assistant" => {
-                if let Some(arr) = m
-                    .tool_calls
-                    .as_ref()
-                    .and_then(Value::as_array)
-                    .filter(|a| !a.is_empty())
-                {
-                    let mut blocks = Vec::with_capacity(arr.len() + 1);
-                    if !m.content.is_empty() {
-                        blocks.push(json!({"type": "text", "text": m.content}));
-                    }
-                    for tc in arr {
-                        let (id, name, input_obj) = extract_tool_call_parts(tc);
-                        blocks.push(json!({
-                            "type": "tool_use",
-                            "id": id,
-                            "name": name,
-                            "input": input_obj,
-                        }));
-                    }
-                    wire_messages.push(json!({"role": "assistant", "content": blocks}));
-                } else {
-                    wire_messages.push(json!({"role": "assistant", "content": m.content}));
-                }
-            }
-            "tool" => {
-                let block = json!({
-                    "type": "tool_result",
-                    "tool_use_id": m.tool_call_id.as_deref().unwrap_or("call_0"),
-                    "content": m.content,
-                });
-                // Merge consecutive `tool_result` blocks into a single `user` turn so Anthropic
-                // alternating-role constraints hold for parallel tool calls.
-                let merged_into_prev = if let Some(last) = wire_messages.last_mut() {
-                    if last.get("role").and_then(Value::as_str) == Some("user") {
-                        if let Some(arr) = last.get_mut("content").and_then(Value::as_array_mut) {
-                            if arr
-                                .first()
-                                .and_then(|b| b.get("type"))
-                                .and_then(Value::as_str)
-                                == Some("tool_result")
-                            {
-                                arr.push(block.clone());
-                                true
-                            } else {
-                                false
-                            }
-                        } else {
-                            false
-                        }
-                    } else {
-                        false
-                    }
-                } else {
-                    false
-                };
-                if !merged_into_prev {
-                    wire_messages.push(json!({"role": "user", "content": [block]}));
-                }
-            }
-            _ => {
-                wire_messages.push(json!({"role": "user", "content": m.content}));
-            }
-        }
-    }
-
-    let tools = tool_definitions()
-        .as_array()
-        .cloned()
-        .unwrap_or_default()
-        .into_iter()
-        .map(|t| {
-            let f = &t["function"];
-            json!({
-                "name": f["name"],
-                "description": f["description"],
-                "input_schema": f["parameters"],
-            })
-        })
-        .collect::<Vec<_>>();
-
-    let mut body = Map::new();
-    body.insert("model".into(), json!(config.model));
-    body.insert("max_tokens".into(), json!(2048));
-    if !system_text.is_empty() {
-        body.insert("system".into(), json!(system_text));
-    }
-    body.insert("messages".into(), Value::Array(wire_messages));
-    body.insert("tools".into(), Value::Array(tools));
-    Value::Object(body)
-}
-
-/// Chat provider.
-pub async fn chat(
-    config: &ProviderConfig,
-    messages: &[ChatMessage],
-) -> Result<AssistantTurn, String> {
-    match config.provider_kind()? {
-        ProviderKind::OllamaLocal | ProviderKind::OllamaCloud | ProviderKind::OpenAi => {
-            chat_openai_like(config, messages).await
-        }
-        ProviderKind::Anthropic => chat_anthropic(config, messages).await,
-    }
-}
-
-async fn chat_openai_like(
-    config: &ProviderConfig,
-    messages: &[ChatMessage],
-) -> Result<AssistantTurn, String> {
-    let kind = config.provider_kind()?;
-    let is_ollama = kind.is_ollama();
-    let url = if is_ollama {
-        format!("{}/api/chat", config.base_url.trim_end_matches('/'))
-    } else {
-        format!("{}/chat/completions", config.base_url.trim_end_matches('/'))
-    };
-    let body = build_openai_payload(config, messages);
-    let mut req = llm_client_for(&url).post(&url).json(&body);
-    if let Some(k) = &config.api_key {
-        req = req.bearer_auth(k);
-    }
-    let resp = req.send().await.map_err(|e| e.to_string())?;
-    if !resp.status().is_success() {
-        return Err(format!(
-            "provider HTTP {}: {}",
-            resp.status(),
-            resp.text().await.unwrap_or_default()
-        ));
-    }
-    let v: Value = resp.json().await.map_err(|e| e.to_string())?;
-    let msg = if is_ollama {
-        v.get("message").cloned().unwrap_or(Value::Null)
-    } else {
-        v.pointer("/choices/0/message")
-            .cloned()
-            .unwrap_or(Value::Null)
-    };
-    let content = msg
-        .get("content")
-        .and_then(Value::as_str)
-        .unwrap_or("")
-        .to_owned();
-    let mut calls = Vec::new();
-    if let Some(arr) = msg.get("tool_calls").and_then(Value::as_array) {
-        for c in arr {
-            let f = c.get("function").unwrap_or(c);
-            let name = f
-                .get("name")
-                .and_then(Value::as_str)
-                .unwrap_or("")
-                .to_owned();
-            let id = c
-                .get("id")
-                .and_then(Value::as_str)
-                .unwrap_or("call_0")
-                .to_owned();
-            let args = match f.get("arguments") {
-                Some(Value::String(s)) => serde_json::from_str(s).unwrap_or(Value::Null),
-                Some(v) => v.clone(),
-                None => Value::Null,
-            };
-            calls.push((id, name, args));
-        }
-    }
-    Ok(AssistantTurn {
-        content,
-        tool_calls: calls,
-    })
-}
-
-async fn chat_anthropic(
-    config: &ProviderConfig,
-    messages: &[ChatMessage],
-) -> Result<AssistantTurn, String> {
-    let key = config
-        .api_key
-        .clone()
-        .ok_or_else(|| "thiếu OMNI_UTILITY_ANTHROPIC_API_KEY".to_owned())?;
-    let url = format!("{}/messages", config.base_url.trim_end_matches('/'));
-    let body = build_anthropic_payload(config, messages);
-    let resp = llm_client_for(&url)
-        .post(&url)
-        .header("x-api-key", key)
-        .header("anthropic-version", "2023-06-01")
-        .json(&body)
-        .send()
-        .await
-        .map_err(|e| e.to_string())?;
-    if !resp.status().is_success() {
-        return Err(format!(
-            "anthropic HTTP {}: {}",
-            resp.status(),
-            resp.text().await.unwrap_or_default()
-        ));
-    }
-    let v: Value = resp.json().await.map_err(|e| e.to_string())?;
-    let mut content = String::new();
-    let mut calls = Vec::new();
-    if let Some(blocks) = v.get("content").and_then(Value::as_array) {
-        for b in blocks {
-            match b.get("type").and_then(Value::as_str) {
-                Some("text") => {
-                    content.push_str(b.get("text").and_then(Value::as_str).unwrap_or(""));
-                }
-                Some("tool_use") => {
-                    calls.push((
-                        b.get("id")
-                            .and_then(Value::as_str)
-                            .unwrap_or("call_0")
-                            .to_owned(),
-                        b.get("name")
-                            .and_then(Value::as_str)
-                            .unwrap_or("")
-                            .to_owned(),
-                        b.get("input").cloned().unwrap_or(Value::Null),
-                    ));
-                }
-                _ => {}
-            }
-        }
-    }
-    Ok(AssistantTurn {
-        content,
-        tool_calls: calls,
-    })
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1756,12 +1294,12 @@ mod tests {
 
     #[test]
     fn build_anthropic_payload_serializes_tool_use_and_tool_result() {
-        let cfg = ProviderConfig {
-            kind: "anthropic".to_owned(),
-            base_url: "https://api.anthropic.com/v1".to_owned(),
-            model: "claude-sonnet-4-5".to_owned(),
-            api_key: Some("sk-ant-test".to_owned()),
-        };
+        let cfg = ProviderConfig::new(
+            "anthropic",
+            "https://api.anthropic.com/v1",
+            "claude-sonnet-4-5",
+            Some("sk-ant-test".to_owned()),
+        );
         let messages = vec![
             ChatMessage {
                 role: "system".to_owned(),
@@ -1852,12 +1390,7 @@ mod tests {
         }];
 
         for kind in ["ollama", "ollama-cloud"] {
-            let cfg = ProviderConfig {
-                kind: kind.to_owned(),
-                base_url: "http://127.0.0.1:11434".to_owned(),
-                model: "gemma4:31b-cloud".to_owned(),
-                api_key: None,
-            };
+            let cfg = ProviderConfig::new(kind, "http://127.0.0.1:11434", "gemma4:31b-cloud", None);
             let payload = build_openai_payload(&cfg, &messages);
             let args = &payload["messages"][0]["tool_calls"][0]["function"]["arguments"];
             assert!(
@@ -1867,12 +1400,12 @@ mod tests {
             assert_eq!(args["query"], "pdf");
         }
 
-        let openai_cfg = ProviderConfig {
-            kind: "openai".to_owned(),
-            base_url: "https://api.openai.com/v1".to_owned(),
-            model: "gpt-4.1-mini".to_owned(),
-            api_key: Some("sk-test".to_owned()),
-        };
+        let openai_cfg = ProviderConfig::new(
+            "openai",
+            "https://api.openai.com/v1",
+            "gpt-4.1-mini",
+            Some("sk-test".to_owned()),
+        );
         let openai_payload = build_openai_payload(&openai_cfg, &messages);
         let openai_args = &openai_payload["messages"][0]["tool_calls"][0]["function"]["arguments"];
         assert!(
@@ -1942,12 +1475,12 @@ mod tests {
 
     #[test]
     fn build_anthropic_payload_merges_parallel_tool_results() {
-        let cfg = ProviderConfig {
-            kind: "anthropic".to_owned(),
-            base_url: "https://api.anthropic.com/v1".to_owned(),
-            model: "claude-sonnet-4-5".to_owned(),
-            api_key: Some("k".to_owned()),
-        };
+        let cfg = ProviderConfig::new(
+            "anthropic",
+            "https://api.anthropic.com/v1",
+            "claude-sonnet-4-5",
+            Some("k".to_owned()),
+        );
         let messages = vec![
             ChatMessage {
                 role: "assistant".to_owned(),
