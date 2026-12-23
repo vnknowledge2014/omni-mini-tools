@@ -17,10 +17,12 @@ use gap_server::Uuid;
 use omni_utility_core::{
     matches_category, registry, sanitize_filename, Artifact, ExecuteOptions, MAX_BATCH_SIZE,
 };
+#[cfg(unix)]
+use omni_utility_gap::serve_ngc_uds_with_ready;
 use omni_utility_gap::{
-    build_omni_utility_gateway, decide_approval_mutation, default_local_ipc_socket,
-    extract_pending_approvals, run_doctor, CheckStatus, OmniUtilityArtifactStore,
-    PENDING_APPROVALS_QUERY,
+    build_ngc_connector_default, build_omni_utility_gateway, decide_approval_mutation,
+    default_local_ipc_socket, default_ngc_uds_socket, extract_pending_approvals, run_doctor,
+    serve_ngc_stdio, CheckStatus, OmniUtilityArtifactStore, PENDING_APPROVALS_QUERY,
 };
 
 fn main() {
@@ -43,6 +45,7 @@ fn main() {
         "schema" => schema_cmd(&args),
         "approvals" => approvals_cmd(&args),
         "mcp" => mcp_cmd(&args),
+        "ngc" => ngc_cmd(&args),
         "hub" => hub_cmd(&args),
         "--help" | "-h" | "help" => print_usage(),
         other => {
@@ -69,6 +72,7 @@ fn print_usage() {
          omni-utility approvals (list | decide --task ID --approval ID --decision APPROVE|DENY [--note TEXT]) [--socket PATH] [--framing auto|json|binary] [--config PATH] [--no-daemon]\n  \
          omni-utility exec ('<gapql>' [--vars JSON] | --batch FILE | --pipelined FILE) [--socket PATH] [--framing auto|json|binary] [--config PATH] [--no-daemon]\n  \\
          omni-utility mcp --stdio [--config PATH]\n  \
+         omni-utility ngc (--stdio | --uds [PATH]) [--module all|text|image|pdf|calc|dev|data|design|file|media|business|meta|net] [--blob-dir DIR]\n  \
          omni-utility hub start [--socket PATH] [--config PATH] | status [--socket PATH] | stop [--socket PATH]"
     );
 }
@@ -1814,6 +1818,182 @@ fn mcp_cmd(args: &[String]) {
             .await
             .map_err(|e| format!("stdio MCP error: {e}"))
     });
+    if let Err(msg) = res {
+        eprintln!("{msg}");
+        std::process::exit(1);
+    }
+}
+
+fn ngc_cmd(args: &[String]) {
+    let mut stdio = false;
+    let mut uds: Option<PathBuf> = None;
+    let mut module_opt: Option<String> = None;
+    let mut blob_dir_opt: Option<PathBuf> = None;
+    let mut i = 1;
+    while i < args.len() {
+        let arg = &args[i];
+        match arg.as_str() {
+            "-h" | "--help" => {
+                print_usage();
+                return;
+            }
+            "--stdio" => {
+                stdio = true;
+                i += 1;
+            }
+            "--uds" => {
+                let next_is_val = args.get(i + 1).is_some_and(|next| !next.starts_with('-'));
+                if next_is_val {
+                    uds = Some(strip_unix_prefix(&args[i + 1]));
+                    i += 2;
+                } else {
+                    uds = Some(default_ngc_uds_socket());
+                    i += 1;
+                }
+            }
+            "--module" => {
+                let Some(val) = args.get(i + 1) else {
+                    eprintln!("--module requires a value");
+                    std::process::exit(2);
+                };
+                module_opt = Some(val.clone());
+                i += 2;
+            }
+            "--blob-dir" => {
+                let Some(val) = args.get(i + 1) else {
+                    eprintln!("--blob-dir requires a directory path");
+                    std::process::exit(2);
+                };
+                blob_dir_opt = Some(PathBuf::from(val));
+                i += 2;
+            }
+            _ => {
+                if let Some(val) = arg.strip_prefix("--uds=") {
+                    uds = Some(strip_unix_prefix(val));
+                    i += 1;
+                } else if let Some(val) = arg.strip_prefix("--module=") {
+                    module_opt = Some(val.to_owned());
+                    i += 1;
+                } else if let Some(val) = arg.strip_prefix("--blob-dir=") {
+                    blob_dir_opt = Some(PathBuf::from(val));
+                    i += 1;
+                } else {
+                    eprintln!("unknown option for ngc: {arg}");
+                    std::process::exit(2);
+                }
+            }
+        }
+    }
+
+    if stdio == uds.is_some() {
+        eprintln!(
+            "usage: omni-utility ngc (--stdio | --uds [PATH]) [--module MOD] [--blob-dir DIR]"
+        );
+        std::process::exit(2);
+    }
+
+    let prefer_cwd = stdio;
+    let connector = match build_ngc_connector_default(
+        module_opt.as_deref(),
+        blob_dir_opt.as_deref(),
+        prefer_cwd,
+    ) {
+        Ok(c) => c,
+        Err(msg) => {
+            eprintln!("omni-utility ngc: {msg}");
+            std::process::exit(2);
+        }
+    };
+
+    // Keep thread count small so sandboxed `stdio://` spawns (`RLIMIT_NPROC = 16`)
+    // never fail thread creation and boot in milliseconds.
+    let rt = match tokio::runtime::Builder::new_current_thread()
+        .max_blocking_threads(4)
+        .enable_all()
+        .build()
+    {
+        Ok(rt) => rt,
+        Err(err) => {
+            eprintln!("omni-utility ngc: failed to start runtime: {err}");
+            std::process::exit(1);
+        }
+    };
+
+    let module_label = module_opt
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or("all")
+        .to_ascii_lowercase();
+    let op_count = connector.description().operations.len();
+    let branch_id = connector.branch_id().to_owned();
+
+    let res = if stdio {
+        rt.block_on(async move {
+            let cancel = gap_server::CancellationToken::new();
+            let draining = Arc::new(std::sync::atomic::AtomicBool::new(false));
+            let shutdown = Shutdown::os(draining)
+                .map_err(|err| format!("failed to install shutdown handler: {err}"))?;
+            let cancel_for_sig = cancel.clone();
+            shutdown
+                .drive(|trigger| async move {
+                    let sig = tokio::spawn(async move {
+                        trigger.await;
+                        cancel_for_sig.cancel();
+                    });
+                    let out = serve_ngc_stdio(connector, cancel)
+                        .await
+                        .map_err(|e| format!("NGC stdio error: {e}"));
+                    sig.abort();
+                    out.map_err(std::io::Error::other)
+                })
+                .await
+                .map_err(|e| e.to_string())
+        })
+    } else {
+        #[cfg(unix)]
+        {
+            let sock_path = uds.expect("checked uds is Some");
+            rt.block_on(async move {
+                let cancel = gap_server::CancellationToken::new();
+                let draining = Arc::new(std::sync::atomic::AtomicBool::new(false));
+                let shutdown = Shutdown::os(draining)
+                    .map_err(|err| format!("failed to install shutdown handler: {err}"))?;
+                let cancel_for_sig = cancel.clone();
+                shutdown
+                    .drive(|trigger| async move {
+                        let sig = tokio::spawn(async move {
+                            trigger.await;
+                            cancel_for_sig.cancel();
+                        });
+                        let out = serve_ngc_uds_with_ready(&sock_path, connector, cancel, |p| {
+                            let ready = serde_json::json!({
+                                "status": "running",
+                                "protocol": "ngc-uds",
+                                "socket": p.display().to_string(),
+                                "branch_id": branch_id,
+                                "module": module_label,
+                                "operations": op_count,
+                            });
+                            println!("{ready}");
+                            let _ = std::io::Write::flush(&mut std::io::stdout());
+                        })
+                        .await
+                        .map_err(|e| format!("NGC UDS error: {e}"));
+                        sig.abort();
+                        out.map_err(std::io::Error::other)
+                    })
+                    .await
+                    .map_err(|e| e.to_string())
+            })
+        }
+        #[cfg(not(unix))]
+        {
+            let _ = (uds, op_count, branch_id, module_label);
+            Err("omni-utility ngc --uds chỉ hỗ trợ trên hệ điều hành Unix".to_owned())
+        }
+    };
+
     if let Err(msg) = res {
         eprintln!("{msg}");
         std::process::exit(1);

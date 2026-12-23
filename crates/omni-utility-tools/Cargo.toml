@@ -82,3 +82,6 @@ serde_yaml.workspace = true
 unicode-names2.workspace = true
 unicode-general-category.workspace = true
 shell-words.workspace = true
+
+[target.'cfg(not(target_os = "macos"))'.dependencies]
+image = { workspace = true, features = ["avif-native"] }

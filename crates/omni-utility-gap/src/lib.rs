@@ -8,6 +8,7 @@ pub mod connector;
 pub mod decide;
 pub mod doctor;
 pub mod gateway;
+pub mod ngc_serve;
 
 pub use a2a::OmniUtilityA2aTextAgent;
 pub use approvals::{
@@ -26,3 +27,10 @@ pub use gateway::{
     build_omni_utility_gateway, build_omni_utility_http_router,
     build_omni_utility_http_router_from_state, default_local_ipc_socket, OmniUtilityBranchFactory,
 };
+pub use ngc_serve::{
+    build_ngc_connector, build_ngc_connector_default, build_ngc_server_core, default_ngc_blob_dir,
+    default_ngc_uds_socket, open_ngc_artifact_store, serve_ngc_stdio, NGC_MAX_FRAME_BYTES,
+    NGC_VALID_MODULES,
+};
+#[cfg(unix)]
+pub use ngc_serve::{serve_ngc_uds, serve_ngc_uds_with_ready};

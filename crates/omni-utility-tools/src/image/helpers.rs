@@ -86,11 +86,45 @@ fn wait_child_bounded(
 fn decode_avif_via_external(data: &[u8]) -> Option<DynamicImage> {
     let id = TEMP_COUNTER.fetch_add(1, Ordering::Relaxed);
     let pid = std::process::id();
-    let in_path = std::env::temp_dir().join(format!("omni-utility-avif-{pid}-{id}.avif"));
-    std::fs::write(&in_path, data).ok()?;
+    let in_name = format!("omni-utility-avif-{pid}-{id}.avif");
+    let out_name = format!("omni-utility-avif-{pid}-{id}.png");
+    let temp_in = std::env::temp_dir().join(&in_name);
+    let (base_dir, in_path) = if std::fs::write(&temp_in, data).is_ok() {
+        (std::env::temp_dir(), temp_in)
+    } else {
+        let cwd = std::env::current_dir().ok()?;
+        let cwd_in = cwd.join(&in_name);
+        std::fs::write(&cwd_in, data).ok()?;
+        (cwd, cwd_in)
+    };
     let _guard = TempFileGuard(in_path.clone());
+    let out_path = base_dir.join(&out_name);
+    let _out_guard = TempFileGuard(out_path.clone());
 
-    // Try ffmpeg first (handles full ISOBMFF AVIF container -> PNG stdout).
+    // On macOS, prefer Apple's built-in `/usr/bin/sips` (ImageIO AVIF decoder), which works
+    // inside macOS Seatbelt without linking Homebrew `libdav1d`.
+    #[cfg(target_os = "macos")]
+    if let Ok(mut child) = Command::new("/usr/bin/sips")
+        .args(["-s", "format", "png"])
+        .arg(&in_path)
+        .arg("--out")
+        .arg(&out_path)
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+    {
+        if let Ok(status) = wait_child_bounded(&mut child, Duration::from_secs(12)) {
+            if status.success() {
+                if let Ok(bytes) = std::fs::read(&out_path) {
+                    if let Ok(img) = image::load_from_memory(&bytes) {
+                        return Some(img);
+                    }
+                }
+            }
+        }
+    }
+
+    // Try ffmpeg next (handles full ISOBMFF AVIF container -> PNG stdout).
     if let Ok(mut child) = Command::new("ffmpeg")
         .args(["-v", "error", "-y", "-i"])
         .arg(&in_path)
@@ -122,8 +156,6 @@ fn decode_avif_via_external(data: &[u8]) -> Option<DynamicImage> {
     }
 
     // Fallback to dav1d CLI if bitstream is raw OBU/IVF.
-    let out_path = std::env::temp_dir().join(format!("omni-utility-avif-{pid}-{id}.png"));
-    let _out_guard = TempFileGuard(out_path.clone());
     if let Ok(mut child) = Command::new("dav1d")
         .arg("-i")
         .arg(&in_path)

@@ -163,15 +163,16 @@ node_id = "omni-utility-gateway"
 # protocol = "peer"
 # [branches.peer]
 # transport = "unix"
-# endpoint = "unix:///run/omni-utility/local-app.sock"
+# endpoint = "unix:///run/omni-utility/ngc.sock"
+# # (start Omni Utility inbound NGC UDS subgraph via: `omni-utility ngc --uds /run/omni-utility/ngc.sock`)
 #
 # [[branches]]
-# id = "cli_subgraph"
+# id = "omni_stdio"
 # protocol = "peer"
 # [branches.peer]
 # transport = "stdio"
-# endpoint = "stdio:///opt/gap-subgraphs/cli-subgraph"
-# args = ["--stdio"]
+# endpoint = "stdio:///usr/local/bin/omni-utility"
+# args = ["ngc", "--stdio", "--module", "all"]
 # sha256 = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 # idle_ttl_ms = 60000
 #

@@ -14,7 +14,7 @@ Bộ **521 công cụ tiện ích Rust native** do **Infinite Agent Labs** thi�
 | Bảo mật & Policy | Cedar (`configs/policies/`), `allow_fs` gating (SEC-C1), `EgressGuard` + `gap-net` SSRF block (SEC-C2), SEC-C3 path traversal guard, SEC-C4 redaction nội dung PDF |
 | Agent | 5 meta-tool (có `omni_utility_task` DAG thật) + router VI/EN + System-1 `MEM_CACHE` & `gap-models` + `A2aTextAgentHandler` + `Query.gap.decide` |
 | Selftest | **521/521 PASS**, 0 FAIL, 248 artifact (`gui-yeu-cau-http` chặn SSRF `NETWORK_DENIED`, `154` OK / `367` expected error / `0` internal/panic) — [báo cáo 2026-12-23](docs/reports/521-tool-selftest.md) |
-| Kiểm thử workspace | **151 passed, 0 failed, 0 ignored** (`cargo test --workspace`) |
+| Kiểm thử workspace | **156 passed, 0 failed, 0 ignored** (`cargo test --workspace`) |
 | Ollama | local `gemma4:31b-cloud` + cloud `/api/chat`; System-1 `embeddinggemma-2:740m` / `openai_compatible` |
 | GAP | v2.0.1 commit `d39280a` (trên tag `v2.0.1` `21f113f`; latest `origin/main`, `M21` + `M20 r7–r12` + `fips204 0.5.2` + declarative `unix`/`stdio`/`ssh` local peers) |
 | Kế hoạch | master + 12 category + 521 tool |
@@ -75,6 +75,9 @@ Yêu cầu:
 ./target/release/omni-utility exec --batch queries.json [--socket /path/hub.sock]
 ./target/release/omni-utility exec --pipelined queries.json [--socket /path/hub.sock]
 ./target/release/omni-utility mcp --stdio [--config configs/gap.toml]
+# Inbound NGC Subgraph Server (mount trực tiếp Omni Utility làm subgraph con trong Supergraph cha — không cần HTTP server)
+./target/release/omni-utility ngc --stdio [--module all|text|...|meta|net] [--blob-dir DIR]
+./target/release/omni-utility ngc --uds [/path/ngc.sock] [--module all|text|...|meta|net] [--blob-dir DIR]
 ```
 
 ## GAP Gateway (`omni-utility-server`) & Bảo mật Cedar
@@ -88,7 +91,7 @@ cargo run -p omni-utility-server -- --local-ipc /tmp/omni-utility.sock --no-http
 cargo run -p omni-utility-server -- --http 127.0.0.1:37712 --lan
 ```
 
-Flags của `omni-utility-server`: `--config <path>` (hoặc vị trí đầu, mặc định `configs/gap.toml`), `--stdio`, `--local-ipc [<socket>]`, `--http <addr>`, `--http3 <addr>` (cần `--features http3` + TLS), `--no-http`, `--lan`, `--topology <work_stealing|thread_per_core>`, `--shards <N>`, `--help`.
+Flags của `omni-utility-server`: `--config <path>` (hoặc vị trí đầu, mặc định `configs/gap.toml`), `--stdio`, `--ngc-stdio`, `--ngc-uds [<socket>]`, `--ngc-module <mod>`, `--local-ipc [<socket>]`, `--http <addr>`, `--http3 <addr>` (cần `--features http3` + TLS), `--no-http`, `--lan`, `--topology <work_stealing|thread_per_core>`, `--shards <N>`, `--help`.
 
 Cấu hình GAP v2.0.1 (`d39280a`) trong `configs/gap.toml` (dev) và `configs/gap.prod.toml` (prod) bao gồm `[server.runtime]` (`topology`, `wait_strategy`, `tcp_nodelay`, `listen_backlog`), `[gateway.fast_path]` (`operation_cache_enabled`, `operation_cache_max_entries`, `pre_parse_response_cache`), `[exec.micro_batch]`, `[engine]` (`M21` Adaptive Engine: `bloom_semi_join`, `idempotency_shield`, `quantized_vector_mode`, `redactor_automaton`, `cedar_bitset_eval`, `slot_pool_ring`, `semi_join_selectivity_threshold`, `bloom_fpr`, `max_bloom_bytes`), mẫu tùy chọn `[router]` v2 (`gemini_decisions` / `jev_lts` / `laya_serve` kèm `--features s1`), mẫu tùy chọn M19/M20 `[[branches]]` `protocol = "browser"` / `"computer"` (`TrustTier::T2`, Cedar `cua:read`/`cua:act` + four-eyes), và mẫu tùy chọn declarative local/IPC/SSH peer (`protocol = "peer"`, `transport = "unix" | "stdio" | "ssh"`, `FED-020`..`022`, `peer:read`).
 

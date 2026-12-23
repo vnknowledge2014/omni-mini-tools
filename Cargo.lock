@@ -4637,7 +4637,9 @@ dependencies = [
 name = "omni-utility-cli"
 version = "0.1.0"
 dependencies = [
+ "blake3",
  "gap-core",
+ "gap-sec",
  "gap-server",
  "gap-transport",
  "omni-utility-agent",
@@ -4645,6 +4647,7 @@ dependencies = [
  "omni-utility-gap",
  "omni-utility-tools",
  "serde_json",
+ "sha2 0.10.9",
  "tokio",
  "tracing",
 ]

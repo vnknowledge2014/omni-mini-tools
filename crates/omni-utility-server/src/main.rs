@@ -12,9 +12,12 @@ use gap_server::CancellationToken;
 use gap_transport::{serve, serve_thread_per_core, serve_tls, ServeOptions};
 #[cfg(feature = "http3")]
 use gap_transport::{serve_http3, Http3ServeOptions, DEFAULT_HTTP3_MAX_BODY_BYTES};
+#[cfg(unix)]
+use omni_utility_gap::serve_ngc_uds_with_ready;
 use omni_utility_gap::{
-    build_omni_utility_gateway, build_omni_utility_http_router,
-    build_omni_utility_http_router_from_state, default_local_ipc_socket, OmniUtilityArtifactStore,
+    build_ngc_connector_default, build_omni_utility_gateway, build_omni_utility_http_router,
+    build_omni_utility_http_router_from_state, default_local_ipc_socket, default_ngc_uds_socket,
+    serve_ngc_stdio, OmniUtilityArtifactStore,
 };
 use tokio::net::TcpListener;
 
@@ -24,6 +27,9 @@ const DEFAULT_CONFIG_PATH: &str = "configs/gap.toml";
 struct CliArgs {
     config: PathBuf,
     stdio: bool,
+    ngc_stdio: bool,
+    ngc_uds: Option<String>,
+    ngc_module: Option<String>,
     local_ipc: Option<String>,
     http_addr: Option<String>,
     http3_addr: Option<String>,
@@ -66,6 +72,9 @@ where
     let mut args = raw.into_iter().peekable();
     let mut config: Option<PathBuf> = None;
     let mut stdio = false;
+    let mut ngc_stdio = false;
+    let mut ngc_uds: Option<String> = None;
+    let mut ngc_module: Option<String> = None;
     let mut local_ipc: Option<String> = None;
     let mut http_addr: Option<String> = None;
     let mut http3_addr: Option<String> = None;
@@ -79,6 +88,23 @@ where
         match arg.as_str() {
             "-h" | "--help" => help = true,
             "--stdio" => stdio = true,
+            "--ngc-stdio" => ngc_stdio = true,
+            "--ngc-uds" => {
+                let next_is_val = args.peek().is_some_and(|next| !next.starts_with('-'));
+                if next_is_val {
+                    if let Some(val) = args.next() {
+                        ngc_uds = Some(val);
+                    }
+                } else {
+                    ngc_uds = Some(default_ngc_uds_socket().to_string_lossy().into_owned());
+                }
+            }
+            "--ngc-module" => {
+                let val = args.next().ok_or_else(|| {
+                    "thiếu tên module sau `--ngc-module` (vd: all, text, meta, net)".to_string()
+                })?;
+                ngc_module = Some(val);
+            }
             "--no-http" => no_http = true,
             "--lan" => lan = true,
             "--config" | "-c" => {
@@ -125,6 +151,10 @@ where
             _ => {
                 if let Some(v) = arg.strip_prefix("--config=") {
                     config = Some(PathBuf::from(v));
+                } else if let Some(v) = arg.strip_prefix("--ngc-uds=") {
+                    ngc_uds = Some(v.to_string());
+                } else if let Some(v) = arg.strip_prefix("--ngc-module=") {
+                    ngc_module = Some(v.to_string());
                 } else if let Some(v) = arg.strip_prefix("--local-ipc=") {
                     local_ipc = Some(v.to_string());
                 } else if let Some(v) = arg.strip_prefix("--http=") {
@@ -149,10 +179,24 @@ where
     if (http_addr.is_some() || http3_addr.is_some()) && no_http {
         return Err("không thể dùng đồng thời `--http`/`--http3` và `--no-http`".to_string());
     }
+    if ngc_stdio && ngc_uds.is_some() {
+        return Err("không thể dùng đồng thời `--ngc-stdio` và `--ngc-uds`".to_string());
+    }
+    if (ngc_stdio || ngc_uds.is_some())
+        && (stdio || local_ipc.is_some() || http_addr.is_some() || http3_addr.is_some() || lan)
+    {
+        return Err(
+            "chế độ `--ngc-stdio`/`--ngc-uds` không thể kết hợp với `--stdio`/`--local-ipc`/`--http`/`--http3`/`--lan`"
+                .to_string(),
+        );
+    }
 
     Ok(CliArgs {
         config: config.unwrap_or_else(|| PathBuf::from(DEFAULT_CONFIG_PATH)),
         stdio,
+        ngc_stdio,
+        ngc_uds,
+        ngc_module,
         local_ipc,
         http_addr,
         http3_addr,
@@ -178,6 +222,9 @@ fn print_usage() {
          TÙY CHỌN / OPTIONS:\n\
          \t-c, --config <PATH>            Đường dẫn file gap.toml (mặc định: {DEFAULT_CONFIG_PATH})\n\
          \t    --stdio                    Chạy phiên JSON-RPC/GAP-QL đơn trên stdin/stdout (logs ra stderr)\n\
+         \t    --ngc-stdio                Chạy inbound NGC subgraph serverless NDJSON-RPC 2.0 trên stdin/stdout (FED-021)\n\
+         \t    --ngc-uds [<SOCK>]         Chạy inbound NGC subgraph qua Unix Domain Socket 0600 + peer_cred (FED-020)\n\
+         \t    --ngc-module <MOD>         Chọn module cho --ngc-stdio/--ngc-uds (mặc định: all = 526 ops)\n\
          \t    --local-ipc [<SOCK>]       Bật Unix Domain Socket IPC (hỗ trợ NDJSON + GAPB v1 binary)\n\
          \t    --http <ADDR>              Bật HTTP/gRPC/MCP/A2A/Artifacts trên <ADDR>\n\
          \t    --http3 <ADDR>             Bật dual-stack HTTP/3 (UDP) (cần build với --features http3 + TLS)\n\
@@ -208,8 +255,117 @@ fn resolve_blob_dir(base_dir: &Path, raw: &str) -> PathBuf {
     }
 }
 
-#[tokio::main]
-async fn main() -> ExitCode {
+fn strip_unix_prefix(raw: &str) -> PathBuf {
+    PathBuf::from(raw.strip_prefix("unix://").unwrap_or(raw))
+}
+
+fn run_ngc_mode(cli: &CliArgs) -> ExitCode {
+    let prefer_cwd = cli.ngc_stdio;
+    let connector = match build_ngc_connector_default(cli.ngc_module.as_deref(), None, prefer_cwd) {
+        Ok(c) => c,
+        Err(err) => {
+            eprintln!("omni-utility-server (ngc): {err}");
+            return ExitCode::from(2);
+        }
+    };
+
+    let rt_res = if cli.ngc_stdio {
+        tokio::runtime::Builder::new_current_thread()
+            .max_blocking_threads(4)
+            .enable_all()
+            .build()
+    } else {
+        tokio::runtime::Builder::new_multi_thread()
+            .worker_threads(2)
+            .enable_all()
+            .build()
+    };
+    let rt = match rt_res {
+        Ok(rt) => rt,
+        Err(err) => {
+            eprintln!("omni-utility-server (ngc): không thể khởi tạo runtime: {err}");
+            return ExitCode::from(1);
+        }
+    };
+
+    let module_label = cli
+        .ngc_module
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or("all")
+        .to_ascii_lowercase();
+    let op_count = connector.description().operations.len();
+    let branch_id = connector.branch_id().to_owned();
+
+    let res = if cli.ngc_stdio {
+        rt.block_on(async move {
+            let cancel = CancellationToken::new();
+            let draining = Arc::new(std::sync::atomic::AtomicBool::new(false));
+            let shutdown = Shutdown::os(draining)?;
+            let cancel_for_sig = cancel.clone();
+            shutdown
+                .drive(|trigger| async move {
+                    let sig = tokio::spawn(async move {
+                        trigger.await;
+                        cancel_for_sig.cancel();
+                    });
+                    let out = serve_ngc_stdio(connector, cancel).await;
+                    sig.abort();
+                    out
+                })
+                .await
+        })
+    } else {
+        #[cfg(unix)]
+        {
+            let sock_raw = cli.ngc_uds.as_deref().expect("checked ngc_uds is Some");
+            let sock_path = strip_unix_prefix(sock_raw);
+            rt.block_on(async move {
+                let cancel = CancellationToken::new();
+                let draining = Arc::new(std::sync::atomic::AtomicBool::new(false));
+                let shutdown = Shutdown::os(draining)?;
+                let cancel_for_sig = cancel.clone();
+                shutdown
+                    .drive(|trigger| async move {
+                        let sig = tokio::spawn(async move {
+                            trigger.await;
+                            cancel_for_sig.cancel();
+                        });
+                        let out = serve_ngc_uds_with_ready(&sock_path, connector, cancel, |p| {
+                            use std::io::Write as _;
+                            println!(
+                                "{{\"status\":\"running\",\"protocol\":\"ngc-uds\",\"socket\":\"{}\",\"branch_id\":\"{}\",\"module\":\"{}\",\"operations\":{}}}",
+                                p.display(),
+                                branch_id,
+                                module_label,
+                                op_count
+                            );
+                            let _ = std::io::stdout().flush();
+                        })
+                        .await;
+                        sig.abort();
+                        out
+                    })
+                    .await
+            })
+        }
+        #[cfg(not(unix))]
+        {
+            let _ = (op_count, branch_id, module_label);
+            eprintln!("omni-utility-server: `--ngc-uds` chỉ hỗ trợ trên Unix");
+            return ExitCode::from(2);
+        }
+    };
+
+    if let Err(err) = res {
+        eprintln!("omni-utility-server (ngc): lỗi thực thi: {err}");
+        return ExitCode::from(1);
+    }
+    ExitCode::SUCCESS
+}
+
+fn main() -> ExitCode {
     let cli = match parse_args() {
         Ok(c) => c,
         Err(msg) => {
@@ -224,6 +380,24 @@ async fn main() -> ExitCode {
         return ExitCode::SUCCESS;
     }
 
+    if cli.ngc_stdio || cli.ngc_uds.is_some() {
+        return run_ngc_mode(&cli);
+    }
+
+    let rt = match tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()
+    {
+        Ok(rt) => rt,
+        Err(err) => {
+            eprintln!("omni-utility-server: không thể khởi tạo Tokio runtime: {err}");
+            return ExitCode::from(1);
+        }
+    };
+    rt.block_on(run_gateway(cli))
+}
+
+async fn run_gateway(cli: CliArgs) -> ExitCode {
     let server_file = match ServerFile::load(&cli.config) {
         Ok(sf) => sf,
         Err(err) => {
@@ -718,5 +892,30 @@ mod tests {
         let stdio = parse_args_from(["--stdio", "custom.toml"]).unwrap();
         assert!(stdio.stdio);
         assert_eq!(stdio.config, PathBuf::from("custom.toml"));
+
+        let ngc_stdio = parse_args_from(["--ngc-stdio", "--ngc-module", "text"]).unwrap();
+        assert!(ngc_stdio.ngc_stdio);
+        assert!(ngc_stdio.ngc_uds.is_none());
+        assert_eq!(ngc_stdio.ngc_module.as_deref(), Some("text"));
+
+        let ngc_uds_def = parse_args_from(["--ngc-uds"]).unwrap();
+        assert!(ngc_uds_def
+            .ngc_uds
+            .as_deref()
+            .unwrap()
+            .ends_with("ngc.sock"));
+
+        let ngc_uds_custom =
+            parse_args_from(["--ngc-uds=/tmp/omni-ngc.sock", "--ngc-module=meta"]).unwrap();
+        assert_eq!(
+            ngc_uds_custom.ngc_uds.as_deref(),
+            Some("/tmp/omni-ngc.sock")
+        );
+        assert_eq!(ngc_uds_custom.ngc_module.as_deref(), Some("meta"));
+
+        assert!(parse_args_from(["--ngc-stdio", "--ngc-uds"]).is_err());
+        assert!(parse_args_from(["--ngc-stdio", "--http", "127.0.0.1:3000"]).is_err());
+        assert!(parse_args_from(["--ngc-uds", "--stdio"]).is_err());
+        assert!(parse_args_from(["--ngc-module"]).is_err());
     }
 }

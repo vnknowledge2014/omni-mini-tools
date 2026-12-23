@@ -83,7 +83,7 @@ rsa = { version = "0.9", features = ["sha2"] }
 ssh-key = { version = "0.6", features = ["ed25519", "rsa", "rand_core"] }
 qrcode = "0.14"
 rxing = "0.7"
-image = { version = "0.25", default-features = false, features = ["png","jpeg","gif","bmp","webp","ico","tiff","avif","avif-native","rayon"] }
+image = { version = "0.25", default-features = false, features = ["png","jpeg","gif","bmp","webp","ico","tiff","avif","rayon"] }
 webp = "0.3"
 imageproc = "0.25"
 ab_glyph = "0.2"

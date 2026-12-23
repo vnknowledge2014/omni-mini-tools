@@ -1016,3 +1016,425 @@ fn cli_exec_batch_and_pipelined_over_gapb_v1_hub() {
         let _ = c.wait();
     }
 }
+
+#[test]
+fn cli_ngc_stdio_ndjson_health_describe_and_query_roundtrip() {
+    let dir = TempDir::new("ngc-stdio-raw");
+    let mut child = Command::new(omni_utility_bin())
+        .args(["ngc", "--stdio", "--module", "text"])
+        .current_dir(dir.path())
+        .env_remove("HOME")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn omni-utility ngc --stdio");
+
+    let mut stdin = child.stdin.take().expect("stdin");
+    let stdout = child.stdout.take().expect("stdout");
+    let mut reader = BufReader::new(stdout);
+    let mut lines: Vec<serde_json::Value> = Vec::new();
+    let reqs = [
+        serde_json::json!({"jsonrpc":"2.0","id":1,"method":"gap.ngc.Health","params":{}}),
+        serde_json::json!({"jsonrpc":"2.0","id":2,"method":"gap.ngc.Describe","params":{}}),
+        serde_json::json!({
+            "jsonrpc":"2.0",
+            "id":3,
+            "method":"gap.ngc.Query",
+            "params":{
+                "operation":"dem_tu",
+                "arguments":{"input":{"text":"xin chào thế giới"}}
+            }
+        }),
+    ];
+    for r in reqs {
+        let id = r["id"].clone();
+        writeln!(stdin, "{r}").expect("write NDJSON request");
+        stdin.flush().expect("flush stdin");
+        loop {
+            let mut line = String::new();
+            let n = reader.read_line(&mut line).expect("read NDJSON line");
+            assert!(n > 0, "unexpected EOF waiting for response id={id}");
+            if line.trim().is_empty() {
+                continue;
+            }
+            let val: serde_json::Value = serde_json::from_str(&line)
+                .unwrap_or_else(|e| panic!("non-JSON line `{line}`: {e}"));
+            let done = val["id"] == id;
+            lines.push(val);
+            if done {
+                break;
+            }
+        }
+    }
+    drop(stdin);
+
+    let out = child.wait_with_output().expect("wait omni-utility ngc");
+    assert!(
+        out.status.success(),
+        "ngc --stdio failed: stderr={}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert!(
+        lines
+            .iter()
+            .any(|v| v["id"] == 1 && v["result"]["status"] == "SERVING"),
+        "missing Health SERVING"
+    );
+    assert!(
+        lines.iter().any(|v| {
+            v["id"] == 2
+                && v["result"]["description"]["operations"]
+                    .as_array()
+                    .is_some_and(|ops| ops.len() == 89)
+        }),
+        "missing Describe 89 ops"
+    );
+    assert!(
+        lines.iter().any(|v| {
+            v["method"] == "gap.ngc.item"
+                && v["params"]["item"]["rows"]["rows"]
+                    .as_array()
+                    .is_some_and(|rows| {
+                        rows.iter().any(|r| {
+                            r["ok"] == true
+                                && r["result"]["words"]
+                                    .as_f64()
+                                    .is_some_and(|w| (w - 4.0).abs() < 1e-9)
+                        })
+                    })
+        }),
+        "missing dem_tu words=4"
+    );
+    assert!(
+        lines.iter().any(|v| v["id"] == 3 && v["error"].is_null()),
+        "missing Query completion"
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn cli_ngc_uds_mounts_in_real_parent_supergraph_via_gap_toml() {
+    let dir = TempDir::short("nu");
+    let sock_path = dir.path().join("n.sock");
+    let blob_dir = dir.path().join("blobs");
+    let child = Command::new(omni_utility_bin())
+        .args([
+            "ngc",
+            "--uds",
+            sock_path.to_str().expect("utf8 sock"),
+            "--module",
+            "text",
+            "--blob-dir",
+            blob_dir.to_str().expect("utf8 blob dir"),
+        ])
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn omni-utility ngc --uds");
+    let mut guard = ChildGuard { child: Some(child) };
+
+    let ready_line = {
+        let stdout = guard
+            .child
+            .as_mut()
+            .and_then(|c| c.stdout.as_mut())
+            .expect("child stdout");
+        let mut reader = BufReader::new(stdout);
+        let mut line = String::new();
+        reader
+            .read_line(&mut line)
+            .expect("read ngc uds ready line");
+        line
+    };
+    let ready: serde_json::Value =
+        serde_json::from_str(ready_line.trim()).expect("valid ready JSON");
+    assert_eq!(ready["status"], "running", "{ready}");
+    assert_eq!(ready["protocol"], "ngc-uds", "{ready}");
+    assert_eq!(ready["operations"], 89, "{ready}");
+
+    let peer_toml = format!(
+        r#"
+[[branches]]
+id = "omni_uds"
+protocol = "peer"
+[branches.peer]
+transport = "unix"
+endpoint = "unix://{}"
+"#,
+        sock_path.display()
+    );
+    let rt = tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(2)
+        .enable_all()
+        .build()
+        .expect("runtime");
+    let policies = dir.path().join("policies");
+    std::fs::create_dir_all(&policies).unwrap();
+    let schema_src =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../configs/policies/schema.cedarschema");
+    std::fs::copy(&schema_src, policies.join("schema.cedarschema")).unwrap();
+    std::fs::write(
+        policies.join("peer.cedar"),
+        r#"
+permit (
+    principal,
+    action in [Action::"Discover", Action::"Traverse", Action::"Execute"],
+    resource
+) when {
+    principal.tenant == resource.tenant
+        && principal.scopes.contains("peer:read")
+        && (resource.trust == "T2" || resource.sideEffect == "NONE")
+};
+forbid (
+    principal,
+    action == Action::"Mutate",
+    resource
+) when {
+    resource.trust == "T2"
+};
+"#,
+    )
+    .unwrap();
+    let tok = "parent-uds-test-token";
+    let key_hash = blake3::hash(tok.as_bytes()).to_hex();
+    let cfg_path = dir.path().join("parent-uds.toml");
+    std::fs::write(
+        &cfg_path,
+        format!(
+            r#"
+profile = "dev"
+[auth]
+allow_anonymous = false
+[security]
+policy_dir = "policies"
+[storage]
+sqlite_path = "{}"
+[limits]
+max_request_body_bytes = 4194304
+max_response_body_bytes = 16777216
+[[api_keys]]
+id = "parent_uds_caller"
+key_hash = "{key_hash}"
+tenant = "default"
+scopes = ["read:all", "peer:read"]
+{peer_toml}
+"#,
+            dir.path().join("state/parent.db").display()
+        ),
+    )
+    .unwrap();
+
+    rt.block_on(async {
+        let sf = gap_server::assemble::ServerFile::load(&cfg_path).expect("load parent ServerFile");
+        let gw = gap_server::EmbeddedGatewayBuilder::from_server_file(sf)
+            .build()
+            .await
+            .expect("mount omni_uds peer via gap.toml");
+
+        let make_ctx = || {
+            let tenant = gap_core::ids::TenantId::new("default").unwrap();
+            let mut principal = gap_core::context::Principal::new(
+                "parent_uds_caller",
+                gap_core::context::PrincipalKind::Agent,
+                tenant.clone(),
+            );
+            principal.scopes =
+                std::collections::BTreeSet::from(["read:all".to_owned(), "peer:read".to_owned()]);
+            let snap = gw.assembled().snapshot_handle.pin();
+            gap_core::context::RequestContext::try_new(
+                gap_server::Uuid::new_v4(),
+                tenant,
+                principal,
+                Instant::now() + Duration::from_secs(15),
+                gap_core::context::Budget::new(10_000),
+                gap_core::context::TraceCtx::generate_root(true),
+                0,
+                None,
+                snap,
+            )
+            .unwrap()
+        };
+
+        let q_res = gw
+            .execute(
+                make_ctx(),
+                r#"{ dem_tu(input: { text: "xin chào ngc uds" }) { ok slug result } }"#,
+                serde_json::json!({}),
+                None,
+            )
+            .await;
+        assert!(
+            q_res.errors.is_empty(),
+            "unexpected errors: {:?}",
+            q_res.errors
+        );
+        let data = q_res.data.expect("query data");
+        assert_eq!(data["dem_tu"]["ok"], true, "{data}");
+        assert!(
+            data["dem_tu"]["result"]["words"]
+                .as_f64()
+                .is_some_and(|w| (w - 4.0).abs() < 1e-9),
+            "expected words == 4: {data}"
+        );
+        assert!(
+            data["dem_tu"]["slug"]
+                .as_str()
+                .is_some_and(|s| s.contains("<gap:untrusted") && s.contains("dem-tu")),
+            "expected `<gap:untrusted>` spotlighting on peer string: {data}"
+        );
+
+        let mut_res = gw
+            .execute(
+                make_ctx(),
+                r#"mutation { xao_tron_dong(input: { text: "a\nb" }) { ok } }"#,
+                serde_json::json!({}),
+                None,
+            )
+            .await;
+        assert!(
+            !mut_res.errors.is_empty(),
+            "T2 mutation on omni_uds peer must be denied: {mut_res:?}"
+        );
+    });
+
+    let _ = guard.child.as_mut().map(|c| c.kill());
+    if let Some(mut c) = guard.child.take() {
+        let _ = c.wait();
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn cli_ngc_stdio_mounts_in_real_parent_supergraph_via_gap_toml() {
+    let report = gap_sec::sandbox::doctor_check();
+    if !report.functional_probe_ok {
+        eprintln!(
+            "skipping cli_ngc_stdio_mounts_in_real_parent_supergraph_via_gap_toml: OS sandbox unavailable ({:?}: {})",
+            report.backend, report.detail
+        );
+        return;
+    }
+
+    let bin_path = PathBuf::from(omni_utility_bin());
+    let bin_bytes = std::fs::read(&bin_path).expect("read omni-utility binary");
+    let mut hasher = <sha2::Sha256 as sha2::Digest>::new();
+    sha2::Digest::update(&mut hasher, &bin_bytes);
+    let sha_hex = format!("{:x}", sha2::Digest::finalize(hasher));
+
+    let dir = TempDir::short("ns");
+    let policies = dir.path().join("policies");
+    std::fs::create_dir_all(&policies).unwrap();
+    let schema_src =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../configs/policies/schema.cedarschema");
+    std::fs::copy(&schema_src, policies.join("schema.cedarschema")).unwrap();
+    std::fs::write(
+        policies.join("peer.cedar"),
+        r#"
+permit (
+    principal,
+    action in [Action::"Discover", Action::"Traverse", Action::"Execute"],
+    resource
+) when {
+    principal.tenant == resource.tenant
+        && principal.scopes.contains("peer:read")
+        && (resource.trust == "T2" || resource.sideEffect == "NONE")
+};
+"#,
+    )
+    .unwrap();
+    let tok = "parent-stdio-test-token";
+    let key_hash = blake3::hash(tok.as_bytes()).to_hex();
+    let cfg_path = dir.path().join("parent-stdio.toml");
+    std::fs::write(
+        &cfg_path,
+        format!(
+            r#"
+profile = "dev"
+[auth]
+allow_anonymous = false
+[security]
+policy_dir = "policies"
+[storage]
+sqlite_path = "{}"
+[limits]
+max_request_body_bytes = 4194304
+max_response_body_bytes = 16777216
+[[api_keys]]
+id = "parent_stdio_caller"
+key_hash = "{key_hash}"
+tenant = "default"
+scopes = ["read:all", "peer:read"]
+[[branches]]
+id = "omni_stdio"
+protocol = "peer"
+[branches.peer]
+transport = "stdio"
+endpoint = "stdio://{}"
+args = ["ngc", "--stdio", "--module", "text"]
+sha256 = "{sha_hex}"
+idle_ttl_ms = 10000
+"#,
+            dir.path().join("state/parent.db").display(),
+            bin_path.display()
+        ),
+    )
+    .unwrap();
+
+    let rt = tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(2)
+        .enable_all()
+        .build()
+        .expect("runtime");
+    rt.block_on(async {
+        let sf = gap_server::assemble::ServerFile::load(&cfg_path).expect("load parent ServerFile");
+        let gw = gap_server::EmbeddedGatewayBuilder::from_server_file(sf)
+            .build()
+            .await
+            .expect("mount omni_stdio peer via gap.toml");
+
+        let tenant = gap_core::ids::TenantId::new("default").unwrap();
+        let mut principal = gap_core::context::Principal::new(
+            "parent_stdio_caller",
+            gap_core::context::PrincipalKind::Agent,
+            tenant.clone(),
+        );
+        principal.scopes =
+            std::collections::BTreeSet::from(["read:all".to_owned(), "peer:read".to_owned()]);
+        let snap = gw.assembled().snapshot_handle.pin();
+        let ctx = gap_core::context::RequestContext::try_new(
+            gap_server::Uuid::new_v4(),
+            tenant,
+            principal,
+            Instant::now() + Duration::from_secs(20),
+            gap_core::context::Budget::new(10_000),
+            gap_core::context::TraceCtx::generate_root(true),
+            0,
+            None,
+            snap,
+        )
+        .unwrap();
+
+        let q_res = gw
+            .execute(
+                ctx,
+                r#"{ dem_tu(input: { text: "serverless stdio works" }) { ok result } }"#,
+                serde_json::json!({}),
+                None,
+            )
+            .await;
+        assert!(
+            q_res.errors.is_empty(),
+            "unexpected errors: {:?}",
+            q_res.errors
+        );
+        let data = q_res.data.expect("query data");
+        assert_eq!(data["dem_tu"]["ok"], true, "{data}");
+        assert!(
+            data["dem_tu"]["result"]["words"]
+                .as_f64()
+                .is_some_and(|w| (w - 3.0).abs() < 1e-9),
+            "expected words == 3: {data}"
+        );
+    });
+}
