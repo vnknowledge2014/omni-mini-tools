@@ -1,0 +1,132 @@
+[workspace]
+resolver = "3"
+members = [
+  "crates/omni-utility-core",
+  "crates/omni-utility-tools",
+  "crates/omni-utility-gap",
+  "crates/omni-utility-agent",
+  "crates/omni-utility-cli",
+  "crates/omni-utility-server",
+]
+default-members = ["crates/omni-utility-cli"]
+
+[workspace.dependencies.gap-core]
+path = "../GraphProtocol/crates/gap-core"
+[workspace.dependencies.gap-proto]
+path = "../GraphProtocol/crates/gap-proto"
+[workspace.dependencies.gap-sec]
+path = "../GraphProtocol/crates/gap-sec"
+[workspace.dependencies.gap-net]
+path = "../GraphProtocol/crates/gap-net"
+[workspace.dependencies.gap-ngc-sdk]
+path = "../GraphProtocol/crates/gap-ngc-sdk"
+[workspace.dependencies.gap-store]
+path = "../GraphProtocol/crates/gap-store"
+[workspace.dependencies.gap-models]
+path = "../GraphProtocol/crates/gap-models"
+[workspace.dependencies.gap-transport]
+path = "../GraphProtocol/crates/gap-transport"
+default-features = false
+features = ["embed-ipc"]
+[workspace.dependencies.gap-server]
+path = "../GraphProtocol/crates/gap-server"
+default-features = false
+features = ["embed-minimal", "embed-ipc", "adapter-browser", "adapter-computer"]
+[workspace.dependencies.gap-route]
+path = "../GraphProtocol/crates/gap-route"
+[workspace.dependencies.gap-ngc-browser]
+path = "../GraphProtocol/adapters/gap-ngc-browser"
+[workspace.dependencies.gap-ngc-computer]
+path = "../GraphProtocol/adapters/gap-ngc-computer"
+[workspace.dependencies.gap-conformance]
+path = "../GraphProtocol/crates/gap-conformance"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.98.1"
+license = "Apache-2.0"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+thiserror = "2"
+base64 = "0.22"
+data-encoding = "2"
+hex = "0.4"
+percent-encoding = "2"
+url = "2"
+regex = "1"
+unicode-segmentation = "1"
+unicode-normalization = "0.1"
+deunicode = "1"
+pulldown-cmark = "0.13"
+html2md = "0.2"
+ammonia = "4"
+csv = "1"
+chrono = { version = "0.4", features = ["serde"] }
+chrono-tz = "0.10"
+cron = "0.15"
+semver = "1"
+ipnet = "2"
+uuid = { version = "1", features = ["v4", "v7"] }
+rand = "0.9"
+rand_chacha = "0.9"
+sha2 = "0.10"
+sha1 = "0.10"
+md-5 = "0.10"
+blake3 = "1"
+hmac = "0.12"
+jsonwebtoken = "9"
+ed25519-dalek = { version = "2", features = ["rand_core"] }
+rsa = { version = "0.9", features = ["sha2"] }
+ssh-key = { version = "0.6", features = ["ed25519", "rsa", "rand_core"] }
+qrcode = "0.14"
+rxing = "0.7"
+image = { version = "0.25", default-features = false, features = ["png","jpeg","gif","bmp","webp","ico","tiff","avif","avif-native","rayon"] }
+webp = "0.3"
+imageproc = "0.25"
+ab_glyph = "0.2"
+gif = "0.13"
+hound = "3"
+symphonia = { version = "0.5", features = ["mp3","flac","wav","ogg","aac","isomp4","mkv"] }
+rustfft = "6"
+zip = "2"
+lopdf = "0.35"
+pdf-extract = "0.8"
+pdfium-render = "0.8"
+printpdf = { version = "0.7", features = ["embedded_images"] }
+resvg = "0.45"
+ttf-parser = "0.25"
+kamadak-exif = "0.6"
+infer = "0.19"
+quick-xml = "0.37"
+serde_yaml = "0.9"
+unicode-names2 = { package = "unicode_names2", version = "1" }
+unicode-general-category = "1"
+similar = "2"
+aes-gcm = "0.10"
+aes = "0.8"
+cbc = "0.1"
+pbkdf2 = "0.12"
+num-bigint = "0.4"
+num-integer = "0.1"
+num-traits = "0.2"
+crc32fast = "1"
+flate2 = "1"
+p256 = { version = "0.13", features = ["ecdsa", "pkcs8", "pem"] }
+p384 = { version = "0.13", features = ["ecdsa", "pkcs8", "pem"] }
+fancy-regex = "0.14"
+jsonschema = "0.66"
+boa_engine = "0.22"
+shell-words = "1"
+reqwest = { version = "0.12", default-features = false, features = ["json","rustls-tls"] }
+futures-util = "0.3"
+prost-types = "0.14"
+tokio = { version = "1", features = ["rt-multi-thread","macros","signal","net"] }
+axum = "0.8"
+tracing = "0.1"
+http = "1"
+bytes = "1"
+tempfile = "3"
+tower = "0.5"

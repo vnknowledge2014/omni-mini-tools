@@ -1,0 +1,32 @@
+# Build artifacts
+target/
+
+# GAP runtime state
+configs/.gap/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor / backup files
+*.bak
+*.orig
+*.swp
+*~
+
+# Environment & local CLI state
+.env
+.env.*
+.omni-utility/
+
+# Local agent workspace
+.agent/
+
+# Runtime logs, PID files, and sockets
+*.log
+*.pid
+*.sock
+
+# Python bytecode caches
+__pycache__/
+*.py[cod]

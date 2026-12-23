@@ -1,0 +1,160 @@
+# Omni Utility — A product designed by Infinite Agent Labs
+
+Bộ **521 công cụ tiện ích Rust native** do **Infinite Agent Labs** thiết kế và phát triển, kèm tài liệu từng công cụ, tích hợp đầy đủ **Graph Agent Protocol v2.0.1** (`../GraphProtocol`, `M21` Adaptive Hardware-Symbiotic Engine + `M20 r7–r12` security hardening patch + declarative `unix`/`stdio`/`ssh` local peers) qua `EmbeddedGateway` (Work-Stealing & Thread-per-Core `SO_REUSEPORT`, `GAPB` v1 binary/batch/pipelined IPC, `[gateway.fast_path]`, `[engine]` Adaptive Engine, System-1 `Query.gap.decide` v2 & `NOUL` `{"true","false"}` criteria, M19/M20 `browser`/`computer` `T2` adapters, tùy chọn dual-stack `--features http3`) và AI agent 5 meta-tool.
+
+## Trạng thái
+
+| Hạng mục | Kết quả |
+|---|---|
+| Tool trong registry | **521/521** |
+| Handler được route | **521/521** (10 dispatch modules + 2 helpers, `O(1)` lookup, test `coverage.rs`) |
+| Category | 12 |
+| GAP connector | 12 sharded branches (`omni_utility_text..omni_utility_business`, `omni_utility_meta` `T0` + `omni_utility_net` `T1`) + `OmniUtilityConnector` (`13/13` `gap-conformance`) |
+| Gateway | `omni-utility-server` đa chế độ (`EmbeddedGateway`, `TransportModeController`, `/graphql`, `/mcp`, `/a2a`, `/ag-ui`, `/artifacts/{id}/{filename}`, `--stdio`) |
+| Bảo mật & Policy | Cedar (`configs/policies/`), `allow_fs` gating (SEC-C1), `EgressGuard` + `gap-net` SSRF block (SEC-C2), SEC-C3 path traversal guard, SEC-C4 redaction nội dung PDF |
+| Agent | 5 meta-tool (có `omni_utility_task` DAG thật) + router VI/EN + System-1 `MEM_CACHE` & `gap-models` + `A2aTextAgentHandler` + `Query.gap.decide` |
+| Selftest | **521/521 PASS**, 0 FAIL, 248 artifact (`gui-yeu-cau-http` chặn SSRF `NETWORK_DENIED`, `154` OK / `367` expected error / `0` internal/panic) — [báo cáo 2026-12-23](docs/reports/521-tool-selftest.md) |
+| Kiểm thử workspace | **151 passed, 0 failed, 0 ignored** (`cargo test --workspace`) |
+| Ollama | local `gemma4:31b-cloud` + cloud `/api/chat`; System-1 `embeddinggemma-2:740m` / `openai_compatible` |
+| GAP | v2.0.1 commit `d39280a` (trên tag `v2.0.1` `21f113f`; latest `origin/main`, `M21` + `M20 r7–r12` + `fips204 0.5.2` + declarative `unix`/`stdio`/`ssh` local peers) |
+| Kế hoạch | master + 12 category + 521 tool |
+
+## Build
+
+```bash
+# Clone sibling public GraphProtocol checkout (path dependency bắt buộc)
+git clone https://github.com/vnknowledge2014/GraphProtocol.git ../GraphProtocol
+
+cargo build                                               # debug omni-utility-cli + core/tools/agent
+cargo build --release -p omni-utility-cli -p omni-utility-server
+cargo build -p omni-utility-server                        # EmbeddedGateway (ipc + cua + federation-peer mặc định; tùy chọn http3, s1, adapters-all, full)
+```
+
+Yêu cầu:
+
+- Rust ≥ `1.98.1` (đã test `1.100.1`; `resolver = "3"`).
+- `assets/fonts/NotoSans.ttf` — font OFL, đã kèm (embed một lần tại `omni-utility-tools/src/common.rs`).
+- `assets/pdfium/libpdfium.dylib` — đã kèm cho macOS x86_64; đặt `OMNI_UTILITY_PDFIUM` nếu dùng ARM64/Linux/Windows.
+- Ollama local (`gemma4:31b-cloud` + `embeddinggemma-2:740m`) hoặc `~/.omni-utility/env` cho key provider.
+- GraphProtocol ở `../GraphProtocol` (path dependency: `git clone https://github.com/vnknowledge2014/GraphProtocol.git ../GraphProtocol`) — không chỉnh sửa repo upstream này.
+
+## CLI
+
+```bash
+# Danh sách / mô tả
+./target/release/omni-utility list
+./target/release/omni-utility list --category tien-ich --json | jq length   # gồm cả vietqr
+./target/release/omni-utility describe gop-pdf
+
+# Chạy tool, ghi artifact an toàn (allow_fs: true ở local CLI, SEC-C3 sanitize)
+./target/release/omni-utility run dem-tu --input '{"text":"Xin chào thế giới"}'
+./target/release/omni-utility run ma-qr --input '{"text":"https://example.com","size":512}' --out /tmp/out
+./target/release/omni-utility batch --file calls.json
+
+# Agent: router trực tiếp theo OMNI_UTILITY_SYSTEM1_THRESHOLD (mặc định 0.75), ngược lại gọi LLM; thêm --via-gap để chạy qua GAP GraphQL/ApprovalGate
+./target/release/omni-utility ask 'đếm từ trong: xin chào thế giới'
+./target/release/omni-utility ask --via-gap --no-daemon 'đếm từ trong: xin chào thế giới'
+./target/release/omni-utility ask --provider ollama-cloud --model gemma4:31b-cloud --out /tmp/out 'tạo qr: https://example.com'
+
+# System-1 embeddings (embeddinggemma-2:740m hoặc openai_compatible)
+./target/release/omni-utility system1 status
+./target/release/omni-utility system1 build
+./target/release/omni-utility system1 route 'làm sao chuyển ảnh sang màu xám'
+
+# GAP v2.0.1: Diagnostics (9 mục), Discovery, Decision, Schema, Approvals, Local Hub UDS (NDJSON + GAPB v1), và MCP stdio
+./target/release/omni-utility doctor [--config configs/gap.toml] [--json]
+./target/release/omni-utility search 'dem tu' [--first 10] [--framing auto|json|binary] [--no-daemon]
+./target/release/omni-utility decide --state '{"summary":"ok"}' --questions '[...]' [--no-daemon]
+./target/release/omni-utility schema [--branch omni_utility_text] [--no-daemon]
+./target/release/omni-utility approvals list [--socket /path/hub.sock] [--no-daemon]
+./target/release/omni-utility approvals decide --task <TASK_ID> --approval <APPROVAL_ID> --decision APPROVE|DENY [--note TEXT] [--no-daemon]
+./target/release/omni-utility hub start [--socket /path/hub.sock] [--config configs/gap.toml]
+./target/release/omni-utility hub status [--socket /path/hub.sock]
+./target/release/omni-utility hub stop [--socket /path/hub.sock]
+./target/release/omni-utility exec '{ dem_tu(input: { text: "xin chào" }) { ok result } }' [--vars '{}'] [--framing auto|json|binary] [--no-daemon]
+./target/release/omni-utility exec --batch queries.json [--socket /path/hub.sock]
+./target/release/omni-utility exec --pipelined queries.json [--socket /path/hub.sock]
+./target/release/omni-utility mcp --stdio [--config configs/gap.toml]
+```
+
+## GAP Gateway (`omni-utility-server`) & Bảo mật Cedar
+
+```bash
+# Multi-mode server (HTTP Work-Stealing / Thread-per-Core + tùy chọn local IPC / offline PQC LAN / MCP stdio)
+cargo run -p omni-utility-server -- --config configs/gap.toml
+cargo run -p omni-utility-server -- --config configs/gap.toml --topology thread_per_core --shards 4
+cargo run -p omni-utility-server -- --stdio --config configs/gap.toml
+cargo run -p omni-utility-server -- --local-ipc /tmp/omni-utility.sock --no-http
+cargo run -p omni-utility-server -- --http 127.0.0.1:37712 --lan
+```
+
+Flags của `omni-utility-server`: `--config <path>` (hoặc vị trí đầu, mặc định `configs/gap.toml`), `--stdio`, `--local-ipc [<socket>]`, `--http <addr>`, `--http3 <addr>` (cần `--features http3` + TLS), `--no-http`, `--lan`, `--topology <work_stealing|thread_per_core>`, `--shards <N>`, `--help`.
+
+Cấu hình GAP v2.0.1 (`d39280a`) trong `configs/gap.toml` (dev) và `configs/gap.prod.toml` (prod) bao gồm `[server.runtime]` (`topology`, `wait_strategy`, `tcp_nodelay`, `listen_backlog`), `[gateway.fast_path]` (`operation_cache_enabled`, `operation_cache_max_entries`, `pre_parse_response_cache`), `[exec.micro_batch]`, `[engine]` (`M21` Adaptive Engine: `bloom_semi_join`, `idempotency_shield`, `quantized_vector_mode`, `redactor_automaton`, `cedar_bitset_eval`, `slot_pool_ring`, `semi_join_selectivity_threshold`, `bloom_fpr`, `max_bloom_bytes`), mẫu tùy chọn `[router]` v2 (`gemini_decisions` / `jev_lts` / `laya_serve` kèm `--features s1`), mẫu tùy chọn M19/M20 `[[branches]]` `protocol = "browser"` / `"computer"` (`TrustTier::T2`, Cedar `cua:read`/`cua:act` + four-eyes), và mẫu tùy chọn declarative local/IPC/SSH peer (`protocol = "peer"`, `transport = "unix" | "stdio" | "ssh"`, `FED-020`..`022`, `peer:read`).
+
+Kiểm tra nhanh qua HTTP:
+
+```bash
+curl -s http://127.0.0.1:37712/healthz
+curl -s -X POST http://127.0.0.1:37712/graphql \
+  -H 'content-type: application/json' \
+  -d '{"query":"{ dem_tu(input: {text: \"xin chào\"}) { ok slug result } }"}'
+
+# Artifact binary tải qua route bảo vệ theo digest:
+# GET /artifacts/{id}/{filename}
+```
+
+### Bảo mật & Cedar Posture
+
+- **Network isolation (`omni_utility_net` / SEC-C2)**: `gui-yeu-cau-http` tách riêng sang branch `TrustTier::T1` (`OpKind::Mutation`), dùng `gap_sec::egress::EgressGuard` + `gap_net::HttpClient` (loại bỏ cờ `allow_private`, chặn loopback/private/IMDS/redirect).
+- **Black-box discovery & GraphQL (`GAP-QL`) là cú pháp chính**: mọi kênh `/graphql`, `/mcp` (`gap_query`/`gap_mutate`/`gap_describe`), `/a2a` (`{ data: { gapql } }` lẫn lệnh text `search`, `describe`, `run <slug> <json>`), `/ag-ui` (`forwardedProps.gapql`), và `omni-utility exec` đều chạy `GAP-QL`. `describe` / SDL docstring / `annotations` xuất schema, enum, ví dụ chạy được, và nhãn trust/approval từ `omni_utility_tools::schemas`.
+- **Cedar policies (`configs/policies/{schema.cedarschema,omni-utility.cedar}`)**: kiểm tra `transport_origin`, `tenant`, `scopes`, `trust`, và `sideEffect`; ẩn `omni_utility_net` khỏi caller thiếu `omni-utility:net` / `admin:schema` / `admin:policy` (`INV-05`), và bắt buộc `omni-utility:net` + duyệt hai người (`ApprovalGate`) cho `Execute`/`Mutate` trên `omni_utility_net` (`IRREVERSIBLE`). `omni_utility_gap::approvals` duyệt toàn bộ `pendingApprovals` / `tasks.nodes[*]` tuần tự qua các vòng `decideApproval`.
+- **Gateway hardening**: `configs/gap.toml` cho dev (`allow_anonymous = true`, bật `response_cache`, `policy_dir = "policies"`); `configs/gap.prod.toml` cho prod (`allow_anonymous = false`, tắt gợi ý lỗi GraphQL `GQL-063`, hạn chế introspection `GQL-064`, `four_eyes_approval = true`, PQC TLS `hybrid_preferred`, `[limits.cluster_quota]`).
+- **Local FS isolation (SEC-C1)**: `omni-utility-gap` luôn thực thi với `allow_fs: false`, chặn đọc file cục bộ qua `/graphql` hay `/mcp`.
+
+## Kiểm tra
+
+```bash
+cargo test --workspace
+cargo clippy --workspace --all-targets -- -D warnings -A deprecated
+cargo fmt -p omni-utility-core -p omni-utility-tools -p omni-utility-agent -p omni-utility-gap -p omni-utility-cli -p omni-utility-server -- --check
+python3 scripts/check_plans.py
+```
+
+Các test suite hiện có:
+- `omni-utility-core`: unit tests registry, category matching, diacritic search, filename sanitization, `ExecuteOptions`.
+- `omni-utility-tools`: `contracts`, `coverage`, `robustness`, `security_and_fixes`.
+- `omni-utility-agent`: unit tests router, `omni_utility_task` DAG, Anthropic/Ollama payload, `System1` (`MEM_CACHE`, SEC-H2).
+- `omni-utility-gap`: unit tests, `ngc_conformance` (13/13 `gap-conformance` NGC kit), `gateway_e2e` (`EmbeddedGateway` E2E).
+- `omni-utility-cli`: `cli_integration` (`list`, `describe`, `run`, `batch`, `ask`, SEC-C3, `--stdin`, `exec`).
+
+> Không dùng `cargo fmt --all` để tránh chạm vào `../GraphProtocol` nếu chạy nhầm ngoài phạm vi. `-A deprecated` chỉ để bỏ qua cảnh báo từ dependency ngoài.
+
+## Cấu trúc
+
+```text
+crates/omni-utility-core/      types + registry 521 tool + sanitize_filename + search_tools
+crates/omni-utility-tools/     10 dispatch modules + 2 helpers (common.rs, crypto.rs) + tests
+crates/omni-utility-gap/       12 sharded branches + OmniUtilityConnector + ArtifactStore + A2A + Decide + Gateway
+crates/omni-utility-agent/     5 meta-tools (omni_utility_task DAG) + router + System1 + provider adapters
+crates/omni-utility-cli/       binary `omni-utility` (list/describe/run/batch/ask/system1/exec/mcp/hub)
+crates/omni-utility-server/    binary `omni-utility-server` (multi-mode GAP server)
+configs/                gap.toml (dev), gap.prod.toml (prod), policies/ (Cedar schema + rules)
+docs/plans/             master + category + tool + engine plans
+docs/registry/          inventory JSON
+```
+
+## Giới hạn đã biết
+
+- `che-thong-tin-pdf` xoá nội dung text trong content stream trước khi vẽ khối che; PDF mã hoá hoặc dùng Form XObject chưa hỗ trợ sẽ trả `UNSUPPORTED_FORMAT` thay vì che giả.
+- Tool ghi âm/quay màn hình/webcam cần client gửi PCM/frame; native không tự mở thiết bị.
+- Tách frame video cần client gửi `frames` hoặc bật ffmpeg; xem plan media.
+- Render PDF cần `libpdfium` (`OMNI_UTILITY_PDFIUM`); text extraction dùng `pdf-extract` với fallback `lopdf`.
+
+> Ghi chú mã hóa PDF: các tool mã hóa/giải mã PDF trong `crates/omni-utility-tools/src/pdf/crypto.rs` đã hỗ trợ chuẩn **ISO 32000-2 AES-256 (V5/R6)** cùng **AES-128** và **RC4-128** (không còn giới hạn RC4-128).
+
+Chi tiết, quyết định và test cho từng tool: [`docs/plans/00-master-plan.md`](docs/plans/00-master-plan.md).
+
+## Giấy phép
+
+Phát hành theo **Apache License 2.0** — xem [`LICENSE`](LICENSE). Được thiết kế và phát triển bởi **Infinite Agent Labs**.

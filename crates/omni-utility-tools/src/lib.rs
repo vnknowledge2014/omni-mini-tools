@@ -1,0 +1,179 @@
+//! Native implementations of the 521 Omni Utility Kit tools.
+#![forbid(unsafe_code)]
+
+pub mod business;
+pub mod calc;
+pub mod common;
+pub mod crypto;
+pub mod data;
+pub mod design;
+pub mod dev;
+pub mod file;
+pub mod image;
+pub mod media;
+pub mod pdf;
+pub mod schemas;
+pub mod text;
+
+use omni_utility_core::{ErrorCode, ExecuteOptions, Result, ToolError, ToolOutput};
+use serde_json::Value;
+use std::collections::HashMap;
+use std::sync::LazyLock;
+
+/// Canonical ordered list of tool dispatch modules.
+pub const MODULE_NAMES: &[&str] = &[
+    "image", "text", "calc", "dev", "pdf", "data", "design", "file", "media", "business",
+];
+
+type ModuleFn = fn(&str, &Value, &ExecuteOptions) -> Result<ToolOutput>;
+
+static DISPATCH_MAP: LazyLock<HashMap<&'static str, (&'static str, ModuleFn)>> =
+    LazyLock::new(|| {
+        let mut map = HashMap::with_capacity(550);
+        let modules: [(&'static str, &'static [&'static str], ModuleFn); 10] = [
+            ("image", image::SLUGS, image::run),
+            ("text", text::SLUGS, text::run),
+            ("calc", calc::SLUGS, calc::run),
+            ("dev", dev::SLUGS, dev::run),
+            ("pdf", pdf::SLUGS, pdf::run),
+            ("data", data::SLUGS, data::run),
+            ("design", design::SLUGS, design::run),
+            ("file", file::SLUGS, file::run),
+            ("media", media::SLUGS, media::run),
+            ("business", business::SLUGS, business::run),
+        ];
+        for (module, slugs, func) in modules {
+            for &slug in slugs {
+                map.insert(slug, (module, func));
+            }
+        }
+        map
+    });
+
+/// Return the owning module name for a tool slug, if implemented.
+#[must_use]
+pub fn module_for_slug(slug: &str) -> Option<&'static str> {
+    DISPATCH_MAP.get(slug).map(|(module, _)| *module)
+}
+
+/// Return all slugs implemented by `module`.
+#[must_use]
+pub fn slugs_for_module(module: &str) -> &'static [&'static str] {
+    match module {
+        "image" => image::SLUGS,
+        "text" => text::SLUGS,
+        "calc" => calc::SLUGS,
+        "dev" => dev::SLUGS,
+        "pdf" => pdf::SLUGS,
+        "data" => data::SLUGS,
+        "design" => design::SLUGS,
+        "file" => file::SLUGS,
+        "media" => media::SLUGS,
+        "business" => business::SLUGS,
+        _ => &[],
+    }
+}
+
+/// True when the tool performs outbound network I/O (`gui-yeu-cau-http`).
+#[must_use]
+pub fn is_network_slug(slug: &str) -> bool {
+    slug == "gui-yeu-cau-http"
+}
+
+/// True when the tool is non-deterministic (generators, RNG, keygen, encryption IVs, or wall-clock tools).
+#[must_use]
+pub fn is_nondeterministic_slug(slug: &str) -> bool {
+    matches!(
+        slug,
+        // dev: random / UUID / keygen / clock-dependent
+        "tao-cap-khoa"
+            | "tao-khoa-rsa"
+            | "tao-khoa-ssh"
+            | "chuoi-ngau-nhien"
+            | "tao-khoa-bi-mat"
+            | "tao-nanoid"
+            | "tao-uuid"
+            | "base64-ngau-nhien"
+            | "hex-ngau-nhien"
+            | "unix-timestamp-hien-tai"
+            | "tao-ma-totp"
+            | "tao-jwt"
+            | "kiem-tra-an-toan-jwt"
+            | "giai-thich-cron"
+            // file: random passwords/passphrases/PINs & random-salt/nonce encryption
+            | "tao-cum-mat-khau"
+            | "tao-ma-pin"
+            | "tao-mat-khau"
+            | "ma-hoa-tep"
+            // calc: random generators & clock-dependent date/timer tools
+            | "vong-quay-ngau-nhien"
+            | "tao-so-ngau-nhien"
+            | "gieo-xuc-xac"
+            | "tao-ten-ngau-nhien"
+            | "tao-mau-ngau-nhien"
+            | "tinh-tuoi"
+            | "thoi-gian-tuong-doi"
+            | "dong-ho-bam-gio"
+            | "hen-gio-dem-nguoc"
+            | "dem-nguoc-su-kien"
+            | "dong-ho-the-gioi"
+            // data: mock generators
+            | "tao-du-lieu-gia-lap"
+            | "tao-csv-gia-lap"
+            | "tao-json-gia-lap"
+            // text: random-salt/nonce encryption & shuffle
+            | "ma-hoa-van-ban"
+            | "xao-tron-dong"
+            // media: white noise RNG
+            | "tao-tieng-on"
+            // pdf: random file ID encryption & current-date stamp
+            | "dat-mat-khau-pdf"
+            | "gioi-han-quyen-pdf"
+            | "doi-mat-khau-pdf"
+            | "dong-dau-ngay-pdf"
+    )
+}
+
+/// Execute a tool by slug.
+pub fn execute(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutput> {
+    if omni_utility_core::get(slug).is_none() {
+        return Err(ToolError::new(
+            ErrorCode::NotFound,
+            format!("không có tool `{slug}`"),
+        ));
+    }
+    let out = dispatch(slug, input, opts)?;
+    let serialized = serde_json::to_vec(&out.result)
+        .map_err(|e| ToolError::new(ErrorCode::Internal, format!("serialize: {e}")))?;
+    if serialized.len() > opts.max_output_bytes {
+        return Err(ToolError::new(ErrorCode::TooLarge, "kết quả vượt giới hạn"));
+    }
+    let total_artifact_bytes: usize = out
+        .artifacts
+        .iter()
+        .try_fold(0usize, |acc, a| acc.checked_add(a.bytes.len()))
+        .unwrap_or(usize::MAX);
+    if total_artifact_bytes > opts.max_total_artifact_bytes {
+        return Err(ToolError::new(
+            ErrorCode::TooLarge,
+            "tổng dung lượng tệp đầu ra vượt giới hạn",
+        ));
+    }
+    Ok(out)
+}
+
+fn dispatch(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutput> {
+    if let Some((_, func)) = DISPATCH_MAP.get(slug) {
+        return func(slug, input, opts);
+    }
+    Err(ToolError::new(
+        ErrorCode::UnsupportedFormat,
+        format!("chưa có handler cho `{slug}`"),
+    ))
+}
+
+/// True when a slug has a dedicated handler (used by the coverage test).
+#[must_use]
+pub fn is_implemented(slug: &str) -> bool {
+    DISPATCH_MAP.contains_key(slug)
+}

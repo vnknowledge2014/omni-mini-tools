@@ -1,0 +1,1018 @@
+use std::io::{BufRead, BufReader, Write};
+use std::path::{Path, PathBuf};
+use std::process::{Child, Command, Stdio};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+
+struct TempDir {
+    path: PathBuf,
+}
+
+impl TempDir {
+    fn new(name: &str) -> Self {
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_or(0, |d| d.as_nanos());
+        let path = std::env::temp_dir().join(format!(
+            "omni-utility-cli-test-{name}-{}-{nanos}",
+            std::process::id()
+        ));
+        std::fs::create_dir_all(&path).expect("create temp dir");
+        Self { path }
+    }
+
+    fn short(name: &str) -> Self {
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_or(0, |d| d.as_nanos())
+            % 1_000_000;
+        let path = std::env::temp_dir().join(format!("{name}{}-{}", std::process::id(), nanos));
+        std::fs::create_dir_all(&path).expect("create temp dir");
+        Self { path }
+    }
+
+    fn path(&self) -> &Path {
+        &self.path
+    }
+}
+
+impl Drop for TempDir {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.path);
+    }
+}
+
+struct ChildGuard {
+    child: Option<Child>,
+}
+
+impl Drop for ChildGuard {
+    fn drop(&mut self) {
+        if let Some(mut c) = self.child.take() {
+            let _ = c.kill();
+            let _ = c.wait();
+        }
+    }
+}
+
+fn omni_utility_bin() -> &'static str {
+    env!("CARGO_BIN_EXE_omni-utility")
+}
+
+#[test]
+fn list_category_tien_ich_and_kinh_doanh_both_include_vietqr() {
+    for category in ["tien-ich", "kinh-doanh"] {
+        let out = Command::new(omni_utility_bin())
+            .args(["list", "--category", category, "--json"])
+            .output()
+            .expect("run omni-utility list");
+        assert!(
+            out.status.success(),
+            "list --category {category} failed: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        let items: Vec<serde_json::Value> =
+            serde_json::from_slice(&out.stdout).expect("valid JSON list");
+        assert!(
+            items.iter().any(|item| item["slug"] == "vietqr"),
+            "expected `vietqr` under category `{category}`"
+        );
+    }
+}
+
+#[test]
+fn describe_dem_tu_returns_catalog_metadata() {
+    let out = Command::new(omni_utility_bin())
+        .args(["describe", "dem-tu"])
+        .output()
+        .expect("run omni-utility describe");
+    assert!(
+        out.status.success(),
+        "describe failed: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let meta: serde_json::Value =
+        serde_json::from_slice(&out.stdout).expect("describe outputs JSON");
+    assert_eq!(meta["slug"], "dem-tu");
+    assert_eq!(meta["category"], "van-ban");
+    assert!(
+        meta["input_schema"].is_object(),
+        "missing input_schema: {meta}"
+    );
+    assert!(
+        meta["example_input"].is_object(),
+        "missing example_input: {meta}"
+    );
+    assert!(
+        meta["gapql_example"]
+            .as_str()
+            .is_some_and(|s| s.contains("dem_tu(")),
+        "missing gapql_example: {meta}"
+    );
+    assert_eq!(meta["gap"]["branch"], "omni_utility_text");
+    assert_eq!(meta["gap"]["requires_approval"], false);
+}
+
+#[test]
+fn cli_approvals_list_and_ask_via_gap_no_daemon() {
+    let home = TempDir::new("approvals-ask-gap");
+    let app_out = Command::new(omni_utility_bin())
+        .args(["approvals", "list", "--no-daemon"])
+        .env("HOME", home.path())
+        .output()
+        .expect("run omni-utility approvals list --no-daemon");
+    assert!(
+        app_out.status.success(),
+        "approvals list --no-daemon failed: {}",
+        String::from_utf8_lossy(&app_out.stderr)
+    );
+    let app_val: serde_json::Value =
+        serde_json::from_slice(&app_out.stdout).expect("valid approvals JSON");
+    assert!(
+        app_val["pendingApprovals"].is_array(),
+        "expected pendingApprovals array: {app_val}"
+    );
+
+    let ask_out = Command::new(omni_utility_bin())
+        .args([
+            "ask",
+            "--via-gap",
+            "--no-daemon",
+            "đếm từ trong: xin chào thế giới",
+        ])
+        .env("HOME", home.path())
+        .output()
+        .expect("run omni-utility ask --via-gap --no-daemon");
+    assert!(
+        ask_out.status.success(),
+        "ask --via-gap --no-daemon failed: {}",
+        String::from_utf8_lossy(&ask_out.stderr)
+    );
+    let ask_val: serde_json::Value =
+        serde_json::from_slice(&ask_out.stdout).expect("valid ask --via-gap JSON");
+    assert_eq!(ask_val["via"], "gap", "{ask_val}");
+    assert_eq!(ask_val["route"]["slug"], "dem-tu", "{ask_val}");
+    assert_eq!(
+        ask_val["response"]["data"]["dem_tu"]["result"]["words"], 4,
+        "{ask_val}"
+    );
+}
+
+#[test]
+fn run_dem_tu_counts_words() {
+    let out = Command::new(omni_utility_bin())
+        .args(["run", "dem-tu", "--input", r#"{"text":"xin chào"}"#])
+        .output()
+        .expect("run omni-utility run dem-tu");
+    assert!(
+        out.status.success(),
+        "run dem-tu failed: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let result: serde_json::Value = serde_json::from_slice(&out.stdout).expect("valid JSON");
+    assert_eq!(result["words"], 2);
+}
+
+#[test]
+fn run_ma_qr_sanitizes_traversal_filename_strictly_inside_out_dir() {
+    let dir = TempDir::new("sec-c3");
+    let out = Command::new(omni_utility_bin())
+        .args([
+            "run",
+            "ma-qr",
+            "--input",
+            r#"{"text":"x","filename":"../../.zshrc"}"#,
+            "--out",
+            dir.path().to_str().expect("utf8 path"),
+        ])
+        .output()
+        .expect("run omni-utility run ma-qr");
+    assert!(
+        out.status.success(),
+        "run ma-qr failed: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+
+    let mut files: Vec<String> = std::fs::read_dir(dir.path())
+        .expect("read temp out dir")
+        .map(|entry| {
+            entry
+                .expect("dir entry")
+                .file_name()
+                .to_string_lossy()
+                .into_owned()
+        })
+        .collect();
+    files.sort();
+    assert_eq!(files, vec!["zshrc.png", "zshrc.svg"]);
+    assert!(dir.path().join("zshrc.png").is_file());
+    assert!(dir.path().join("zshrc.svg").is_file());
+}
+
+#[test]
+fn run_local_cli_allows_reading_local_file() {
+    let dir = TempDir::new("local-fs");
+    let sample = dir.path().join("hello.txt");
+    std::fs::write(&sample, b"AB").expect("write sample file");
+    let input = serde_json::json!({ "path": sample }).to_string();
+    let out = Command::new(omni_utility_bin())
+        .args(["run", "xem-ma-hex", "--input", &input])
+        .output()
+        .expect("run xem-ma-hex");
+    assert!(
+        out.status.success(),
+        "local CLI path read failed: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let payload: serde_json::Value = serde_json::from_slice(&out.stdout).expect("valid JSON");
+    let text = payload["text"].as_str().expect("hex text output");
+    assert!(
+        text.contains("41 42"),
+        "expected hex bytes `41 42` for `AB`, got {text}"
+    );
+}
+
+#[test]
+fn run_stdin_invalid_utf8_exits_cleanly_without_panic() {
+    let mut child = Command::new(omni_utility_bin())
+        .args(["run", "dem-tu", "--stdin"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn omni-utility run --stdin");
+    {
+        let mut stdin = child.stdin.take().expect("stdin handle");
+        stdin
+            .write_all(&[0xff, 0xfe, 0xfd])
+            .expect("write raw bytes");
+    }
+    let out = child.wait_with_output().expect("wait omni-utility");
+    assert_eq!(out.status.code(), Some(1));
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(!stderr.contains("panicked"), "unexpected panic: {stderr}");
+}
+
+#[test]
+fn batch_executes_multiple_calls() {
+    let dir = TempDir::new("batch");
+    let batch_file = dir.path().join("calls.json");
+    std::fs::write(
+        &batch_file,
+        r#"{"calls":[{"slug":"dem-tu","input":{"text":"xin chào"}},{"slug":"chuyen-chu-hoa","input":{"text":"omni-utility"}}]}"#,
+    )
+    .expect("write batch file");
+
+    let out = Command::new(omni_utility_bin())
+        .args(["batch", "--file", batch_file.to_str().expect("utf8 path")])
+        .output()
+        .expect("run omni-utility batch");
+    assert!(
+        out.status.success(),
+        "batch failed: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let results: Vec<serde_json::Value> =
+        serde_json::from_slice(&out.stdout).expect("valid JSON array");
+    assert_eq!(results.len(), 2);
+    assert_eq!(results[0]["ok"], true);
+    assert_eq!(results[0]["result"]["words"], 2);
+    assert_eq!(results[1]["ok"], true);
+    assert_eq!(results[1]["result"]["text"], "OMNI-UTILITY");
+}
+
+#[test]
+fn ask_direct_execution_writes_artifacts_to_out_dir() {
+    let dir = TempDir::new("ask-out");
+    let out = Command::new(omni_utility_bin())
+        .args([
+            "ask",
+            "--out",
+            dir.path().to_str().expect("utf8 path"),
+            "tạo qr: https://example.com",
+        ])
+        .output()
+        .expect("run omni-utility ask");
+    assert!(
+        out.status.success(),
+        "ask failed: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let payload: serde_json::Value = serde_json::from_slice(&out.stdout).expect("valid JSON");
+    assert_eq!(payload["route"]["slug"], "ma-qr");
+    assert_eq!(payload["result"]["payload"], "https://example.com");
+    assert!(dir.path().join("qr.png").is_file());
+    assert!(dir.path().join("qr.svg").is_file());
+}
+
+#[test]
+fn load_env_file_trims_both_keys_and_values() {
+    let home = TempDir::new("env-trim");
+    let env_dir = home.path().join(".omnienc");
+    std::fs::create_dir_all(&env_dir).expect("create .omnienc");
+    std::fs::write(
+        env_dir.join("env"),
+        "  OMNI_UTILITY_SYSTEM1_THRESHOLD  =  \"0.62\"  \n  export  OMNI_UTILITY_SYSTEM1_BATCH_SIZE = '4' \n",
+    )
+    .expect("write env file");
+
+    let out = Command::new(omni_utility_bin())
+        .args(["system1", "status"])
+        .env("HOME", home.path())
+        .env_remove("OMNI_UTILITY_SYSTEM1_THRESHOLD")
+        .env_remove("OMNI_UTILITY_SYSTEM1_BATCH_SIZE")
+        .output()
+        .expect("run omni-utility system1 status");
+    assert!(
+        out.status.success(),
+        "system1 status failed: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let status: serde_json::Value = serde_json::from_slice(&out.stdout).expect("valid JSON");
+    assert_eq!(status["threshold"], 0.62);
+    assert_eq!(status["batch_size"], 4);
+}
+
+#[test]
+fn exec_no_daemon_runs_dem_tu_and_blocks_local_fs() {
+    let home = TempDir::new("exec-home");
+    let out = Command::new(omni_utility_bin())
+        .args([
+            "exec",
+            "--no-daemon",
+            r#"{ dem_tu(input: { text: "xin chào" }) { ok result } }"#,
+        ])
+        .env("HOME", home.path())
+        .output()
+        .expect("run omni-utility exec --no-daemon");
+    assert!(
+        out.status.success(),
+        "exec --no-daemon failed: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let resp: serde_json::Value =
+        serde_json::from_slice(&out.stdout).expect("valid GraphqlResponse JSON");
+    assert_eq!(resp["data"]["dem_tu"]["ok"], true);
+    assert_eq!(resp["data"]["dem_tu"]["result"]["words"], 2);
+
+    // GAP execution keeps allow_fs: false (SEC-C1)
+    let fs_probe = Command::new(omni_utility_bin())
+        .args([
+            "exec",
+            "--no-daemon",
+            r#"{ xem_ma_hex(input: { path: "/etc/passwd" }) { ok error { code } } }"#,
+        ])
+        .env("HOME", home.path())
+        .output()
+        .expect("run omni-utility exec fs probe");
+    assert!(!fs_probe.status.success(), "fs probe over GAP should fail");
+}
+
+#[test]
+fn mcp_stdio_handles_initialize_request() {
+    let home = TempDir::new("mcp-home");
+    let mut child = Command::new(omni_utility_bin())
+        .args(["mcp", "--stdio"])
+        .env("HOME", home.path())
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn omni-utility mcp --stdio");
+
+    {
+        let mut stdin = child.stdin.take().expect("stdin");
+        stdin
+            .write_all(br#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"cli-test","version":"1"}}}"#)
+            .expect("write init");
+        stdin.write_all(b"\n").expect("newline");
+    }
+
+    let out = child.wait_with_output().expect("wait omni-utility mcp");
+    assert!(
+        out.status.success(),
+        "mcp --stdio failed: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let stdout = String::from_utf8(out.stdout).expect("utf8 stdout");
+    let first_line = stdout.lines().next().expect("MCP initialize response line");
+    let rpc: serde_json::Value = serde_json::from_str(first_line).expect("valid JSON-RPC");
+    assert_eq!(rpc["id"], 1);
+    assert!(rpc["result"]["serverInfo"].is_object());
+}
+
+#[cfg(unix)]
+#[test]
+fn hub_start_status_exec_and_stop_lifecycle() {
+    let dir = TempDir::short("ch");
+    let home = dir.path().join("h");
+    std::fs::create_dir_all(&home).expect("create home");
+    let sock_path = dir.path().join("h.sock");
+    let pid_path = dir.path().join("hub.pid");
+
+    let child = Command::new(omni_utility_bin())
+        .args([
+            "hub",
+            "start",
+            "--socket",
+            sock_path.to_str().expect("utf8 sock"),
+        ])
+        .env("HOME", &home)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn omni-utility hub start");
+    let mut guard = ChildGuard { child: Some(child) };
+
+    let startup_line = {
+        let stdout = guard
+            .child
+            .as_mut()
+            .and_then(|c| c.stdout.as_mut())
+            .expect("child stdout");
+        let mut reader = BufReader::new(stdout);
+        let mut line = String::new();
+        reader.read_line(&mut line).expect("read hub startup line");
+        line
+    };
+    assert!(
+        !startup_line.trim().is_empty(),
+        "hub start exited before printing startup JSON (sock={})",
+        sock_path.display()
+    );
+    let startup: serde_json::Value =
+        serde_json::from_str(startup_line.trim()).expect("valid startup JSON");
+    assert_eq!(startup["status"], "running");
+    assert!(pid_path.is_file(), "hub.pid should exist alongside socket");
+
+    let status_out = Command::new(omni_utility_bin())
+        .args([
+            "hub",
+            "status",
+            "--socket",
+            sock_path.to_str().expect("utf8 sock"),
+        ])
+        .env("HOME", &home)
+        .output()
+        .expect("run omni-utility hub status");
+    assert!(
+        status_out.status.success(),
+        "hub status failed: {}",
+        String::from_utf8_lossy(&status_out.stderr)
+    );
+    let status: serde_json::Value =
+        serde_json::from_slice(&status_out.stdout).expect("valid status JSON");
+    assert_eq!(status["alive"], true);
+
+    let exec_out = Command::new(omni_utility_bin())
+        .args([
+            "exec",
+            "--socket",
+            sock_path.to_str().expect("utf8 sock"),
+            "--vars",
+            r#"{"in":{"text":"xin chào hub"}}"#,
+            r#"query($in: JSON) { dem_tu(input: $in) { ok result } }"#,
+        ])
+        .env("HOME", &home)
+        .output()
+        .expect("run omni-utility exec via hub");
+    assert!(
+        exec_out.status.success(),
+        "exec via hub failed: {}",
+        String::from_utf8_lossy(&exec_out.stderr)
+    );
+    let resp: serde_json::Value =
+        serde_json::from_slice(&exec_out.stdout).expect("valid exec JSON");
+    assert_eq!(resp["data"]["dem_tu"]["ok"], true);
+    assert_eq!(resp["data"]["dem_tu"]["result"]["words"], 3);
+
+    let stop_out = Command::new(omni_utility_bin())
+        .args([
+            "hub",
+            "stop",
+            "--socket",
+            sock_path.to_str().expect("utf8 sock"),
+        ])
+        .env("HOME", &home)
+        .output()
+        .expect("run omni-utility hub stop");
+    assert!(
+        stop_out.status.success(),
+        "hub stop failed: {}",
+        String::from_utf8_lossy(&stop_out.stderr)
+    );
+    let stop_val: serde_json::Value =
+        serde_json::from_slice(&stop_out.stdout).expect("valid stop JSON");
+    assert_eq!(stop_val["stopped"], true);
+
+    let deadline = Instant::now() + Duration::from_secs(3);
+    while Instant::now() < deadline && pid_path.exists() {
+        std::thread::sleep(Duration::from_millis(25));
+    }
+    assert!(!pid_path.exists(), "hub.pid should be removed after stop");
+
+    if let Some(mut c) = guard.child.take() {
+        let _ = c.wait();
+    }
+}
+
+#[test]
+fn cli_exec_rejects_invalid_framing() {
+    let home = TempDir::new("bad-framing");
+    let out = Command::new(omni_utility_bin())
+        .args([
+            "exec",
+            "--no-daemon",
+            "--framing",
+            "invalid",
+            "{ __typename }",
+        ])
+        .env("HOME", home.path())
+        .output()
+        .expect("run omni-utility exec --framing invalid");
+    assert_eq!(out.status.code(), Some(2));
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(
+        stderr.contains("--framing"),
+        "expected `--framing` in error message: {stderr}"
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn cli_hub_gapb_v1_binary_exec_and_status() {
+    let dir = TempDir::short("cb");
+    let home = dir.path().join("h");
+    std::fs::create_dir_all(&home).expect("create home");
+
+    let cfg_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../configs");
+    let pol_dst = dir.path().join("policies");
+    std::fs::create_dir_all(&pol_dst).expect("create policies dir");
+    for entry in std::fs::read_dir(cfg_dir.join("policies")).expect("read policies") {
+        let entry = entry.expect("dir entry");
+        if entry.path().is_file() {
+            std::fs::copy(entry.path(), pol_dst.join(entry.file_name())).expect("copy policy");
+        }
+    }
+    let raw_toml = std::fs::read_to_string(cfg_dir.join("gap.toml")).expect("read gap.toml");
+    let state_db = dir.path().join("state.db");
+    let blob_dir = dir.path().join("blobs");
+    let patched_toml = raw_toml
+        .replace(
+            "sqlite_path = \".gap/state.db\"",
+            &format!("sqlite_path = \"{}\"", state_db.display()),
+        )
+        .replace(
+            "blob_dir = \".gap/blobs\"",
+            &format!("blob_dir = \"{}\"", blob_dir.display()),
+        );
+    let toml_path = dir.path().join("gap.toml");
+    std::fs::write(&toml_path, patched_toml).expect("write temp gap.toml");
+
+    let sock_path = dir.path().join("h.sock");
+    let pid_path = dir.path().join("hub.pid");
+
+    let child = Command::new(omni_utility_bin())
+        .args([
+            "hub",
+            "start",
+            "--socket",
+            sock_path.to_str().expect("utf8 sock"),
+            "--config",
+            toml_path.to_str().expect("utf8 config"),
+        ])
+        .env("HOME", &home)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn omni-utility hub start");
+    let mut guard = ChildGuard { child: Some(child) };
+
+    let startup_line = {
+        let stdout = guard
+            .child
+            .as_mut()
+            .and_then(|c| c.stdout.as_mut())
+            .expect("child stdout");
+        let mut reader = BufReader::new(stdout);
+        let mut line = String::new();
+        reader.read_line(&mut line).expect("read hub startup line");
+        line
+    };
+    let startup: serde_json::Value =
+        serde_json::from_str(startup_line.trim()).expect("valid startup JSON");
+    assert_eq!(startup["status"], "running");
+
+    let status_out = Command::new(omni_utility_bin())
+        .args([
+            "hub",
+            "status",
+            "--socket",
+            sock_path.to_str().expect("utf8 sock"),
+        ])
+        .env("HOME", &home)
+        .output()
+        .expect("run omni-utility hub status");
+    assert!(
+        status_out.status.success(),
+        "hub status failed: {}",
+        String::from_utf8_lossy(&status_out.stderr)
+    );
+    let status: serde_json::Value =
+        serde_json::from_slice(&status_out.stdout).expect("valid status JSON");
+    assert_eq!(status["alive"], true);
+    assert_eq!(status["framing"], "gapb-v1");
+    assert_eq!(status["typename"], "Query");
+
+    let bin_out = Command::new(omni_utility_bin())
+        .args([
+            "exec",
+            "--socket",
+            sock_path.to_str().expect("utf8 sock"),
+            "--framing",
+            "binary",
+            r#"{ dem_tu(input: { text: "xin chào việt nam" }) { ok result } }"#,
+        ])
+        .env("HOME", &home)
+        .output()
+        .expect("run omni-utility exec --framing binary");
+    assert!(
+        bin_out.status.success(),
+        "exec --framing binary failed: {}",
+        String::from_utf8_lossy(&bin_out.stderr)
+    );
+    let bin_resp: serde_json::Value =
+        serde_json::from_slice(&bin_out.stdout).expect("valid binary exec JSON");
+    assert_eq!(bin_resp["data"]["dem_tu"]["ok"], true);
+    assert_eq!(bin_resp["data"]["dem_tu"]["result"]["words"], 4);
+
+    let json_out = Command::new(omni_utility_bin())
+        .args([
+            "exec",
+            "--socket",
+            sock_path.to_str().expect("utf8 sock"),
+            "--framing=json",
+            r#"{ dem_tu(input: { text: "xin chào" }) { ok result } }"#,
+        ])
+        .env("HOME", &home)
+        .output()
+        .expect("run omni-utility exec --framing=json");
+    assert!(
+        json_out.status.success(),
+        "exec --framing=json failed: {}",
+        String::from_utf8_lossy(&json_out.stderr)
+    );
+    let json_resp: serde_json::Value =
+        serde_json::from_slice(&json_out.stdout).expect("valid json exec JSON");
+    assert_eq!(json_resp["data"]["dem_tu"]["ok"], true);
+    assert_eq!(json_resp["data"]["dem_tu"]["result"]["words"], 2);
+
+    let stop_out = Command::new(omni_utility_bin())
+        .args([
+            "hub",
+            "stop",
+            "--socket",
+            sock_path.to_str().expect("utf8 sock"),
+        ])
+        .env("HOME", &home)
+        .output()
+        .expect("run omni-utility hub stop");
+    assert!(
+        stop_out.status.success(),
+        "hub stop failed: {}",
+        String::from_utf8_lossy(&stop_out.stderr)
+    );
+    let stop_val: serde_json::Value =
+        serde_json::from_slice(&stop_out.stdout).expect("valid stop JSON");
+    assert_eq!(stop_val["stopped"], true);
+
+    let deadline = Instant::now() + Duration::from_secs(3);
+    while Instant::now() < deadline && pid_path.exists() {
+        std::thread::sleep(Duration::from_millis(25));
+    }
+    assert!(!pid_path.exists(), "hub.pid should be removed after stop");
+
+    if let Some(mut c) = guard.child.take() {
+        let _ = c.wait();
+    }
+}
+
+#[test]
+fn cli_doctor_validates_dev_prod_and_flags_bad_cua_config() {
+    let home = TempDir::new("doc-home");
+    let repo_configs = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../configs");
+
+    for fname in ["gap.toml", "gap.prod.toml"] {
+        let cfg = repo_configs.join(fname);
+        let out = Command::new(omni_utility_bin())
+            .args([
+                "doctor",
+                "--config",
+                cfg.to_str().expect("utf8 path"),
+                "--json",
+            ])
+            .env("HOME", home.path())
+            .output()
+            .expect("run omni-utility doctor");
+        assert!(
+            out.status.success(),
+            "omni-utility doctor {fname} failed: stdout={} stderr={}",
+            String::from_utf8_lossy(&out.stdout),
+            String::from_utf8_lossy(&out.stderr)
+        );
+        let report: serde_json::Value =
+            serde_json::from_slice(&out.stdout).expect("valid doctor JSON");
+        assert_eq!(report["ok"], true, "{report}");
+        assert_eq!(report["gap_version"], "2.0.1");
+        assert_eq!(report["failed"], 0);
+        let checks = report["checks"].as_array().expect("doctor checks array");
+        assert_eq!(checks.len(), 9, "{report}");
+        assert!(
+            checks
+                .iter()
+                .any(|c| c["id"] == "branches.peers" && c["status"] == "pass"),
+            "missing passing branches.peers check: {report}"
+        );
+        assert!(
+            checks
+                .iter()
+                .any(|c| c["id"] == "engine.adaptive" && c["status"] == "pass"),
+            "missing passing engine.adaptive check: {report}"
+        );
+    }
+
+    let prod_raw =
+        std::fs::read_to_string(repo_configs.join("gap.prod.toml")).expect("read gap.prod.toml");
+    let bad_path = home.path().join("bad_cua.toml");
+    std::fs::write(
+        &bad_path,
+        format!(
+            "{prod_raw}\n[[branches]]\nid = \"cua_bad\"\nprotocol = \"computer\"\ntrust = \"T2\"\n[branches.computer]\nisolation = \"local_desktop\"\nallow_local_desktop = true\nallowed_apps = [\"com.infiniteagentlabs.desktop\"]\n"
+        ),
+    )
+    .expect("write bad_cua.toml");
+    let bad_out = Command::new(omni_utility_bin())
+        .args([
+            "doctor",
+            "--config",
+            bad_path.to_str().expect("utf8 path"),
+            "--json",
+        ])
+        .env("HOME", home.path())
+        .output()
+        .expect("run omni-utility doctor on bad config");
+    assert!(
+        !bad_out.status.success(),
+        "bad CUA prod config must exit non-zero"
+    );
+    let bad_report: serde_json::Value =
+        serde_json::from_slice(&bad_out.stdout).expect("valid bad doctor JSON");
+    assert_eq!(bad_report["ok"], false, "{bad_report}");
+}
+
+#[test]
+fn cli_search_decide_and_schema_no_daemon() {
+    let home = TempDir::new("gap-cmds");
+
+    let search_out = Command::new(omni_utility_bin())
+        .args(["search", "dem tu", "--first", "5", "--no-daemon"])
+        .env("HOME", home.path())
+        .output()
+        .expect("run omni-utility search");
+    assert!(
+        search_out.status.success(),
+        "omni-utility search failed: stdout={} stderr={}",
+        String::from_utf8_lossy(&search_out.stdout),
+        String::from_utf8_lossy(&search_out.stderr)
+    );
+    let search_json: serde_json::Value =
+        serde_json::from_slice(&search_out.stdout).expect("valid search JSON");
+    let hits = search_json["data"]["__search"]["hits"]
+        .as_array()
+        .expect("hits array");
+    assert!(
+        hits.iter()
+            .any(|h| h["name"].as_str().is_some_and(|n| n.contains("dem_tu"))),
+        "expected dem_tu in search hits: {search_json}"
+    );
+
+    let schema_out = Command::new(omni_utility_bin())
+        .args(["schema", "--no-daemon"])
+        .env("HOME", home.path())
+        .output()
+        .expect("run omni-utility schema");
+    assert!(
+        schema_out.status.success(),
+        "omni-utility schema failed: {}",
+        String::from_utf8_lossy(&schema_out.stderr)
+    );
+    let schema_json: serde_json::Value =
+        serde_json::from_slice(&schema_out.stdout).expect("valid schema JSON");
+    let branches = schema_json["data"]["__metaGraph"]["branches"]
+        .as_array()
+        .expect("branches array");
+    assert_eq!(branches.len(), 12, "{schema_json}");
+
+    let single_branch_out = Command::new(omni_utility_bin())
+        .args(["schema", "--branch", "omni_utility_text", "--no-daemon"])
+        .env("HOME", home.path())
+        .output()
+        .expect("run omni-utility schema --branch omni_utility_text");
+    assert!(
+        single_branch_out.status.success(),
+        "omni-utility schema --branch failed: {}",
+        String::from_utf8_lossy(&single_branch_out.stderr)
+    );
+    let single_json: serde_json::Value =
+        serde_json::from_slice(&single_branch_out.stdout).expect("valid branch JSON");
+    assert_eq!(single_json["id"], "omni_utility_text");
+    assert!(single_json["operationCount"].as_u64().unwrap() > 0);
+
+    let decide_out = Command::new(omni_utility_bin())
+        .args([
+            "decide",
+            "--no-daemon",
+            "--state",
+            r#"{"summary":"invoice approved and paid in full"}"#,
+            "--questions",
+            r#"[{"key":"invoice_ok","kind":"NOUL","instructions":"Does the invoice pass?","criteria":[{"key":"true","description":"invoice approved and paid"},{"key":"false","description":"invoice rejected or unpaid"}]}]"#,
+        ])
+        .env("HOME", home.path())
+        .output()
+        .expect("run omni-utility decide");
+    assert!(
+        decide_out.status.success(),
+        "omni-utility decide failed: stdout={} stderr={}",
+        String::from_utf8_lossy(&decide_out.stdout),
+        String::from_utf8_lossy(&decide_out.stderr)
+    );
+    let decide_json: serde_json::Value =
+        serde_json::from_slice(&decide_out.stdout).expect("valid decide JSON");
+    assert_eq!(decide_json["data"]["gap"]["decide"]["status"], "COMPLETED");
+    assert_eq!(
+        decide_json["data"]["gap"]["decide"]["answers"][0]["yes"],
+        true
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn cli_exec_batch_and_pipelined_over_gapb_v1_hub() {
+    let dir = TempDir::short("cp");
+    let home = dir.path().join("h");
+    std::fs::create_dir_all(&home).expect("create home");
+
+    let cfg_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../configs");
+    let pol_dst = dir.path().join("policies");
+    std::fs::create_dir_all(&pol_dst).expect("create policies dir");
+    for entry in std::fs::read_dir(cfg_dir.join("policies")).expect("read policies") {
+        let entry = entry.expect("dir entry");
+        if entry.path().is_file() {
+            std::fs::copy(entry.path(), pol_dst.join(entry.file_name())).expect("copy policy");
+        }
+    }
+    let raw_toml = std::fs::read_to_string(cfg_dir.join("gap.toml")).expect("read gap.toml");
+    let state_db = dir.path().join("state.db");
+    let blob_dir = dir.path().join("blobs");
+    let patched_toml = raw_toml
+        .replace(
+            "sqlite_path = \".gap/state.db\"",
+            &format!("sqlite_path = \"{}\"", state_db.display()),
+        )
+        .replace(
+            "blob_dir = \".gap/blobs\"",
+            &format!("blob_dir = \"{}\"", blob_dir.display()),
+        );
+    let toml_path = dir.path().join("gap.toml");
+    std::fs::write(&toml_path, patched_toml).expect("write temp gap.toml");
+
+    let sock_path = dir.path().join("h.sock");
+    let batch_path = dir.path().join("batch.json");
+    std::fs::write(
+        &batch_path,
+        serde_json::json!([
+            { "query": r#"{ dem_tu(input: { text: "một hai ba" }) { ok result } }"# },
+            { "query": r#"query($in: JSON) { ma_hoa_base64(input: $in) { ok result } }"#, "variables": { "in": { "text": "omni-utility" } } },
+            { "query": r#"{ chuyen_chu_hoa(input: { text: "Xin Chào" }) { ok result } }"# }
+        ])
+        .to_string(),
+    )
+    .expect("write batch.json");
+
+    let child = Command::new(omni_utility_bin())
+        .args([
+            "hub",
+            "start",
+            "--socket",
+            sock_path.to_str().expect("utf8 sock"),
+            "--config",
+            toml_path.to_str().expect("utf8 config"),
+        ])
+        .env("HOME", &home)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn omni-utility hub start");
+    let mut guard = ChildGuard { child: Some(child) };
+
+    let startup_line = {
+        let stdout = guard
+            .child
+            .as_mut()
+            .and_then(|c| c.stdout.as_mut())
+            .expect("child stdout");
+        let mut reader = BufReader::new(stdout);
+        let mut line = String::new();
+        reader.read_line(&mut line).expect("read hub startup line");
+        line
+    };
+    let startup: serde_json::Value =
+        serde_json::from_str(startup_line.trim()).expect("valid startup JSON");
+    assert_eq!(startup["status"], "running");
+
+    let status_out = Command::new(omni_utility_bin())
+        .args([
+            "hub",
+            "status",
+            "--socket",
+            sock_path.to_str().expect("utf8 sock"),
+        ])
+        .env("HOME", &home)
+        .output()
+        .expect("hub status");
+    assert!(status_out.status.success());
+    let status: serde_json::Value = serde_json::from_slice(&status_out.stdout).unwrap();
+    assert_eq!(status["framing"], "gapb-v1");
+
+    for flag in ["--batch", "--pipelined"] {
+        let out = Command::new(omni_utility_bin())
+            .args([
+                "exec",
+                flag,
+                batch_path.to_str().expect("utf8 batch"),
+                "--socket",
+                sock_path.to_str().expect("utf8 sock"),
+            ])
+            .env("HOME", &home)
+            .output()
+            .expect("run omni-utility exec batch/pipelined");
+        assert!(
+            out.status.success(),
+            "exec {flag} failed: stdout={} stderr={}",
+            String::from_utf8_lossy(&out.stdout),
+            String::from_utf8_lossy(&out.stderr)
+        );
+        let arr: serde_json::Value =
+            serde_json::from_slice(&out.stdout).expect("valid array response");
+        let resps = arr.as_array().expect("response array");
+        assert_eq!(resps.len(), 3, "{flag}: {arr}");
+        assert_eq!(resps[0]["data"]["dem_tu"]["result"]["words"], 3);
+        assert_eq!(resps[1]["data"]["ma_hoa_base64"]["ok"], true);
+        assert_eq!(resps[2]["data"]["chuyen_chu_hoa"]["ok"], true);
+    }
+
+    let search_bin = Command::new(omni_utility_bin())
+        .args([
+            "search",
+            "vietqr",
+            "--first",
+            "5",
+            "--socket",
+            sock_path.to_str().expect("utf8 sock"),
+            "--framing",
+            "binary",
+        ])
+        .env("HOME", &home)
+        .output()
+        .expect("run omni-utility search over GAPB v1");
+    assert!(
+        search_bin.status.success(),
+        "search over GAPB v1 failed: {}",
+        String::from_utf8_lossy(&search_bin.stderr)
+    );
+    let search_val: serde_json::Value =
+        serde_json::from_slice(&search_bin.stdout).expect("valid search JSON");
+    assert!(
+        search_val["data"]["__search"]["hits"]
+            .as_array()
+            .expect("hits")
+            .iter()
+            .any(|h| h["name"].as_str().is_some_and(|n| n.contains("vietqr"))),
+        "expected vietqr in GAPB v1 search hits: {search_val}"
+    );
+
+    let stop_out = Command::new(omni_utility_bin())
+        .args([
+            "hub",
+            "stop",
+            "--socket",
+            sock_path.to_str().expect("utf8 sock"),
+        ])
+        .env("HOME", &home)
+        .output()
+        .expect("hub stop");
+    assert!(stop_out.status.success());
+
+    if let Some(mut c) = guard.child.take() {
+        let _ = c.wait();
+    }
+}

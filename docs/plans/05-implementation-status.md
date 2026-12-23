@@ -1,0 +1,46 @@
+# Trạng thái thi công
+
+Cập nhật: 2026-12-23 (sau nâng cấp GAP v2.0.1 `d39280a`: `M21` Adaptive Engine + `M20 r7–r12` security hardening + declarative `unix`/`stdio`/`ssh` local peers + black-box `schemas.rs`/`approvals`/`ask --via-gap`).
+
+## 1. Đã hoàn thành
+
+| Hạng mục | Bằng chứng |
+|---|---|
+| Registry 521 tool | `crates/omni-utility-core/data/tools.json` + `docs/registry/tools.json` đồng bộ (`vietqr` -> `kinh-doanh`, 13 tên VI, 9 engine mới); `omni-utility-core` test `registry_has_all_tools` |
+| Route 521/521 | `crates/omni-utility-tools/tests/coverage.rs` (2 test), `robustness.rs` (0 panic), `contracts.rs` (7 test) |
+| Bảo mật & Đại tu toàn diện | `security_and_fixes.rs` (7 test) + `overhaul_pdf_image.rs`, `overhaul_calc_biz_design.rs`, `overhaul_text_data_dev_file_media.rs` |
+| 10 module handler (`crates/omni-utility-tools/src/`) | `business.rs`, `file.rs`, `media.rs`, và 7 thư mục module `calc/`, `data/`, `design/`, `dev/`, `image/`, `pdf/`, `text/` cùng `common.rs` (`NotoSans.ttf` + `NotoSansMono.ttf`), `crypto.rs` (`OMNIU1.` + `OMNIUENC` v1) |
+| Contract tests độc lập | `data_conversion_and_text_roundtrip_contracts`, `text_transform_codec_extract_and_markdown_contracts`, `dev_formatters_and_minifiers_contracts` (self-contained Rust) |
+| GAP v2.0.1 & Gateway (`d39280a`) | 12 sharded Omni Utility branches + tùy chọn `browser`/`computer` `T2` CUA branches + `federation-peer` mặc định (`gap-server/adapter-peer`, declarative `unix`/`stdio`/`ssh` local peers); `M21` `[engine]` Adaptive Engine, `HardwareProfile` startup telemetry, `Redactor` Aho-Corasick/SWAR, Cedar bitsets, `SplitBlockBloomFilter`, SQLite idempotency shield; `M20 r7–r12` hardening fragment bombs, `@skip`/`@include` authz, `submitTask`, MCP/AG-UI/A2A limits; black-box `schemas.rs` (521 tools + 5 meta-ops), Cedar `INV-05` (`omni_utility_net` discovery isolation), `omni_utility_gap::approvals` (multi-approval draining), `omni-utility ask --via-gap`; `40/40` crate GAP `#![forbid(unsafe_code)]`; `omni-utility-server` (`WorkStealing` + `ThreadPerCore` `SO_REUSEPORT`, dual-stack `--features http3`, `--features s1`, `adapters-all`, `full`), `omni-utility doctor` (**9 mục** gồm `branches.peers` & `engine.adaptive`), `search`/`decide`/`schema`/`approvals`/`exec --batch`/`--pipelined` (`GAPB` v1) |
+| Kiểm thử workspace | `cargo test --workspace` — **151 passed, 0 failed, 0 ignored** (`agent`: 21, `cli`: 1+18, `core`: 7, `gap`: 17+18+3, `server`: 1, `tools`: 42+7+2+2+2+2+1+7) |
+| Plan & Tài liệu | 521 tool plan + 12 category + `scripts/check_plans.py` |
+| Selftest 521 tool | `scripts/run_all_tools.py` — 521/521 PASS với fixture AVIF/MP4/PDF/OMNIUENC thật |
+
+## 2. Lệnh kiểm chứng
+
+```bash
+cargo fmt -p omni-utility-core -p omni-utility-tools -p omni-utility-agent -p omni-utility-gap -p omni-utility-cli -p omni-utility-server -- --check
+cargo clippy --workspace --all-targets -- -D warnings -A deprecated
+cargo test --workspace
+python3 scripts/check_plans.py
+cargo build -p omni-utility-cli && python3 scripts/run_all_tools.py
+```
+
+## 3. Năng lực nổi bật sau đại tu
+
+- **PDF (`pdf/`, 61 tool)**: mã hóa AES-256 (`V=5/R=6`) + AES-128, bỏ mật khẩu mở mặc định cho `gioi-han-quyen-pdf`, font TrueType tiếng Việt `CIDFontType2` + `ToUnicode` CMap trên các tool tạo/chú thích/ký tên/đóng dấu, dàn trang vector Form XObject (`N-up`, `booklet`, đổi khổ, thêm/cắt lề), tách ảnh `FlateDecode` + `/SMask`, nén ảnh thực, làm phẳng `/Annots` + `/AcroForm` `/AP`, che PII (`email`/`cccd`/`phone`) + hộp đen, `pdf-sang-webp` lossy.
+- **Image (`image/`, 107 tool)**: giải mã AVIF gốc (`avif-native` / `dav1d` + `ffmpeg`), nén WebP lossy theo `quality` (`webp::Encoder`), nền trắng/tùy chọn khi RGBA→JPEG, `svg-sang-png` tải `fontdb()` tiếng Việt, tách nền BFS flood-fill + tách chữ ký trong suốt, 12 bộ lọc film, phác họa chì color-dodge, 8 dạng mù màu Machado 2009 + ΔE Lab, 6 mockup vector `resvg`, chụp ảnh mã nguồn dùng `NotoSansMono.ttf`, `.ico` đa độ phân giải, sprite sheet PNG+CSS+JSON.
+- **Calc / Business / Design (`calc/`, 80 + `business.rs`, 10 + `design/`, 30)**: thuế TNCN 2026 (15,5tr/6,2tr, 5 bậc) + chế độ 2025, điện EVN 6 bậc 10/05/2025 + ước tính thiết bị, lãi vay giảm dần, `chia-tien-hoa-don` mặc định tip `0%`, đọc số 36 chữ số BigInt + `5000!` + Pollard-Rho, đếm ngược Tết âm lịch 2025–2036, 11 nhóm đơn vị gồm `sào`/`mẫu`; 10 mẫu chứng từ PDF vector nhiều trang tách biệt schema; bộ chọn màu 149 tên CSS + OKLCH, `quick-xml` SVG optimize/security, kiểm tra 134 ký tự tiếng Việt trong font, trình làm đẹp/nén CSS an toàn chuỗi.
+- **Text / Data / Dev (`text/`, 89 + `data/`, 39 + `dev/`, 66)**: `OMNIU1.` chuẩn web (PBKDF2 600k + NFC + fallback legacy), sắp xếp tiếng Việt, tách SĐT VN `+84`/`02x`/`1800`, 155+ HTML5 entities, che thẻ Luhn + CCCD; `jsonschema` Draft-2020-12, JSONPath đầy đủ, biểu đồ CSV PNG+SVG, 40 trường dữ liệu giả VN/EN; `quick-xml`, SQL tokenizer nhiều dialect, YAML đệ quy, Cron 0–7, P-256/P-384/RSA/Ed25519 + SSH keys, `fancy-regex` lookaround, JS sandbox qua `boa_engine`.
+- **File / Media (`file.rs`, 25 + `media.rs`, 14)**: wordlist passphrase sạch chuẩn EFF + tiếng Việt, container nhị phân `OMNIUENC` v1 khôi phục tên tệp gốc, xóa EXIF bảo toàn ICC cho JPEG/PNG/WebP, 52 ngân hàng VietQR EMVCo CRC-16, khử trùng tên khi giải nén ZIP; Symphonia `isomp4` + `mkv`, spectrogram STFT 2D PNG + phổ SVG (`artifacts[0]`), chuyển đổi/cắt/ghép âm thanh và video qua `ffmpeg` có giới hạn thời gian.
+- **Thiết bị phần cứng (webcam / micro / màn hình trực tiếp)**: trả lỗi trung thực `UnsupportedFormat` khi không truyền buffer/frame đã ghi sẵn từ phía client.
+
+## 4. Cách chạy smoke
+
+```bash
+cargo build --release
+./target/release/omni-utility run dem-tu --input '{"text":"xin chào"}'
+./target/release/omni-utility run vietqr --input '{"bank_code":"VCB","account":"0123456789"}' --out /tmp/omni-utility
+./target/release/omni-utility ask 'đếm từ trong: xin chào'
+./target/release/omni-utility-server --config configs/gap.toml
+```

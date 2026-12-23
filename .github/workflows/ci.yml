@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mini_tools
+    steps:
+      - name: Checkout mini_tools
+        uses: actions/checkout@v4
+        with:
+          path: mini_tools
+
+      - name: Checkout GraphProtocol sibling
+        uses: actions/checkout@v4
+        with:
+          repository: vnknowledge2014/GraphProtocol
+          path: GraphProtocol
+
+      - name: Install native build dependencies
+        run: sudo apt-get update && sudo apt-get install -y libdav1d-dev pkg-config protobuf-compiler
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.98.1"
+          components: rustfmt, clippy
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: mini_tools -> target
+
+      - name: Check formatting
+        run: cargo fmt -p omni-utility-core -p omni-utility-tools -p omni-utility-agent -p omni-utility-gap -p omni-utility-cli -p omni-utility-server -- --check
+
+      - name: Run clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings -A deprecated
+
+      - name: Validate plans
+        run: python3 scripts/check_plans.py
+
+      - name: Verify registry copies match
+        run: diff -q crates/omni-utility-core/data/tools.json docs/registry/tools.json
+
+      - name: Run workspace tests
+        run: cargo test -p omni-utility-core -p omni-utility-agent -p omni-utility-gap -p omni-utility-cli -p omni-utility-server
+
+      - name: Run tool library, contract, and security tests
+        run: cargo test -p omni-utility-tools --lib --test contracts --test security_and_fixes

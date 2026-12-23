@@ -1,0 +1,185 @@
+# Omni Utility GAP Gateway — Hardened Production Template (GAP v2.0.1)
+# Requires explicit API keys / JWT issuer and TLS credentials before deployment.
+
+profile = "prod"
+
+[server]
+listen = "127.0.0.1:37712"
+admin_listen = "127.0.0.1:37713"
+grpc_listen = "127.0.0.1:37714"
+shutdown_grace_ms = 15000
+pqc_tls_mode = "hybrid_preferred"
+# http3_listen = "127.0.0.1:37715" # requires building omni-utility-server with --features http3 + TLS cert/key
+# tls_cert_secret = "file:///etc/omni-utility/tls/server.crt"
+# tls_key_secret = "file:///etc/omni-utility/tls/server.key"
+
+[server.runtime]
+# GAP v1.4.0 Thread-per-Core SO_REUSEPORT runtime for production multi-core throughput
+topology = "thread_per_core"
+# shards = 4 # omit to auto-detect available_parallelism()
+wait_strategy = "adaptive"
+tcp_nodelay = true
+listen_backlog = 4096
+
+[gateway]
+default_tenant = "omni-utility"
+facade_spotlight = true
+graphql_field_suggestions = false
+graphql_disable_introspection = true
+
+[gateway.response_cache]
+enabled = true
+max_entries = 50000
+ttl_secs = 120
+max_entry_bytes = 262144
+
+[gateway.fast_path]
+operation_cache_enabled = true
+operation_cache_max_entries = 16384
+pre_parse_response_cache = true
+
+[limits]
+max_pipeline_steps = 16
+max_cost_units = 10000
+max_request_body_bytes = 1048576
+max_response_body_bytes = 4194304
+request_deadline_ms = 30000
+
+[limits.cluster_quota]
+cluster_replicas = 1
+
+[exec.micro_batch]
+enabled = false
+window_us = 250
+max_batch = 64
+ring_capacity = 1024
+wait_strategy = "adaptive"
+
+[engine]
+# GAP v2.0.0+ (M21) Adaptive Hardware-Symbiotic Engine (OPT-006..OPT-016, ADR-057..ADR-059)
+bloom_semi_join = true
+idempotency_shield = true
+quantized_vector_mode = "auto"
+redactor_automaton = true
+cedar_bitset_eval = true
+slot_pool_ring = true
+semi_join_selectivity_threshold = 0.20
+bloom_fpr = 0.01
+max_bloom_bytes = 262144
+
+[auth]
+allow_anonymous = false
+clock_skew_secs = 30
+
+[security]
+policy_dir = "policies"
+four_eyes_approval = true
+allow_unsandboxed = false
+
+[storage]
+sqlite_path = ".gap/state.db"
+blob_dir = ".gap/blobs"
+
+[telemetry]
+log_level = "info"
+log_json = true
+service_name = "omni-utility-gateway"
+
+[transport_modes.http_server]
+enabled = true
+
+[transport_modes.local_ipc]
+enabled = false
+
+[audit]
+receipts_enabled = true
+anchor_v2_enabled = true
+
+[federation]
+# Opt-in inbound Peer Federation (`/gap/ngc/v1/*` and `/gap.ngc.v1.Connector/*`).
+# `node_id` also populates `name` in A2A `/.well-known/agent-card.json`.
+inbound_enabled = false
+node_id = "omni-utility-gateway"
+
+# Generate a 64-char hex BLAKE3 digest of a strong random bearer token:
+#   printf '%s' '<secret-token>' | b3sum --no-names
+# [[api_keys]]
+# id = "omni-utility-prod-operator"
+# key_hash = "0000000000000000000000000000000000000000000000000000000000000000"
+# tenant = "omni-utility"
+# scopes = ["read:all", "mutate:run", "tasks:decide"]
+
+# Optional GAP v1.4.1 System-1 Decision Router v2 (build `omni-utility-server --features s1` for remote providers):
+# [router]
+# provider = "laya_serve"          # or "gemini_decisions" / "jev_lts" (`api_key_secret` required in prod for Gemini/Jev)
+# endpoint = "https://laya.internal:8443"
+# model = "vega"                   # or "gemini-decision-2" ("gemini_decisions"), "jev-1.16.0" ("jev_lts")
+# min_confidence = 0.70
+# max_len = 73728
+# timeout_ms = 400
+# use_system_ca_bundle = true
+# pqc_tls_mode = "hybrid_preferred"
+# tls_ca_secret = "file:///etc/omni-utility/tls/router-ca.pem"
+
+# Optional hardened GAP v1.5.0 Semantic-First Computer Use (M19, CUA-001..CUA-016) branches.
+# Mounted as TrustTier T2; grant API keys explicit `cua:read` (read-only) and/or `cua:act` (four-eyes approved mutations):
+# [[branches]]
+# id = "cua_browser"
+# protocol = "browser"
+# trust = "T2"
+# [branches.browser]
+# cdp_endpoint = "wss://browser-sandbox.internal:9222/devtools/browser"
+# allowed_hosts = ["app.internal"]
+# webmcp_enabled = true
+# allow_screenshots = false
+# max_screenshot_bytes = 2097152
+# max_actions_per_session = 100
+# allow_set_of_mark = false
+# require_approval_for_destructive = true
+# mask_sensitive_fields = true
+# session_timeout_ms = 30000
+#
+# [[branches]]
+# id = "cua_computer"
+# protocol = "computer"
+# trust = "T2"
+# [branches.computer]
+# isolation = "sandboxed"          # `local_desktop` is forbidden in prod (CUA-008)
+# driver = "sandboxed"
+# allowed_apps = ["com.infiniteagentlabs.desktop"]
+# allow_screenshots = false
+# max_screenshot_bytes = 2097152
+# max_actions_per_session = 100
+# allow_set_of_mark = false
+# require_approval_for_destructive = true
+# mask_sensitive_fields = true
+# session_timeout_ms = 30000
+
+# Optional Declarative Local/IPC/SSH Peer Subgraphs (GAP v2.0.1 d39280a, FED-020..022, FED-025, FED-027, SEC-062).
+# Default trust is `T2` read-only with `<gap:untrusted>` spotlighting, zero bearer passthrough, and explicit `peer:read` scope:
+#
+# [[branches]]
+# id = "local_app"
+# protocol = "peer"
+# [branches.peer]
+# transport = "unix"
+# endpoint = "unix:///run/omni-utility/local-app.sock"
+#
+# [[branches]]
+# id = "cli_subgraph"
+# protocol = "peer"
+# [branches.peer]
+# transport = "stdio"
+# endpoint = "stdio:///opt/gap-subgraphs/cli-subgraph"
+# args = ["--stdio"]
+# sha256 = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+# idle_ttl_ms = 60000
+#
+# [[federation.peers]]
+# id = "remote_box"
+# transport = "ssh"
+# endpoint = "ssh://gap@lab.internal:22/usr/local/bin/gap-subgraph"
+# args = ["--stdio"]
+# ssh_identity_file = "/etc/omni-utility/ssh/id_ed25519"
+# ssh_known_hosts_file = "/etc/omni-utility/ssh/known_hosts"
+# idle_ttl_ms = 300000

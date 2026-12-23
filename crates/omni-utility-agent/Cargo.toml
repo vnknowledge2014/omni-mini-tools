@@ -1,0 +1,17 @@
+[package]
+name = "omni-utility-agent"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+omni-utility-core = { path = "../omni-utility-core" }
+omni-utility-tools = { path = "../omni-utility-tools" }
+serde.workspace = true
+serde_json.workspace = true
+reqwest.workspace = true
+tokio.workspace = true
+deunicode.workspace = true
+gap-core.workspace = true
+gap-models.workspace = true

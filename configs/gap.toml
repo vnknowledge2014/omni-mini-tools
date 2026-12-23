@@ -1,0 +1,182 @@
+# Omni Utility GAP Gateway — Development Profile (GAP v2.0.1)
+# Branches are mounted in-process across 12 sharded branches by omni-utility-gap
+# (10 T0 compute modules, 1 T0 omni_utility_meta, 1 T1 omni_utility_net).
+# Optional GAP v1.5.0 `browser`/`computer` T2 CUA branches can be enabled via `[[branches]]`.
+
+profile = "dev"
+
+[server]
+listen = "127.0.0.1:37712"
+admin_listen = "127.0.0.1:37713"
+grpc_listen = "127.0.0.1:37714"
+shutdown_grace_ms = 5000
+
+[server.runtime]
+# GAP v1.4.0 runtime topology: "work_stealing" (default dev) or "thread_per_core" (SO_REUSEPORT shards)
+topology = "work_stealing"
+wait_strategy = "adaptive"
+tcp_nodelay = true
+listen_backlog = 1024
+
+[gateway]
+default_tenant = "omni-utility"
+facade_spotlight = true
+
+[gateway.response_cache]
+enabled = true
+max_entries = 10000
+ttl_secs = 60
+max_entry_bytes = 262144
+
+[gateway.fast_path]
+# Parsed-AST OperationCache + pre-parse ResponseCache bypass on hot read path
+operation_cache_enabled = true
+operation_cache_max_entries = 4096
+pre_parse_response_cache = true
+
+[limits]
+max_pipeline_steps = 16
+max_cost_units = 20000
+max_request_body_bytes = 4194304
+max_response_body_bytes = 16777216
+request_deadline_ms = 30000
+
+[exec.micro_batch]
+# Opt-in cross-request read foreach coalescer (disabled by default in dev)
+enabled = false
+window_us = 250
+max_batch = 64
+ring_capacity = 1024
+wait_strategy = "adaptive"
+
+[engine]
+# GAP v2.0.0+ (M21) Adaptive Hardware-Symbiotic Engine (OPT-006..OPT-016, ADR-057..ADR-059)
+bloom_semi_join = true
+idempotency_shield = true
+quantized_vector_mode = "auto"
+redactor_automaton = true
+cedar_bitset_eval = true
+slot_pool_ring = true
+semi_join_selectivity_threshold = 0.20
+bloom_fpr = 0.01
+max_bloom_bytes = 262144
+
+[auth]
+allow_anonymous = true
+
+[security]
+policy_dir = "policies"
+four_eyes_approval = true
+
+[storage]
+sqlite_path = ".gap/state.db"
+blob_dir = ".gap/blobs"
+
+[telemetry]
+log_level = "info"
+log_json = true
+service_name = "omni-utility-gateway"
+
+[transport_modes.http_server]
+enabled = true
+
+[transport_modes.local_ipc]
+enabled = false
+
+[audit]
+receipts_enabled = true
+anchor_v2_enabled = true
+
+[federation]
+# Opt-in inbound Peer Federation (`/gap/ngc/v1/*` and `/gap.ngc.v1.Connector/*`).
+# `node_id` also populates `name` in A2A `/.well-known/agent-card.json`.
+inbound_enabled = false
+node_id = "omni-utility-gateway"
+
+# Optional semantic vector discovery via local Ollama or in-process embedder:
+# [embeddings]
+# provider = "ollama"
+# model = "embeddinggemma-2:740m"
+# endpoint = "http://127.0.0.1:11434"
+# normalize_l2 = true
+# # Or pure-Rust offline embeddings:
+# # provider = "in_process"
+# # model = "bge-small-en-v1.5"
+
+# Optional GAP v1.4.1 System-1 Decision Router v2 (default `provider = "disabled"` keeps local `OmniUtilityDecisionService`).
+# Enabling remote providers (`gemini_decisions`, `jev_lts`, `laya_serve`) requires building `omni-utility-server` with `--features s1`:
+# [router]
+# provider = "gemini_decisions"    # alias "gemini_decision_2"; or "jev_lts" / "laya_serve"
+# endpoint = "https://generativelanguage.googleapis.com"
+# model = "gemini-decision-2"      # or "jev-1.16.0" ("jev_lts"), "vega" ("laya_serve")
+# api_key_secret = "env://GEMINI_API_KEY"  # optional for self-hosted `laya_serve`
+# min_confidence = 0.70            # optional conformal abstention threshold (laya_serve)
+# max_len = 73728                  # optional token budget override (e.g. Vega-U)
+# timeout_ms = 400
+# use_system_ca_bundle = true
+# pqc_tls_mode = "hybrid_preferred" # "hybrid_preferred" | "hybrid_strict" | "classical_only"
+# tls_ca_secret = "file:///etc/omni-utility/tls/router-ca.pem"
+
+# Optional GAP v1.5.0 Semantic-First Computer Use (M19, CUA-001..CUA-016) branches.
+# Mounted automatically alongside Omni Utility's 12 branches as TrustTier T2 (requires `cua:read` / approved `cua:act` scopes):
+# [[branches]]
+# id = "cua_browser"
+# protocol = "browser"
+# trust = "T2"
+# [branches.browser]
+# cdp_endpoint = "ws://127.0.0.1:9222/devtools/browser"
+# allowed_hosts = ["example.com"]
+# webmcp_enabled = true
+# allow_screenshots = false
+# max_screenshot_bytes = 2097152
+# max_actions_per_session = 100
+# allow_set_of_mark = false
+# require_approval_for_destructive = true
+# mask_sensitive_fields = true
+# session_timeout_ms = 30000
+#
+# [[branches]]
+# id = "cua_computer"
+# protocol = "computer"
+# trust = "T2"
+# [branches.computer]
+# isolation = "sandboxed"          # "sandboxed" (default) | "local_desktop" (forbidden in prod)
+# driver = "sandboxed"             # "sandboxed" | "mac_os_ax" | "linux_at_spi" | "windows_uia"
+# allowed_apps = ["com.infiniteagentlabs.desktop"]
+# allow_screenshots = false
+# max_screenshot_bytes = 2097152
+# max_actions_per_session = 100
+# allow_set_of_mark = false
+# require_approval_for_destructive = true
+# mask_sensitive_fields = true
+# session_timeout_ms = 30000
+
+# Optional Declarative Local/IPC/SSH Peer Subgraphs (GAP v2.0.1 d39280a, FED-020..022, FED-025, FED-027, SEC-062).
+# Mount local child subgraphs purely via TOML without child HTTP/TCP servers (`federation-peer` enabled by default).
+# Default trust is `T2` read-only with `<gap:untrusted>` spotlighting, zero bearer passthrough, and Cedar scope `peer:read`:
+#
+# [[branches]]
+# id = "local_app"
+# protocol = "peer"
+# [branches.peer]
+# transport = "unix"
+# endpoint = "unix:///Users/you/.omnienc/run/local-app.sock"
+#
+# [[branches]]
+# id = "cli_subgraph"
+# protocol = "peer"
+# [branches.peer]
+# transport = "stdio"
+# endpoint = "stdio:///opt/gap-subgraphs/cli-subgraph"
+# args = ["--stdio"]
+# sha256 = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+# idle_ttl_ms = 60000
+#
+# [[federation.peers]]
+# id = "remote_box"
+# transport = "ssh"
+# endpoint = "ssh://gap@lab.internal:22/usr/local/bin/gap-subgraph"
+# args = ["--stdio"]
+# ssh_identity_file = "/Users/you/.ssh/id_ed25519"
+# ssh_known_hosts_file = "/Users/you/.ssh/known_hosts"
+# idle_ttl_ms = 300000

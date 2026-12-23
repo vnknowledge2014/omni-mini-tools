@@ -1,0 +1,22 @@
+[package]
+name = "omni-utility-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "omni-utility"
+path = "src/main.rs"
+
+[dependencies]
+omni-utility-core = { path = "../omni-utility-core" }
+omni-utility-tools = { path = "../omni-utility-tools" }
+omni-utility-agent = { path = "../omni-utility-agent" }
+omni-utility-gap = { path = "../omni-utility-gap" }
+gap-core.workspace = true
+gap-server.workspace = true
+gap-transport.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+tracing.workspace = true
