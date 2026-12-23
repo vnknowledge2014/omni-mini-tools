@@ -37,6 +37,7 @@ fn main() {
         "run" => run(&args),
         "batch" => batch(&args),
         "system1" => system1(&args),
+        "providers" => providers_cmd(&args),
         "ask" => ask(&args),
         "exec" => exec_gapql(&args),
         "doctor" => doctor_cmd(&args),
@@ -63,14 +64,15 @@ fn print_usage() {
          omni-utility describe <slug>\n  \
          omni-utility run <slug> [--input JSON | --in FILE | --stdin] [--out DIR]\n  \
          omni-utility batch --file JSON [--out DIR]\n  \
-         omni-utility system1 [status|build|route ...]\n  \
-         omni-utility ask [--provider P] [--model M] [--out DIR] [--via-gap] [--socket PATH] [--framing auto|json|binary] [--config PATH] [--no-daemon] <question>\n  \
+         omni-utility system1 [status|build|route ...|decide --state TEXT --question TEXT --option KEY=DESC --option KEY=DESC [--provider P] [--endpoint URL] [--model M]]\n  \
+         omni-utility providers [list|check] [--json]\n  \
+         omni-utility ask [--provider PRESET|PROVIDER/MODEL] [--model M] [--base-url URL] [--fallback SPEC1,SPEC2] [--laya-provider P] [--laya-url URL] [--laya-model M] [--max-turns N] [--out DIR] [--via-gap] [--socket PATH] [--framing auto|json|binary] [--config PATH] [--no-daemon] <question>\n  \
          omni-utility doctor [--config PATH] [--json]\n  \
          omni-utility search <query> [--first N] [--socket PATH] [--framing auto|json|binary] [--config PATH] [--no-daemon]\n  \
          omni-utility decide --state <JSON|@FILE> --questions <JSON|@FILE> [--socket PATH] [--framing auto|json|binary] [--config PATH] [--no-daemon]\n  \
          omni-utility schema [--branch ID] [--socket PATH] [--framing auto|json|binary] [--config PATH] [--no-daemon]\n  \
          omni-utility approvals (list | decide --task ID --approval ID --decision APPROVE|DENY [--note TEXT]) [--socket PATH] [--framing auto|json|binary] [--config PATH] [--no-daemon]\n  \
-         omni-utility exec ('<gapql>' [--vars JSON] | --batch FILE | --pipelined FILE) [--socket PATH] [--framing auto|json|binary] [--config PATH] [--no-daemon]\n  \\
+         omni-utility exec ('<gapql>' [--vars JSON] | --batch FILE | --pipelined FILE) [--socket PATH] [--framing auto|json|binary] [--config PATH] [--no-daemon]\n  \
          omni-utility mcp --stdio [--config PATH]\n  \
          omni-utility ngc (--stdio | --uds [PATH]) [--module all|text|image|pdf|calc|dev|data|design|file|media|business|meta|net] [--blob-dir DIR]\n  \
          omni-utility hub start [--socket PATH] [--config PATH] | status [--socket PATH] | stop [--socket PATH]"
@@ -336,6 +338,419 @@ fn batch(args: &[String]) {
     println!("{}", serde_json::to_string_pretty(&out).unwrap_or_default());
 }
 
+fn is_loopback_url(url: &str) -> bool {
+    let trimmed = url.trim();
+    let rest = trimmed
+        .strip_prefix("http://")
+        .or_else(|| trimmed.strip_prefix("https://"))
+        .unwrap_or(trimmed);
+    let authority = rest.split(['/', '?', '#']).next().unwrap_or("");
+    let authority = authority.rsplit_once('@').map_or(authority, |(_, h)| h);
+    let host = if authority.starts_with('[') {
+        authority
+            .split(']')
+            .next()
+            .unwrap_or("")
+            .trim_start_matches('[')
+    } else {
+        authority.split(':').next().unwrap_or("")
+    };
+    host.eq_ignore_ascii_case("localhost")
+        || host
+            .parse::<std::net::IpAddr>()
+            .is_ok_and(|ip| ip.is_loopback())
+}
+
+fn parse_laya_provider_strict(
+    raw: &str,
+) -> Result<omni_utility_agent::LayaDecisionProvider, String> {
+    let trimmed = raw.trim();
+    let lower = trimmed.to_ascii_lowercase();
+    let parsed = omni_utility_agent::LayaDecisionProvider::parse(&lower);
+    if parsed == omni_utility_agent::LayaDecisionProvider::Disabled
+        && !matches!(lower.as_str(), "disabled" | "none" | "off" | "")
+    {
+        return Err(format!(
+            "unsupported decision provider `{trimmed}` (expected disabled, laya_serve, vega, receptron_laya, jev, jev_lts, gemini_decisions, gemini_decision_1, or laya_candle)"
+        ));
+    }
+    Ok(parsed)
+}
+
+fn env_is_set(name: &str) -> bool {
+    std::env::var(name).is_ok_and(|v| !v.trim().is_empty())
+}
+
+fn providers_cmd(args: &[String]) {
+    let mut mode = "list";
+    let mut as_json = false;
+    let mut i = 1;
+    while i < args.len() {
+        match args[i].as_str() {
+            "list" => {
+                mode = "list";
+                i += 1;
+            }
+            "check" => {
+                mode = "check";
+                i += 1;
+            }
+            "--json" => {
+                as_json = true;
+                i += 1;
+            }
+            "-h" | "--help" => {
+                eprintln!("usage: omni-utility providers [list|check] [--json]");
+                return;
+            }
+            other => {
+                eprintln!("unknown option or subcommand for providers: {other}");
+                eprintln!("usage: omni-utility providers [list|check] [--json]");
+                std::process::exit(2);
+            }
+        }
+    }
+
+    let presets = omni_utility_agent::list_provider_presets();
+    let rows: Vec<serde_json::Value> = presets
+        .iter()
+        .map(|p| {
+            let api_key_set = p.api_key_envs.iter().any(|k| env_is_set(k));
+            let configured = !p.requires_api_key || api_key_set;
+            serde_json::json!({
+                "id": p.id,
+                "aliases": p.aliases,
+                "label": p.label,
+                "category": p.category,
+                "wire_protocol": p.wire_protocol.canonical_name(),
+                "default_base_url": p.default_base_url,
+                "default_model": p.default_model,
+                "api_key_envs": p.api_key_envs,
+                "requires_api_key": p.requires_api_key,
+                "api_key_set": api_key_set,
+                "configured": configured,
+            })
+        })
+        .collect();
+
+    if mode == "check" {
+        let (active_chain, chain_error) =
+            match omni_utility_agent::resolve_provider_chain(None, None, None, &[]) {
+                Ok(chain) => {
+                    let entries: Vec<serde_json::Value> = chain
+                        .iter()
+                        .map(|c| {
+                            serde_json::json!({
+                                "kind": c.kind,
+                                "base_url": c.base_url,
+                                "model": c.model,
+                                "api_key_configured": c.api_key.is_some(),
+                                "extra_headers_count": c.extra_headers.len(),
+                                "api_version": c.api_version,
+                            })
+                        })
+                        .collect();
+                    (entries, None)
+                }
+                Err(e) => (Vec::new(), Some(e)),
+            };
+        let decision_cfg = omni_utility_agent::LayaDecisionConfig::from_env();
+        let s1_decision = serde_json::json!({
+            "provider": decision_cfg.provider.canonical_name(),
+            "endpoint": decision_cfg.endpoint,
+            "model": decision_cfg.model,
+            "min_confidence": decision_cfg.min_confidence,
+            "max_len": decision_cfg.max_len,
+            "timeout_ms": decision_cfg.timeout_ms,
+            "allow_loopback": decision_cfg.allow_loopback,
+            "api_key_configured": decision_cfg.api_key.is_some(),
+        });
+
+        if as_json {
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&serde_json::json!({
+                    "count": rows.len(),
+                    "providers": rows,
+                    "active_chain": active_chain,
+                    "chain_error": chain_error,
+                    "system1_decision": s1_decision,
+                }))
+                .unwrap_or_default()
+            );
+        } else {
+            println!("AI providers & gateways ({} presets):", presets.len());
+            println!(
+                "  {:<14} {:<8} {:<18} {:<30} {:<10} API KEY ENVS",
+                "ID", "CAT", "PROTOCOL", "DEFAULT MODEL", "READY"
+            );
+            for (p, row) in presets.iter().zip(&rows) {
+                let ready = if row["configured"].as_bool().unwrap_or(false) {
+                    "yes"
+                } else {
+                    "no"
+                };
+                println!(
+                    "  {:<14} {:<8} {:<18} {:<30} {:<10} {}",
+                    p.id,
+                    p.category,
+                    p.wire_protocol.canonical_name(),
+                    p.default_model,
+                    ready,
+                    p.api_key_envs.join(", ")
+                );
+            }
+            println!("\nActive resolved chain:");
+            if let Some(err) = &chain_error {
+                println!("  error: {err}");
+            } else {
+                for (idx, entry) in active_chain.iter().enumerate() {
+                    println!(
+                        "  [{}] {} model={} base_url={} api_key_configured={}",
+                        idx + 1,
+                        entry["kind"].as_str().unwrap_or(""),
+                        entry["model"].as_str().unwrap_or(""),
+                        entry["base_url"].as_str().unwrap_or(""),
+                        entry["api_key_configured"].as_bool().unwrap_or(false)
+                    );
+                }
+            }
+            println!("\nSystem-1 decision router:");
+            println!(
+                "  provider={} endpoint={} model={} min_confidence={} max_len={} timeout_ms={} allow_loopback={} api_key_configured={}",
+                decision_cfg.provider.canonical_name(),
+                if decision_cfg.endpoint.is_empty() {
+                    "-"
+                } else {
+                    &decision_cfg.endpoint
+                },
+                decision_cfg.model.as_deref().unwrap_or("-"),
+                decision_cfg
+                    .min_confidence
+                    .map_or_else(|| "-".to_owned(), |v| format!("{v:.2}")),
+                decision_cfg
+                    .max_len
+                    .map_or_else(|| "-".to_owned(), |v| v.to_string()),
+                decision_cfg.timeout_ms,
+                decision_cfg.allow_loopback,
+                decision_cfg.api_key.is_some()
+            );
+        }
+        if chain_error.is_some() {
+            std::process::exit(1);
+        }
+        return;
+    }
+
+    if as_json {
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&serde_json::json!({
+                "count": rows.len(),
+                "providers": rows,
+            }))
+            .unwrap_or_default()
+        );
+    } else {
+        println!("AI providers & gateways ({} presets):", presets.len());
+        println!(
+            "  {:<14} {:<8} {:<18} {:<30} {:<10} API KEY ENVS",
+            "ID", "CAT", "PROTOCOL", "DEFAULT MODEL", "READY"
+        );
+        for (p, row) in presets.iter().zip(&rows) {
+            let ready = if row["configured"].as_bool().unwrap_or(false) {
+                "yes"
+            } else {
+                "no"
+            };
+            println!(
+                "  {:<14} {:<8} {:<18} {:<30} {:<10} {}",
+                p.id,
+                p.category,
+                p.wire_protocol.canonical_name(),
+                p.default_model,
+                ready,
+                p.api_key_envs.join(", ")
+            );
+        }
+    }
+}
+
+fn system1_decide_cmd(args: &[String]) {
+    let mut state: Option<String> = None;
+    let mut question: Option<String> = None;
+    let mut options: Vec<(String, String)> = Vec::new();
+    let mut provider_raw: Option<String> = None;
+    let mut endpoint_raw: Option<String> = None;
+    let mut model_raw: Option<String> = None;
+
+    let mut i = 2;
+    while i < args.len() {
+        let arg = &args[i];
+        let mut take_val = |flag: &str| -> String {
+            let Some(v) = args.get(i + 1) else {
+                eprintln!("{flag} requires a value");
+                std::process::exit(2);
+            };
+            i += 2;
+            v.clone()
+        };
+        if let Some(v) = arg.strip_prefix("--state=") {
+            state = Some(v.to_owned());
+            i += 1;
+        } else if arg == "--state" {
+            state = Some(take_val("--state"));
+        } else if let Some(v) = arg.strip_prefix("--question=") {
+            question = Some(v.to_owned());
+            i += 1;
+        } else if arg == "--question" {
+            question = Some(take_val("--question"));
+        } else if let Some(v) = arg.strip_prefix("--option=") {
+            let Some((k, desc)) = v.split_once('=') else {
+                eprintln!("--option must be formatted as KEY=DESC (got `{v}`)");
+                std::process::exit(2);
+            };
+            if k.trim().is_empty() {
+                eprintln!("--option key must not be empty");
+                std::process::exit(2);
+            }
+            options.push((k.trim().to_owned(), desc.trim().to_owned()));
+            i += 1;
+        } else if arg == "--option" {
+            let raw = take_val("--option");
+            let Some((k, desc)) = raw.split_once('=') else {
+                eprintln!("--option must be formatted as KEY=DESC (got `{raw}`)");
+                std::process::exit(2);
+            };
+            if k.trim().is_empty() {
+                eprintln!("--option key must not be empty");
+                std::process::exit(2);
+            }
+            options.push((k.trim().to_owned(), desc.trim().to_owned()));
+        } else if let Some(v) = arg.strip_prefix("--provider=") {
+            provider_raw = Some(v.to_owned());
+            i += 1;
+        } else if arg == "--provider" {
+            provider_raw = Some(take_val("--provider"));
+        } else if let Some(v) = arg.strip_prefix("--endpoint=") {
+            endpoint_raw = Some(v.to_owned());
+            i += 1;
+        } else if arg == "--endpoint" {
+            endpoint_raw = Some(take_val("--endpoint"));
+        } else if let Some(v) = arg.strip_prefix("--model=") {
+            model_raw = Some(v.to_owned());
+            i += 1;
+        } else if arg == "--model" {
+            model_raw = Some(take_val("--model"));
+        } else {
+            eprintln!("unknown option for system1 decide: {arg}");
+            std::process::exit(2);
+        }
+    }
+
+    let (Some(state), Some(question)) = (state, question) else {
+        eprintln!(
+            "usage: omni-utility system1 decide --state <TEXT> --question <TEXT> --option <KEY=DESC> [--option ...] [--provider <P>] [--endpoint <URL>] [--model <M>]"
+        );
+        std::process::exit(2);
+    };
+    if options.len() < 2 {
+        eprintln!("system1 decide requires at least 2 --option KEY=DESC arguments");
+        std::process::exit(2);
+    }
+
+    let mut decision_cfg = omni_utility_agent::LayaDecisionConfig::from_env();
+    if let Err(msg) = apply_laya_overrides(
+        &mut decision_cfg,
+        provider_raw.as_deref(),
+        endpoint_raw.as_deref(),
+        model_raw.as_deref(),
+    ) {
+        eprintln!("{msg}");
+        std::process::exit(2);
+    }
+    if decision_cfg.provider == omni_utility_agent::LayaDecisionProvider::Disabled {
+        eprintln!(
+            "system1 decide requires a decision provider (pass --provider laya_serve|vega|laya_candle|jev_lts|gemini_decisions or set OMNI_UTILITY_S1_DECISION_PROVIDER)"
+        );
+        std::process::exit(2);
+    }
+
+    let rt = tokio::runtime::Runtime::new().expect("runtime");
+    let router = omni_utility_agent::LayaDecisionRouter::new(decision_cfg);
+    match rt.block_on(router.evaluate_custom_question(&state, &question, &options)) {
+        Ok(val) => println!("{}", serde_json::to_string_pretty(&val).unwrap_or_default()),
+        Err(e) => {
+            eprintln!("system1 decide failed: {e}");
+            std::process::exit(1);
+        }
+    }
+}
+
+fn apply_laya_overrides(
+    cfg: &mut omni_utility_agent::LayaDecisionConfig,
+    provider_raw: Option<&str>,
+    endpoint_raw: Option<&str>,
+    model_raw: Option<&str>,
+) -> Result<(), String> {
+    if let Some(raw) = provider_raw.map(str::trim).filter(|s| !s.is_empty()) {
+        let parsed = parse_laya_provider_strict(raw)?;
+        let switched = parsed != cfg.provider;
+        cfg.provider = parsed;
+        if endpoint_raw.is_none() {
+            cfg.endpoint = parsed.default_endpoint().to_owned();
+        }
+        if switched {
+            if model_raw.is_none() {
+                cfg.model = if matches!(
+                    raw.to_ascii_lowercase().as_str(),
+                    "vega" | "laya_vega" | "laya-vega"
+                ) {
+                    Some("vega".to_owned())
+                } else {
+                    None
+                };
+            }
+            cfg.api_key = std::env::var("OMNI_UTILITY_LAYA_API_KEY")
+                .or_else(|_| std::env::var("LAYA_API_KEY"))
+                .or_else(|_| std::env::var("OMNI_UTILITY_S1_DECISION_API_KEY"))
+                .or_else(|_| {
+                    if matches!(
+                        parsed,
+                        omni_utility_agent::LayaDecisionProvider::GeminiDecisions
+                            | omni_utility_agent::LayaDecisionProvider::GeminiDecision1
+                    ) {
+                        std::env::var("GEMINI_API_KEY")
+                    } else {
+                        Err(std::env::VarError::NotPresent)
+                    }
+                })
+                .ok()
+                .map(|v| v.trim().to_owned())
+                .filter(|v| !v.is_empty());
+        } else if model_raw.is_none()
+            && matches!(
+                raw.to_ascii_lowercase().as_str(),
+                "vega" | "laya_vega" | "laya-vega"
+            )
+        {
+            cfg.model = Some("vega".to_owned());
+        }
+    }
+    if let Some(url) = endpoint_raw.map(str::trim).filter(|s| !s.is_empty()) {
+        cfg.endpoint = url.to_owned();
+        if cfg.provider == omni_utility_agent::LayaDecisionProvider::Disabled {
+            cfg.provider = omni_utility_agent::LayaDecisionProvider::LayaServe;
+        }
+    }
+    if let Some(m) = model_raw.map(str::trim).filter(|s| !s.is_empty()) {
+        cfg.model = Some(m.to_owned());
+    }
+    cfg.allow_loopback = is_loopback_url(&cfg.endpoint)
+        || std::env::var("OMNI_UTILITY_LAYA_ALLOW_LOOPBACK").is_ok_and(|v| v == "1");
+    Ok(())
+}
+
 fn system1(args: &[String]) {
     let rt = tokio::runtime::Runtime::new().expect("runtime");
     let cfg = omni_utility_agent::System1Config::from_env();
@@ -356,20 +771,47 @@ fn system1(args: &[String]) {
             let d = rt.block_on(s1.route(&query));
             println!("{}", serde_json::to_string_pretty(&d).unwrap_or_default());
         }
+        Some("decide") => {
+            system1_decide_cmd(args);
+        }
         Some("status") | None => {
+            let cache_ready = s1.cache_ready();
             println!(
                 "{}",
-                serde_json::json!({
+                serde_json::to_string_pretty(&serde_json::json!({
                     "provider": cfg.provider,
                     "model": cfg.model,
                     "base_url": cfg.base_url,
                     "threshold": cfg.threshold,
                     "batch_size": cfg.batch_size,
                     "cache": cfg.cache_path,
-                    "cache_ready": s1.cache_ready(),
+                    "cache_path": cfg.cache_path,
+                    "cache_ready": cache_ready,
                     "enabled": cfg.enabled,
-                    "auto_build": cfg.auto_build
-                })
+                    "auto_build": cfg.auto_build,
+                    "embedding": {
+                        "provider": cfg.provider,
+                        "base_url": cfg.base_url,
+                        "model": cfg.model,
+                        "threshold": cfg.threshold,
+                        "batch_size": cfg.batch_size,
+                        "cache_path": cfg.cache_path,
+                        "cache_ready": cache_ready,
+                        "enabled": cfg.enabled,
+                        "auto_build": cfg.auto_build,
+                    },
+                    "decision": {
+                        "provider": cfg.decision.provider.canonical_name(),
+                        "endpoint": cfg.decision.endpoint,
+                        "model": cfg.decision.model,
+                        "min_confidence": cfg.decision.min_confidence,
+                        "max_len": cfg.decision.max_len,
+                        "timeout_ms": cfg.decision.timeout_ms,
+                        "allow_loopback": cfg.decision.allow_loopback,
+                        "api_key_configured": cfg.decision.api_key.is_some(),
+                    }
+                }))
+                .unwrap_or_default()
             );
         }
         Some(other) => {
@@ -379,10 +821,41 @@ fn system1(args: &[String]) {
     }
 }
 
+fn validate_provider_spec_if_explicit(spec: &str) -> Result<(), String> {
+    let trimmed = spec.trim();
+    if trimmed.is_empty() {
+        return Err("--provider requires a non-empty value".to_owned());
+    }
+    let file = omni_utility_agent::load_providers_file(None)?;
+    if let Some(ref f) = file {
+        if f.providers.contains_key(trimmed) {
+            return Ok(());
+        }
+    }
+    if let Some((prefix, _)) = trimmed.split_once('/') {
+        if let Some(ref f) = file {
+            if f.providers.contains_key(prefix) {
+                return Ok(());
+            }
+        }
+        if omni_utility_agent::ProviderKind::parse(prefix).is_ok() {
+            return Ok(());
+        }
+        return Err(format!("unknown provider prefix `{prefix}` in `{trimmed}`"));
+    }
+    omni_utility_agent::ProviderKind::parse(trimmed).map(|_| ())
+}
+
 fn ask(args: &[String]) {
     let mut words = Vec::new();
     let mut provider: Option<String> = None;
     let mut model: Option<String> = None;
+    let mut base_url: Option<String> = None;
+    let mut fallbacks: Vec<String> = Vec::new();
+    let mut laya_provider: Option<String> = None;
+    let mut laya_url: Option<String> = None;
+    let mut laya_model: Option<String> = None;
+    let mut max_turns: usize = 8;
     let mut out_dir: Option<PathBuf> = None;
     let mut via_gap = false;
     let mut gap_conn = GapConnOpts::default();
@@ -398,6 +871,14 @@ fn ask(args: &[String]) {
             }
         }
         let arg = &args[i];
+        let mut take_val = |flag: &str| -> String {
+            let Some(val) = args.get(i + 1) else {
+                eprintln!("{flag} requires a value");
+                std::process::exit(2);
+            };
+            i += 2;
+            val.clone()
+        };
         if arg == "--via-gap" {
             via_gap = true;
             i += 1;
@@ -405,32 +886,65 @@ fn ask(args: &[String]) {
             provider = Some(val.to_owned());
             i += 1;
         } else if arg == "--provider" {
-            let Some(val) = args.get(i + 1) else {
-                eprintln!("--provider requires a value");
-                std::process::exit(2);
-            };
-            provider = Some(val.clone());
-            i += 2;
+            provider = Some(take_val("--provider"));
         } else if let Some(val) = arg.strip_prefix("--model=") {
             model = Some(val.to_owned());
             i += 1;
         } else if arg == "--model" {
-            let Some(val) = args.get(i + 1) else {
-                eprintln!("--model requires a value");
-                std::process::exit(2);
+            model = Some(take_val("--model"));
+        } else if let Some(val) = arg.strip_prefix("--base-url=") {
+            base_url = Some(val.to_owned());
+            i += 1;
+        } else if arg == "--base-url" {
+            base_url = Some(take_val("--base-url"));
+        } else if let Some(val) = arg.strip_prefix("--fallback=") {
+            for item in val.split(',').map(str::trim).filter(|s| !s.is_empty()) {
+                fallbacks.push(item.to_owned());
+            }
+            i += 1;
+        } else if arg == "--fallback" {
+            let raw = take_val("--fallback");
+            for item in raw.split(',').map(str::trim).filter(|s| !s.is_empty()) {
+                fallbacks.push(item.to_owned());
+            }
+        } else if let Some(val) = arg.strip_prefix("--laya-provider=") {
+            laya_provider = Some(val.to_owned());
+            i += 1;
+        } else if arg == "--laya-provider" {
+            laya_provider = Some(take_val("--laya-provider"));
+        } else if let Some(val) = arg.strip_prefix("--laya-url=") {
+            laya_url = Some(val.to_owned());
+            i += 1;
+        } else if arg == "--laya-url" {
+            laya_url = Some(take_val("--laya-url"));
+        } else if let Some(val) = arg.strip_prefix("--laya-model=") {
+            laya_model = Some(val.to_owned());
+            i += 1;
+        } else if arg == "--laya-model" {
+            laya_model = Some(take_val("--laya-model"));
+        } else if let Some(val) = arg.strip_prefix("--max-turns=") {
+            max_turns = match val.trim().parse::<usize>() {
+                Ok(n) if n >= 1 => n.clamp(1, 16),
+                _ => {
+                    eprintln!("invalid --max-turns `{val}` (expected integer >= 1)");
+                    std::process::exit(2);
+                }
             };
-            model = Some(val.clone());
-            i += 2;
+            i += 1;
+        } else if arg == "--max-turns" {
+            let raw = take_val("--max-turns");
+            max_turns = match raw.trim().parse::<usize>() {
+                Ok(n) if n >= 1 => n.clamp(1, 16),
+                _ => {
+                    eprintln!("invalid --max-turns `{raw}` (expected integer >= 1)");
+                    std::process::exit(2);
+                }
+            };
         } else if let Some(val) = arg.strip_prefix("--out=") {
             out_dir = Some(PathBuf::from(val));
             i += 1;
         } else if arg == "--out" {
-            let Some(val) = args.get(i + 1) else {
-                eprintln!("--out requires a value");
-                std::process::exit(2);
-            };
-            out_dir = Some(PathBuf::from(val));
-            i += 2;
+            out_dir = Some(PathBuf::from(take_val("--out")));
         } else if arg.starts_with("--") {
             eprintln!("unknown option for ask: {arg}");
             std::process::exit(2);
@@ -447,112 +961,92 @@ fn ask(args: &[String]) {
     }
 
     if let Some(ref p) = provider {
-        if let Err(e) = omni_utility_agent::ProviderKind::parse(p) {
+        if let Err(e) = validate_provider_spec_if_explicit(p) {
             eprintln!("{e}");
             std::process::exit(2);
         }
     }
 
+    let chain = match omni_utility_agent::resolve_provider_chain(
+        provider.as_deref(),
+        model.as_deref(),
+        base_url.as_deref(),
+        &fallbacks,
+    ) {
+        Ok(c) => c,
+        Err(e) => {
+            eprintln!("provider resolution failed: {e}");
+            std::process::exit(2);
+        }
+    };
+
+    let mut s1_cfg = omni_utility_agent::System1Config::from_env();
+    if let Err(e) = apply_laya_overrides(
+        &mut s1_cfg.decision,
+        laya_provider.as_deref(),
+        laya_url.as_deref(),
+        laya_model.as_deref(),
+    ) {
+        eprintln!("{e}");
+        std::process::exit(2);
+    }
+    let system1 = omni_utility_agent::System1::new(s1_cfg);
     let rt = tokio::runtime::Runtime::new().expect("runtime");
-    let system1 = omni_utility_agent::System1::from_env();
-    let threshold = system1.config().threshold;
-    let decision = rt.block_on(system1.route(&question));
 
     if via_gap {
-        ask_via_gap(&question, &decision, threshold, provider, model, &gap_conn);
+        ask_via_gap(&question, &system1, &chain, max_turns, &gap_conn, &rt);
         return;
     }
 
-    let opts = ExecuteOptions::local_cli();
-
-    if decision.confidence >= threshold {
-        if let Some(slug) = &decision.slug {
-            match omni_utility_tools::execute(slug, &decision.input, &opts) {
-                Ok(out) => {
-                    if let Some(ref dir) = out_dir {
-                        if let Err(e) = write_artifacts(dir, &out.artifacts) {
-                            eprintln!("{e}");
-                            std::process::exit(1);
-                        }
-                    }
-                    println!(
-                        "{}",
-                        serde_json::to_string_pretty(&serde_json::json!({
-                            "route": decision,
-                            "result": out.result,
-                            "warnings": out.warnings,
-                            "artifacts": out.artifacts.iter().map(|a| serde_json::json!({
-                                "filename": a.filename,
-                                "mime": a.mime,
-                                "bytes": a.bytes.len()
-                            })).collect::<Vec<_>>()
-                        }))
-                        .unwrap_or_default()
-                    );
-                    return;
-                }
-                Err(e) => {
-                    eprintln!("direct call failed: {e}");
-                }
-            }
-        }
-    }
-
-    let mut config = omni_utility_agent::ProviderConfig::from_env(provider.as_deref());
-    if let Some(m) = model {
-        config.model = m;
-    }
-
-    let res = rt.block_on(async {
-        let mut messages = vec![
-            omni_utility_agent::ChatMessage {
-                role: "system".into(),
-                content: "Bạn là trợ lý Omni Utility. Chỉ dùng 5 meta-tool. Không bịa slug.".into(),
-                tool_calls: None,
-                tool_call_id: None,
-            },
-            omni_utility_agent::ChatMessage {
-                role: "user".into(),
-                content: question.clone(),
-                tool_calls: None,
-                tool_call_id: None,
-            },
-        ];
-        for _ in 0..8 {
-            let turn = omni_utility_agent::chat(&config, &messages).await?;
-            if turn.tool_calls.is_empty() {
-                return Ok(serde_json::json!({"answer": turn.content, "route": decision}));
-            }
-            messages.push(omni_utility_agent::ChatMessage {
-                role: "assistant".into(),
-                content: turn.content.clone(),
-                tool_calls: Some(serde_json::json!(turn
-                    .tool_calls
-                    .iter()
-                    .map(|(id, name, args)| serde_json::json!({
-                        "id": id,
-                        "type": "function",
-                        "function": {"name": name, "arguments": args}
-                    }))
-                    .collect::<Vec<_>>())),
-                tool_call_id: None,
-            });
-            for (id, name, args) in turn.tool_calls {
-                let result = omni_utility_agent::execute_meta_with_options(&name, &args, &opts)
-                    .unwrap_or_else(|e| serde_json::json!({"error": e}));
-                messages.push(omni_utility_agent::ChatMessage {
-                    role: "tool".into(),
-                    content: result.to_string(),
-                    tool_calls: None,
-                    tool_call_id: Some(id),
-                });
-            }
-        }
-        Err::<serde_json::Value, String>("vượt quá 8 vòng".to_owned())
+    let agent = omni_utility_agent::EmbeddedAgent::new(omni_utility_agent::EmbeddedAgentConfig {
+        providers: chain,
+        max_turns,
+        system_prompt: None,
+        allow_network_tools: true,
+        execute_options: ExecuteOptions::local_cli(),
     });
 
-    match res {
-        Ok(v) => println!("{}", serde_json::to_string_pretty(&v).unwrap_or_default()),
+    match rt.block_on(agent.run(&question, &system1)) {
+        Ok(run_res) => {
+            if let Some(ref dir) = out_dir {
+                if let Err(e) = write_artifacts(dir, &run_res.artifacts) {
+                    eprintln!("{e}");
+                    std::process::exit(1);
+                }
+            }
+            let artifacts_meta: Vec<serde_json::Value> = run_res
+                .artifacts
+                .iter()
+                .map(|a| {
+                    serde_json::json!({
+                        "filename": a.filename,
+                        "mime": a.mime,
+                        "bytes": a.bytes.len()
+                    })
+                })
+                .collect();
+            let mut out_json = serde_json::json!({
+                "mode": run_res.mode,
+                "route": run_res.route,
+                "answer": run_res.answer,
+                "provider": run_res.provider,
+                "model": run_res.model,
+                "turns": run_res.turns,
+                "tool_calls_executed": run_res.tool_calls_executed,
+                "fallback_errors": run_res.fallback_errors,
+                "warnings": run_res.warnings,
+                "artifacts": artifacts_meta,
+            });
+            if let Some(tr) = run_res.tool_result {
+                if let Some(obj) = out_json.as_object_mut() {
+                    obj.insert("result".to_owned(), tr);
+                }
+            }
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&out_json).unwrap_or_default()
+            );
+        }
         Err(e) => {
             eprintln!("agent error: {e}");
             std::process::exit(1);
@@ -562,13 +1056,21 @@ fn ask(args: &[String]) {
 
 fn ask_via_gap(
     question: &str,
-    decision: &omni_utility_agent::RouteDecision,
-    threshold: f64,
-    provider: Option<String>,
-    model: Option<String>,
+    system1: &omni_utility_agent::System1,
+    chain: &[omni_utility_agent::ProviderConfig],
+    max_turns: usize,
     gap_conn: &GapConnOpts,
+    rt: &tokio::runtime::Runtime,
 ) {
-    if decision.confidence >= threshold {
+    let threshold = system1.config().threshold;
+    let report = rt.block_on(system1.route_detailed(question));
+    let decision = report.decision;
+    if decision.reason == "prompt injection suspected" {
+        eprintln!("agent error: prompt injection suspected");
+        std::process::exit(1);
+    }
+
+    if !report.escalate_to_llm && decision.confidence >= threshold {
         if let Some(slug) = &decision.slug {
             let field = slug.replace('-', "_");
             let req = if omni_utility_tools::is_network_slug(slug) {
@@ -605,7 +1107,7 @@ fn ask_via_gap(
                 }
             };
 
-            match execute_gap_single(&req, gap_conn) {
+            match rt.block_on(execute_gap_single_async(&req, gap_conn)) {
                 Ok(resp) => {
                     let resp_json = serde_json::to_value(&resp).unwrap_or_default();
                     let pending = extract_pending_approvals(&resp_json);
@@ -613,6 +1115,7 @@ fn ask_via_gap(
                         "{}",
                         serde_json::to_string_pretty(&serde_json::json!({
                             "via": "gap",
+                            "mode": "direct",
                             "route": decision,
                             "response": resp_json,
                             "pendingApprovals": pending,
@@ -632,53 +1135,21 @@ fn ask_via_gap(
         }
     }
 
-    let mut config = omni_utility_agent::ProviderConfig::from_env(provider.as_deref());
-    if let Some(m) = model {
-        config.model = m;
-    }
-
-    let rt = tokio::runtime::Runtime::new().expect("runtime");
-    let res = rt.block_on(async {
-        let mut messages = vec![
-            omni_utility_agent::ChatMessage {
-                role: "system".into(),
-                content: "Bạn là trợ lý Omni Utility chạy qua GAP gateway (allow_fs=false). Chỉ dùng 5 meta-tool `omni_utility_*`.".into(),
-                tool_calls: None,
-                tool_call_id: None,
-            },
-            omni_utility_agent::ChatMessage {
-                role: "user".into(),
-                content: question.to_owned(),
-                tool_calls: None,
-                tool_call_id: None,
-            },
-        ];
-        let mut all_pending = Vec::new();
-        for _ in 0..8 {
-            let turn = omni_utility_agent::chat(&config, &messages).await?;
-            if turn.tool_calls.is_empty() {
-                return Ok(serde_json::json!({
-                    "via": "gap",
-                    "answer": turn.content,
-                    "route": decision,
-                    "pendingApprovals": all_pending,
-                }));
-            }
-            messages.push(omni_utility_agent::ChatMessage {
-                role: "assistant".into(),
-                content: turn.content.clone(),
-                tool_calls: Some(serde_json::json!(turn
-                    .tool_calls
-                    .iter()
-                    .map(|(id, name, args)| serde_json::json!({
-                        "id": id,
-                        "type": "function",
-                        "function": {"name": name, "arguments": args}
-                    }))
-                    .collect::<Vec<_>>())),
-                tool_call_id: None,
-            });
-            for (id, name, args) in turn.tool_calls {
+    let system_prompt = "Bạn là trợ lý Omni Utility chạy qua GAP gateway (allow_fs=false). Chỉ dùng 5 meta-tool `omni_utility_*`.";
+    let all_pending = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let res = rt.block_on(omni_utility_agent::run_llm_with_meta_executor(
+        chain,
+        system_prompt,
+        question,
+        max_turns,
+        |name, args| {
+            let pending_sink = Arc::clone(&all_pending);
+            async move {
+                if !omni_utility_gap::META_OPS.contains(&name.as_str()) {
+                    return serde_json::json!({
+                        "error": format!("meta-tool không hợp lệ: {name}")
+                    });
+                }
                 let mut vars = serde_json::Map::new();
                 vars.insert("input".to_owned(), args);
                 let req = GraphqlRequest {
@@ -689,27 +1160,43 @@ fn ask_via_gap(
                     variables: vars,
                     extensions: serde_json::Map::new(),
                 };
-                let result = match execute_gap_single(&req, gap_conn) {
+                match execute_gap_single_async(&req, gap_conn).await {
                     Ok(resp) => {
                         let v = serde_json::to_value(&resp).unwrap_or_default();
-                        all_pending.extend(extract_pending_approvals(&v));
+                        let found = extract_pending_approvals(&v);
+                        if !found.is_empty() {
+                            if let Ok(mut guard) = pending_sink.lock() {
+                                guard.extend(found);
+                            }
+                        }
                         v
                     }
                     Err((_, msg)) => serde_json::json!({ "error": msg }),
-                };
-                messages.push(omni_utility_agent::ChatMessage {
-                    role: "tool".into(),
-                    content: result.to_string(),
-                    tool_calls: None,
-                    tool_call_id: Some(id),
-                });
+                }
             }
-        }
-        Err::<serde_json::Value, String>("vượt quá 8 vòng".to_owned())
-    });
+        },
+    ));
 
     match res {
-        Ok(v) => println!("{}", serde_json::to_string_pretty(&v).unwrap_or_default()),
+        Ok(loop_res) => {
+            let pending = all_pending.lock().map(|g| g.clone()).unwrap_or_default();
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&serde_json::json!({
+                    "via": "gap",
+                    "mode": "llm",
+                    "answer": loop_res.answer,
+                    "route": decision,
+                    "provider": loop_res.provider,
+                    "model": loop_res.model,
+                    "turns": loop_res.turns,
+                    "tool_calls_executed": loop_res.tool_calls_executed,
+                    "fallback_errors": loop_res.fallback_errors,
+                    "pendingApprovals": pending,
+                }))
+                .unwrap_or_default()
+            );
+        }
         Err(e) => {
             eprintln!("agent error: {e}");
             std::process::exit(1);
@@ -1147,23 +1634,23 @@ fn build_cli_request_context(gw: &gap_server::EmbeddedGateway) -> Result<Request
     .map_err(|e| format!("failed to build request context: {}", e.message()))
 }
 
-fn execute_gap_single(
+async fn execute_gap_single_async(
     req: &GraphqlRequest,
     opts: &GapConnOpts,
 ) -> Result<gap_core::traits::GraphqlResponse, (i32, String)> {
-    let rt = tokio::runtime::Runtime::new().expect("runtime");
     let socket_path = opts.socket.clone().unwrap_or_else(default_local_ipc_socket);
 
     #[cfg(unix)]
     if !opts.no_daemon && socket_path.exists() {
-        let ipc_attempt = rt.block_on(async {
+        let ipc_attempt: Result<_, std::io::Error> = async {
             let mut client = LocalIpcClient::connect_unix(&socket_path).await?;
             let res = match opts.framing {
                 FramingMode::Binary => client.execute_binary(req).await,
                 FramingMode::Auto | FramingMode::Json => client.execute(req).await,
             };
-            Ok::<_, std::io::Error>(res)
-        });
+            Ok(res)
+        }
+        .await;
         if let Ok(exec_res) = ipc_attempt {
             return exec_res.map_err(|e| (1, format!("local IPC execution failed: {e}")));
         }
@@ -1175,13 +1662,19 @@ fn execute_gap_single(
     let query = req.query.clone().unwrap_or_default();
     let op_name = req.operation_name.as_deref();
     let vars = serde_json::Value::Object(req.variables.clone());
-    rt.block_on(async {
-        let gw = build_omni_utility_gateway(sf, store)
-            .await
-            .map_err(|e| (1, format!("failed to build gateway: {e}")))?;
-        let ctx = build_cli_request_context(&gw).map_err(|e| (1, e))?;
-        Ok(gw.execute(ctx, &query, vars, op_name).await)
-    })
+    let gw = build_omni_utility_gateway(sf, store)
+        .await
+        .map_err(|e| (1, format!("failed to build gateway: {e}")))?;
+    let ctx = build_cli_request_context(&gw).map_err(|e| (1, e))?;
+    Ok(gw.execute(ctx, &query, vars, op_name).await)
+}
+
+fn execute_gap_single(
+    req: &GraphqlRequest,
+    opts: &GapConnOpts,
+) -> Result<gap_core::traits::GraphqlResponse, (i32, String)> {
+    let rt = tokio::runtime::Runtime::new().expect("runtime");
+    rt.block_on(execute_gap_single_async(req, opts))
 }
 
 fn execute_gap_many(

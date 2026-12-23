@@ -725,7 +725,7 @@ fn cli_doctor_validates_dev_prod_and_flags_bad_cua_config() {
         assert_eq!(report["gap_version"], "2.0.1");
         assert_eq!(report["failed"], 0);
         let checks = report["checks"].as_array().expect("doctor checks array");
-        assert_eq!(checks.len(), 9, "{report}");
+        assert_eq!(checks.len(), 10, "{report}");
         assert!(
             checks
                 .iter()
@@ -737,6 +737,17 @@ fn cli_doctor_validates_dev_prod_and_flags_bad_cua_config() {
                 .iter()
                 .any(|c| c["id"] == "engine.adaptive" && c["status"] == "pass"),
             "missing passing engine.adaptive check: {report}"
+        );
+        assert!(
+            checks.iter().any(|c| c["id"] == "agent.providers"),
+            "missing agent.providers check: {report}"
+        );
+        assert!(
+            checks.iter().any(|c| {
+                c["id"] == "features.compiled"
+                    && c["detail"].as_str().is_some_and(|d| d.contains("s1=true"))
+            }),
+            "expected features.compiled to report s1=true: {report}"
         );
     }
 
@@ -1437,4 +1448,497 @@ idle_ttl_ms = 10000
             "expected words == 3: {data}"
         );
     });
+}
+
+struct MockCliHttpServer {
+    base_url: String,
+    requests: std::sync::Arc<std::sync::atomic::AtomicUsize>,
+    stop: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    handle: Option<std::thread::JoinHandle<()>>,
+}
+
+impl Drop for MockCliHttpServer {
+    fn drop(&mut self) {
+        self.stop.store(true, std::sync::atomic::Ordering::SeqCst);
+        let _ = std::net::TcpStream::connect(self.base_url.trim_start_matches("http://"));
+        if let Some(h) = self.handle.take() {
+            let _ = h.join();
+        }
+    }
+}
+
+fn spawn_mock_cli_http<F>(handler: F) -> MockCliHttpServer
+where
+    F: Fn(usize, &str, &serde_json::Value) -> (u16, serde_json::Value) + Send + Sync + 'static,
+{
+    use std::io::Read as _;
+    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+    use std::sync::Arc;
+
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind mock server");
+    listener.set_nonblocking(true).expect("nonblocking");
+    let addr = listener.local_addr().expect("local addr");
+    let requests = Arc::new(AtomicUsize::new(0));
+    let req_count = Arc::clone(&requests);
+    let stop = Arc::new(AtomicBool::new(false));
+    let stop_flag = Arc::clone(&stop);
+
+    let handle = std::thread::spawn(move || {
+        while !stop_flag.load(Ordering::SeqCst) {
+            match listener.accept() {
+                Ok((mut stream, _)) => {
+                    if stop_flag.load(Ordering::SeqCst) {
+                        break;
+                    }
+                    let _ = stream.set_nonblocking(false);
+                    let _ = stream.set_read_timeout(Some(Duration::from_secs(2)));
+                    let mut buf = Vec::new();
+                    let mut chunk = [0u8; 4096];
+                    let header_end = loop {
+                        match stream.read(&mut chunk) {
+                            Ok(0) | Err(_) => {
+                                buf.clear();
+                                break 0;
+                            }
+                            Ok(n) => {
+                                buf.extend_from_slice(&chunk[..n]);
+                                if let Some(pos) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
+                                    break pos + 4;
+                                }
+                            }
+                        }
+                    };
+                    if header_end == 0 {
+                        continue;
+                    }
+                    let headers = String::from_utf8_lossy(&buf[..header_end]).into_owned();
+                    let path = headers
+                        .lines()
+                        .next()
+                        .unwrap_or("")
+                        .split_whitespace()
+                        .nth(1)
+                        .unwrap_or("/")
+                        .to_owned();
+                    let content_len = headers
+                        .lines()
+                        .find_map(|l| {
+                            let (k, v) = l.split_once(':')?;
+                            k.trim()
+                                .eq_ignore_ascii_case("content-length")
+                                .then(|| v.trim().parse::<usize>().ok())
+                                .flatten()
+                        })
+                        .unwrap_or(0);
+                    while buf.len() < header_end + content_len {
+                        match stream.read(&mut chunk) {
+                            Ok(0) | Err(_) => break,
+                            Ok(n) => buf.extend_from_slice(&chunk[..n]),
+                        }
+                    }
+                    let body_bytes = &buf[header_end..buf.len().min(header_end + content_len)];
+                    let body_json: serde_json::Value =
+                        serde_json::from_slice(body_bytes).unwrap_or(serde_json::Value::Null);
+                    let idx = req_count.fetch_add(1, Ordering::SeqCst);
+                    let (status, resp_json) = handler(idx, &path, &body_json);
+                    let reason = if status == 200 {
+                        "OK"
+                    } else if status == 503 {
+                        "Service Unavailable"
+                    } else {
+                        "Error"
+                    };
+                    let resp_body = serde_json::to_vec(&resp_json).unwrap_or_default();
+                    let resp_head = format!(
+                        "HTTP/1.1 {status} {reason}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                        resp_body.len()
+                    );
+                    let _ = stream.write_all(resp_head.as_bytes());
+                    let _ = stream.write_all(&resp_body);
+                    let _ = stream.flush();
+                }
+                Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+                    std::thread::sleep(Duration::from_millis(5));
+                }
+                Err(_) => break,
+            }
+        }
+    });
+
+    MockCliHttpServer {
+        base_url: format!("http://{addr}"),
+        requests,
+        stop,
+        handle: Some(handle),
+    }
+}
+
+#[test]
+fn cli_providers_list_json_covers_ollama_cloud_gateways_and_gemini() {
+    let home = TempDir::new("providers-list");
+    let openai_canary = "sk-canary-never-print-9911";
+    let gemini_canary = "gem-canary-never-print-2233";
+
+    let out = Command::new(omni_utility_bin())
+        .args(["providers", "list", "--json"])
+        .env("HOME", home.path())
+        .env_remove("OMNI_UTILITY_PROVIDERS_FILE")
+        .env("OPENAI_API_KEY", openai_canary)
+        .env("GEMINI_API_KEY", gemini_canary)
+        .output()
+        .expect("run omni-utility providers list --json");
+    assert!(
+        out.status.success(),
+        "providers list --json failed: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(!stdout.contains(openai_canary), "leaked OPENAI_API_KEY");
+    assert!(!stdout.contains(gemini_canary), "leaked GEMINI_API_KEY");
+    assert!(
+        !stderr.contains(openai_canary),
+        "leaked OPENAI_API_KEY in stderr"
+    );
+    assert!(
+        !stderr.contains(gemini_canary),
+        "leaked GEMINI_API_KEY in stderr"
+    );
+
+    let payload: serde_json::Value = serde_json::from_str(&stdout).expect("valid providers JSON");
+    assert_eq!(payload["count"], 20, "{payload}");
+    let providers = payload["providers"].as_array().expect("providers array");
+    assert_eq!(providers.len(), 20, "{payload}");
+
+    let by_id = |id: &str| {
+        providers
+            .iter()
+            .find(|p| p["id"] == id)
+            .unwrap_or_else(|| panic!("missing provider `{id}` in {payload}"))
+    };
+    let has_alias = |alias: &str| {
+        providers.iter().any(|p| {
+            p["aliases"]
+                .as_array()
+                .is_some_and(|arr| arr.iter().any(|a| a == alias))
+        })
+    };
+
+    assert_eq!(by_id("ollama")["default_model"], "gemma4:31b-cloud");
+    assert_eq!(by_id("ollama-cloud")["default_model"], "gemma4:31b-cloud");
+    assert_eq!(by_id("gemini")["wire_protocol"], "gemini");
+    assert_eq!(by_id("gemini")["configured"], true);
+    assert_eq!(by_id("openai")["configured"], true);
+    assert!(by_id("openrouter")["category"] == "gateway");
+    assert!(by_id("litellm")["category"] == "gateway");
+    assert!(by_id("9router")["category"] == "gateway");
+    assert!(
+        has_alias("cloudflare-ai-gateway"),
+        "missing cloudflare-ai-gateway alias: {payload}"
+    );
+    assert!(
+        has_alias("vercel-ai-gateway"),
+        "missing vercel-ai-gateway alias: {payload}"
+    );
+
+    let check_out = Command::new(omni_utility_bin())
+        .args(["providers", "check", "--json"])
+        .env("HOME", home.path())
+        .env_remove("OMNI_UTILITY_PROVIDERS_FILE")
+        .env("OPENAI_API_KEY", openai_canary)
+        .env("GEMINI_API_KEY", gemini_canary)
+        .output()
+        .expect("run omni-utility providers check --json");
+    assert!(
+        check_out.status.success(),
+        "providers check --json failed: {}",
+        String::from_utf8_lossy(&check_out.stderr)
+    );
+    let check_stdout = String::from_utf8_lossy(&check_out.stdout);
+    assert!(!check_stdout.contains(openai_canary));
+    assert!(!check_stdout.contains(gemini_canary));
+    let check_val: serde_json::Value =
+        serde_json::from_str(&check_stdout).expect("valid providers check JSON");
+    assert!(
+        check_val["active_chain"]
+            .as_array()
+            .is_some_and(|arr| !arr.is_empty()),
+        "expected non-empty active_chain: {check_val}"
+    );
+    assert!(
+        check_val["system1_decision"].is_object(),
+        "expected system1_decision object: {check_val}"
+    );
+}
+
+#[test]
+fn cli_ask_mock_ollama_gemma4_tool_loop_writes_artifacts_to_out_dir() {
+    let home = TempDir::new("ask-ollama-qr");
+    let out_dir = TempDir::new("ask-ollama-qr-out");
+
+    let mock_ollama = spawn_mock_cli_http(|idx, path, body| {
+        assert_eq!(path, "/api/chat");
+        assert_eq!(body["model"], "gemma4:31b-cloud");
+        if idx == 0 {
+            (
+                200,
+                serde_json::json!({
+                    "message": {
+                        "role": "assistant",
+                        "content": "",
+                        "tool_calls": [{
+                            "id": "call_qr_cli",
+                            "function": {
+                                "name": "omni_utility_call",
+                                "arguments": {
+                                    "slug": "ma-qr",
+                                    "input": { "text": "https://omni.test/cli-qr" }
+                                }
+                            }
+                        }]
+                    }
+                }),
+            )
+        } else {
+            let tool_msg = body["messages"]
+                .as_array()
+                .and_then(|msgs| msgs.iter().rev().find(|m| m["role"] == "tool"))
+                .expect("tool response message");
+            assert!(
+                tool_msg["content"]
+                    .as_str()
+                    .is_some_and(|s| s.contains("\"ok\":true")),
+                "unexpected tool message: {tool_msg}"
+            );
+            (
+                200,
+                serde_json::json!({
+                    "message": {
+                        "role": "assistant",
+                        "content": "Đã tạo mã QR PNG thành công."
+                    }
+                }),
+            )
+        }
+    });
+
+    let out = Command::new(omni_utility_bin())
+        .args([
+            "ask",
+            "--provider",
+            "ollama",
+            "--model",
+            "gemma4:31b-cloud",
+            "--base-url",
+            &mock_ollama.base_url,
+            "--out",
+            out_dir.path().to_str().expect("utf8 out dir"),
+            "--max-turns",
+            "4",
+            "hãy thực hiện một tác vụ phức tạp giúp tôi nhé",
+        ])
+        .env("HOME", home.path())
+        .env_remove("OMNI_UTILITY_PROVIDERS_FILE")
+        .env_remove("OMNI_UTILITY_LLM_FALLBACKS")
+        .env("OMNI_UTILITY_SYSTEM1_EMBED", "0")
+        .env("OMNI_UTILITY_S1_DECISION_PROVIDER", "disabled")
+        .output()
+        .expect("run omni-utility ask with mock Ollama");
+    assert!(
+        out.status.success(),
+        "ask mock ollama failed: stdout={} stderr={}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
+
+    let payload: serde_json::Value = serde_json::from_slice(&out.stdout).expect("valid ask JSON");
+    assert_eq!(payload["mode"], "llm", "{payload}");
+    assert_eq!(payload["provider"], "ollama", "{payload}");
+    assert_eq!(payload["model"], "gemma4:31b-cloud", "{payload}");
+    assert_eq!(payload["turns"], 2, "{payload}");
+    assert_eq!(payload["tool_calls_executed"], 1, "{payload}");
+    assert_eq!(
+        payload["answer"], "Đã tạo mã QR PNG thành công.",
+        "{payload}"
+    );
+    assert_eq!(
+        mock_ollama
+            .requests
+            .load(std::sync::atomic::Ordering::SeqCst),
+        2
+    );
+
+    let qr_png = out_dir.path().join("qr.png");
+    assert!(
+        qr_png.is_file(),
+        "expected qr.png in {}",
+        out_dir.path().display()
+    );
+    let bytes = std::fs::read(&qr_png).expect("read qr.png");
+    assert!(
+        bytes.starts_with(b"\x89PNG\r\n\x1a\n"),
+        "qr.png does not have PNG header"
+    );
+}
+
+#[test]
+fn cli_ask_laya_system1_routes_and_escalates_to_fallback_provider() {
+    let home = TempDir::new("ask-laya-fallback");
+    let primary_secret = "sk-cli-fallback-canary-7788";
+
+    let mock_laya = spawn_mock_cli_http(|_, path, body| {
+        assert_eq!(path, "/v1/systemone");
+        assert_eq!(body["model"], "vega");
+        (
+            200,
+            serde_json::json!({
+                "model": "nandakishorm/vega-U",
+                "routing": { "model": "vega" },
+                "answers": {
+                    "tool_select": {
+                        "type": "choice",
+                        "choice": "dem-tu",
+                        "answer_confidence": 0.42,
+                        "probabilities": {
+                            "dem-tu": 0.42,
+                            "__escalate_llm__": 0.58
+                        },
+                        "abstain": true,
+                        "route": "review",
+                        "abstention": "abstained"
+                    },
+                    "needs_llm": {
+                        "type": "noul",
+                        "noul": 0.85
+                    }
+                },
+                "usage": { "input_tokens": 48, "output_tokens": 0 }
+            }),
+        )
+    });
+
+    let failing_primary = spawn_mock_cli_http(move |_, path, _| {
+        assert_eq!(path, "/chat/completions");
+        (
+            503,
+            serde_json::json!({ "error": format!("upstream down for {primary_secret}") }),
+        )
+    });
+
+    let healthy_fallback = spawn_mock_cli_http(|_, path, body| {
+        assert_eq!(path, "/api/chat");
+        assert_eq!(body["model"], "gemma4:31b-cloud");
+        (
+            200,
+            serde_json::json!({
+                "message": {
+                    "role": "assistant",
+                    "content": "Fallback answer ok"
+                }
+            }),
+        )
+    });
+
+    let out = Command::new(omni_utility_bin())
+        .args([
+            "ask",
+            "--provider",
+            "openai",
+            "--base-url",
+            &failing_primary.base_url,
+            "--fallback",
+            "ollama/gemma4:31b-cloud",
+            "--laya-provider",
+            "laya_serve",
+            "--laya-url",
+            &mock_laya.base_url,
+            "--laya-model",
+            "vega",
+            "hãy lập kế hoạch chi tiết cho tôi",
+        ])
+        .env("HOME", home.path())
+        .env_remove("OMNI_UTILITY_PROVIDERS_FILE")
+        .env_remove("OMNI_UTILITY_LLM_FALLBACKS")
+        .env("OMNI_UTILITY_SYSTEM1_EMBED", "0")
+        .env("OMNI_UTILITY_OPENAI_API_KEY", primary_secret)
+        .env("OMNI_UTILITY_OLLAMA_URL", &healthy_fallback.base_url)
+        .output()
+        .expect("run omni-utility ask with Laya + fallback");
+    assert!(
+        out.status.success(),
+        "ask Laya fallback failed: stdout={} stderr={}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
+
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(!stdout.contains(primary_secret), "leaked primary secret");
+    let payload: serde_json::Value = serde_json::from_str(&stdout).expect("valid ask JSON");
+    assert_eq!(payload["mode"], "llm", "{payload}");
+    assert_eq!(payload["provider"], "ollama", "{payload}");
+    assert_eq!(payload["model"], "gemma4:31b-cloud", "{payload}");
+    assert_eq!(payload["answer"], "Fallback answer ok", "{payload}");
+    assert_eq!(
+        payload["fallback_errors"].as_array().map(Vec::len),
+        Some(1),
+        "{payload}"
+    );
+    assert_eq!(
+        mock_laya.requests.load(std::sync::atomic::Ordering::SeqCst),
+        1
+    );
+    assert_eq!(
+        failing_primary
+            .requests
+            .load(std::sync::atomic::Ordering::SeqCst),
+        1
+    );
+    assert_eq!(
+        healthy_fallback
+            .requests
+            .load(std::sync::atomic::Ordering::SeqCst),
+        1
+    );
+}
+
+#[test]
+fn cli_system1_decide_laya_candle_offline_roundtrip() {
+    let home = TempDir::new("s1-decide-candle");
+    let out = Command::new(omni_utility_bin())
+        .args([
+            "system1",
+            "decide",
+            "--provider",
+            "laya_candle",
+            "--state",
+            "user asked to merge three pdf files",
+            "--question",
+            "Pick the best category",
+            "--option",
+            "pdf=PDF utilities",
+            "--option",
+            "text=Text utilities",
+        ])
+        .env("HOME", home.path())
+        .output()
+        .expect("run omni-utility system1 decide --provider laya_candle");
+    assert!(
+        out.status.success(),
+        "system1 decide failed: stdout={} stderr={}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let val: serde_json::Value = serde_json::from_slice(&out.stdout).expect("valid decide JSON");
+    assert_eq!(val["backend"], "laya_candle", "{val}");
+    assert!(
+        matches!(val["choice"].as_str(), Some("pdf") | Some("text")),
+        "{val}"
+    );
+    assert_eq!(val["probabilities"].as_array().map(Vec::len), Some(2));
+    assert_eq!(val["usage"]["output_tokens"], 0);
+    let conf = val["confidence"].as_f64().expect("confidence number");
+    assert!(
+        (0.0..=1.0).contains(&conf),
+        "confidence out of range: {conf}"
+    );
 }

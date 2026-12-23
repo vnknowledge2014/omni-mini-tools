@@ -397,6 +397,58 @@ fn main() -> ExitCode {
     rt.block_on(run_gateway(cli))
 }
 
+#[derive(Debug, Clone)]
+struct AgentStartupTelemetry {
+    s1_compiled: bool,
+    s1_router: String,
+    a2a_llm_enabled: bool,
+    primary_provider: String,
+    primary_model: String,
+}
+
+fn non_empty_env(name: &str) -> Option<String> {
+    std::env::var(name)
+        .ok()
+        .map(|v| v.trim().to_owned())
+        .filter(|v| !v.is_empty())
+}
+
+fn read_agent_startup_telemetry() -> AgentStartupTelemetry {
+    let s1_compiled = cfg!(feature = "s1");
+    let s1_router =
+        non_empty_env("OMNI_UTILITY_S1_DECISION_PROVIDER").unwrap_or_else(|| "disabled".to_owned());
+    let a2a_llm_enabled = non_empty_env("OMNI_UTILITY_A2A_LLM").is_some_and(|v| v == "1");
+    let (primary_provider, primary_model) =
+        match omni_utility_agent::resolve_provider_chain(None, None, None, &[]) {
+            Ok(chain) => match chain.into_iter().next() {
+                Some(primary) => {
+                    let kind = primary
+                        .provider_kind()
+                        .map_or(primary.kind, |k| k.canonical_name().to_owned());
+                    let model = if primary.model.trim().is_empty() {
+                        "default".to_owned()
+                    } else {
+                        primary.model
+                    };
+                    (kind, model)
+                }
+                None => ("ollama".to_owned(), "gemma4:31b-cloud".to_owned()),
+            },
+            Err(_) => {
+                let fallback_provider = non_empty_env("OMNI_UTILITY_LLM_PROVIDER")
+                    .unwrap_or_else(|| "invalid".to_owned());
+                (fallback_provider, "unresolved".to_owned())
+            }
+        };
+    AgentStartupTelemetry {
+        s1_compiled,
+        s1_router,
+        a2a_llm_enabled,
+        primary_provider,
+        primary_model,
+    }
+}
+
 async fn run_gateway(cli: CliArgs) -> ExitCode {
     let server_file = match ServerFile::load(&cli.config) {
         Ok(sf) => sf,
@@ -495,6 +547,7 @@ async fn run_gateway(cli: CliArgs) -> ExitCode {
     let cua_adapters = cfg!(feature = "cua");
     let hw = &gw.assembled().app_state.hardware_profile;
     let eng = &gw.assembled().app_state.engine_config;
+    let agent_telemetry = read_agent_startup_telemetry();
 
     let run_res = if http_enabled {
         let rt_cfg = gw.assembled().config.server.runtime.clone();
@@ -628,6 +681,11 @@ async fn run_gateway(cli: CliArgs) -> ExitCode {
                     operation_cache = fp_cfg.operation_cache_enabled,
                     pre_parse_cache = fp_cfg.pre_parse_response_cache,
                     router_provider = ?gw.assembled().config.router.provider,
+                    s1_compiled = agent_telemetry.s1_compiled,
+                    s1_router = %agent_telemetry.s1_router,
+                    a2a_llm_enabled = agent_telemetry.a2a_llm_enabled,
+                    primary_provider = %agent_telemetry.primary_provider,
+                    primary_model = %agent_telemetry.primary_model,
                     local_ipc = ?controller_modes.local_ipc.unix_socket.as_deref().filter(|_| controller_modes.local_ipc.enabled),
                     offline_lan = controller_modes.offline_lan.enabled,
                     simd_tier = ?hw.simd_tier,
@@ -714,6 +772,11 @@ async fn run_gateway(cli: CliArgs) -> ExitCode {
                     operation_cache = fp_cfg.operation_cache_enabled,
                     pre_parse_cache = fp_cfg.pre_parse_response_cache,
                     router_provider = ?gw.assembled().config.router.provider,
+                    s1_compiled = agent_telemetry.s1_compiled,
+                    s1_router = %agent_telemetry.s1_router,
+                    a2a_llm_enabled = agent_telemetry.a2a_llm_enabled,
+                    primary_provider = %agent_telemetry.primary_provider,
+                    primary_model = %agent_telemetry.primary_model,
                     local_ipc = ?controller_modes.local_ipc.unix_socket.as_deref().filter(|_| controller_modes.local_ipc.enabled),
                     offline_lan = controller_modes.offline_lan.enabled,
                     simd_tier = ?hw.simd_tier,
@@ -780,6 +843,11 @@ async fn run_gateway(cli: CliArgs) -> ExitCode {
             snapshot_cache = ?snapshot_cache,
             cua_adapters,
             router_provider = ?gw.assembled().config.router.provider,
+            s1_compiled = agent_telemetry.s1_compiled,
+            s1_router = %agent_telemetry.s1_router,
+            a2a_llm_enabled = agent_telemetry.a2a_llm_enabled,
+            primary_provider = %agent_telemetry.primary_provider,
+            primary_model = %agent_telemetry.primary_model,
             local_ipc = ?controller_modes.local_ipc.unix_socket.as_deref().filter(|_| controller_modes.local_ipc.enabled),
             offline_lan = controller_modes.offline_lan.enabled,
             simd_tier = ?hw.simd_tier,

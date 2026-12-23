@@ -6,9 +6,10 @@ rust-version.workspace = true
 license.workspace = true
 
 [features]
-default = ["cua", "federation-peer"]
+default = ["cua", "federation-peer", "s1"]
 cua = ["gap-server/adapter-browser", "gap-server/adapter-computer"]
 federation-peer = ["gap-server/adapter-peer"]
+s1 = ["gap-server/s1"]
 
 [dependencies]
 omni-utility-core = { path = "../omni-utility-core" }

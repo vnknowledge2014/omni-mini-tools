@@ -1871,25 +1871,21 @@ fn execute_meta_safe(
             execute_meta_with_options("omni_utility_call", &forwarded, opts)
         }
         "omni_utility_batch" => {
+            if let Some(calls) = input_val.get("calls").and_then(Value::as_array) {
+                ensure_no_network_slug_in_items(calls)?;
+            }
             if let Some(steps) = input_val.get("steps").and_then(Value::as_array) {
-                for step in steps {
-                    if let Some(slug) = step
-                        .get("tool")
-                        .or_else(|| step.get("slug"))
-                        .and_then(Value::as_str)
-                    {
-                        let normalized = slug.replace('_', "-");
-                        if is_network_slug(slug) || is_network_slug(&normalized) {
-                            return Err(ToolError::new(
-                                ErrorCode::NetworkDenied,
-                                "gui-yeu-cau-http phải gọi trực tiếp qua Mutation gui_yeu_cau_http để qua kiểm duyệt Cedar",
-                            ));
-                        }
-                    }
-                }
+                ensure_no_network_slug_in_items(steps)?;
             }
             let forwarded = build_safe_meta_payload(input_val, options_val);
             execute_meta_with_options("omni_utility_batch", &forwarded, opts)
+        }
+        "omni_utility_task" => {
+            if let Some(steps) = input_val.get("steps").and_then(Value::as_array) {
+                ensure_no_network_slug_in_items(steps)?;
+            }
+            let forwarded = build_safe_meta_payload(input_val, options_val);
+            execute_meta_with_options("omni_utility_task", &forwarded, opts)
         }
         _ => {
             let forwarded = build_safe_meta_payload(input_val, options_val);
@@ -1898,12 +1894,33 @@ fn execute_meta_safe(
     }
 }
 
+fn ensure_no_network_slug_in_items(items: &[Value]) -> Result<(), ToolError> {
+    for item in items {
+        if let Some(slug) = item
+            .get("tool")
+            .or_else(|| item.get("slug"))
+            .and_then(Value::as_str)
+            .map(str::trim)
+        {
+            let normalized = slug.replace('_', "-");
+            if is_network_slug(slug) || is_network_slug(&normalized) {
+                return Err(ToolError::new(
+                    ErrorCode::NetworkDenied,
+                    "gui-yeu-cau-http phải gọi trực tiếp qua Mutation gui_yeu_cau_http để qua kiểm duyệt Cedar",
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
 fn extract_meta_target_slug(input_val: &Value) -> Result<String, ToolError> {
     let raw = input_val
         .get("tool")
         .or_else(|| input_val.get("slug"))
         .and_then(Value::as_str)
-        .unwrap_or_default();
+        .unwrap_or_default()
+        .trim();
     if get_tool_meta(raw).is_some() {
         Ok(raw.to_string())
     } else {
@@ -2242,5 +2259,36 @@ mod tests {
             }
         }
         assert_eq!(checked, 526);
+    }
+
+    #[test]
+    fn meta_ops_block_network_slug_in_call_trim_batch_calls_and_task_steps() {
+        let opts = ExecuteOptions::default();
+        let err_call = execute_meta_safe(
+            "omni_utility_call",
+            &json!({"slug": " gui-yeu-cau-http ", "input": {"url": "https://example.com"}}),
+            &json!({}),
+            &opts,
+        )
+        .expect_err("trimmed gui-yeu-cau-http in omni_utility_call must be denied");
+        assert_eq!(err_call.code, ErrorCode::NetworkDenied);
+
+        let err_batch = execute_meta_safe(
+            "omni_utility_batch",
+            &json!({"calls": [{"slug": "gui_yeu_cau_http", "input": {"url": "https://example.com"}}]}),
+            &json!({}),
+            &opts,
+        )
+        .expect_err("gui_yeu_cau_http in omni_utility_batch.calls must be denied");
+        assert_eq!(err_batch.code, ErrorCode::NetworkDenied);
+
+        let err_task = execute_meta_safe(
+            "omni_utility_task",
+            &json!({"steps": [{"id": "s1", "slug": " gui-yeu-cau-http ", "input": {"url": "https://example.com"}}]}),
+            &json!({}),
+            &opts,
+        )
+        .expect_err("gui-yeu-cau-http in omni_utility_task.steps must be denied");
+        assert_eq!(err_task.code, ErrorCode::NetworkDenied);
     }
 }

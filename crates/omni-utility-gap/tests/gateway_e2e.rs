@@ -1263,12 +1263,25 @@ max_len = 73728
         "configured [router] must not be shadowed by local OmniUtilityDecisionService: {batch}"
     );
     assert_eq!(batch["status"], "DEGRADED", "{batch}");
-    assert!(
-        batch["warning"]
-            .as_str()
-            .is_some_and(|w| w.contains("GAP_DISCOVERY_DEGRADED")),
-        "expected fail-closed GAP_DISCOVERY_DEGRADED warning without s1 feature: {batch}"
-    );
+    if cfg!(feature = "s1") {
+        assert!(
+            batch["model"]
+                .as_str()
+                .is_some_and(|m| m.starts_with("laya-serve:")),
+            "expected laya-serve backend when s1 feature enabled: {batch}"
+        );
+        assert!(
+            batch["warning"].as_str().is_some_and(|w| !w.is_empty()),
+            "expected degraded warning for unreachable laya_serve endpoint: {batch}"
+        );
+    } else {
+        assert!(
+            batch["warning"]
+                .as_str()
+                .is_some_and(|w| w.contains("GAP_DISCOVERY_DEGRADED")),
+            "expected fail-closed GAP_DISCOVERY_DEGRADED warning without s1 feature: {batch}"
+        );
+    }
 }
 
 const CUA_BRANCHES_TOML: &str = r#"
@@ -3024,4 +3037,384 @@ scopes = ["read:all", "peer:read"]
 
     shutdown.cancel();
     let _ = tokio::time::timeout(Duration::from_secs(3), uds_task).await;
+}
+
+#[tokio::test]
+async fn gap_a2a_embedded_llm_agent_executes_tools_projects_artifacts_and_blocks_t1_net() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::Mutex;
+
+    use axum::extract::State;
+    use axum::routing::{get, post};
+    use axum::Json;
+    use gap_server::EmbeddedGatewayBuilder;
+    use omni_utility_agent::{ProviderConfig, System1, System1Config};
+    use omni_utility_gap::{branch_specs, OmniUtilityA2aTextAgent};
+    use tokio::net::TcpListener;
+
+    // Sentinel HTTP target proving `gui-yeu-cau-http` is never invoked inside A2A.
+    let net_hits = Arc::new(AtomicUsize::new(0));
+    let net_app = {
+        let hits = Arc::clone(&net_hits);
+        axum::Router::new().route(
+            "/should-never-run",
+            get(move || {
+                hits.fetch_add(1, Ordering::SeqCst);
+                async { "unexpected" }
+            }),
+        )
+    };
+    let net_listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let net_addr = net_listener.local_addr().unwrap();
+    let net_server = tokio::spawn(async move {
+        let _ = axum::serve(net_listener, net_app).await;
+    });
+
+    // Mock Ollama `/api/chat` server simulating `gemma4:31b-cloud`.
+    #[derive(Clone)]
+    struct MockOllamaState {
+        turn: Arc<AtomicUsize>,
+        target_url: String,
+        tool_messages: Arc<Mutex<Vec<Value>>>,
+    }
+    let ollama_state = MockOllamaState {
+        turn: Arc::new(AtomicUsize::new(0)),
+        target_url: format!("http://{net_addr}/should-never-run"),
+        tool_messages: Arc::new(Mutex::new(Vec::new())),
+    };
+    let ollama_app = axum::Router::new()
+        .route(
+            "/api/chat",
+            post(
+                |State(st): State<MockOllamaState>, Json(body): Json<Value>| async move {
+                    let idx = st.turn.fetch_add(1, Ordering::SeqCst);
+                    if idx == 0 {
+                        Json(json!({
+                            "message": {
+                                "role": "assistant",
+                                "content": "",
+                                "tool_calls": [
+                                    {
+                                        "id": "call_qr",
+                                        "function": {
+                                            "name": "omni_utility_call",
+                                            "arguments": {
+                                                "slug": "ma-qr",
+                                                "input": { "text": "https://example.com" }
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "id": "call_net",
+                                        "function": {
+                                            "name": "omni_utility_call",
+                                            "arguments": {
+                                                "slug": "gui-yeu-cau-http",
+                                                "input": { "url": st.target_url }
+                                            }
+                                        }
+                                    }
+                                ]
+                            }
+                        }))
+                    } else {
+                        if let Some(msgs) = body["messages"].as_array() {
+                            let tools: Vec<Value> = msgs
+                                .iter()
+                                .filter(|m| m["role"] == "tool")
+                                .cloned()
+                                .collect();
+                            *st.tool_messages.lock().unwrap() = tools;
+                        }
+                        Json(json!({
+                            "message": {
+                                "role": "assistant",
+                                "content": "Đã tạo mã QR và đã chặn yêu cầu HTTP."
+                            }
+                        }))
+                    }
+                },
+            ),
+        )
+        .with_state(ollama_state.clone());
+    let ollama_listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let ollama_addr = ollama_listener.local_addr().unwrap();
+    let ollama_server = tokio::spawn(async move {
+        let _ = axum::serve(ollama_listener, ollama_app).await;
+    });
+
+    let tmp = tempfile::tempdir().unwrap();
+    let cfg_dir = repo_configs_dir();
+    copy_policies_dir(&cfg_dir.join("policies"), &tmp.path().join("policies"));
+    let raw_toml = fs::read_to_string(cfg_dir.join("gap.toml")).unwrap();
+    let state_db = tmp.path().join("state/gap.db");
+    let blob_dir = tmp.path().join("blobs");
+    fs::create_dir_all(state_db.parent().unwrap()).unwrap();
+    let patched = raw_toml
+        .replace(
+            "sqlite_path = \".gap/state.db\"",
+            &format!("sqlite_path = \"{}\"", state_db.display()),
+        )
+        .replace(
+            "blob_dir = \".gap/blobs\"",
+            &format!("blob_dir = \"{}\"", blob_dir.display()),
+        );
+    let toml_path = tmp.path().join("gap.toml");
+    fs::write(&toml_path, patched).unwrap();
+
+    let server_file = ServerFile::load(&toml_path).unwrap();
+    let redactor = Arc::clone(server_file.secret_redactor());
+    let artifact_store = Arc::new(OmniUtilityArtifactStore::new(&blob_dir).unwrap());
+    let mut builder = EmbeddedGatewayBuilder::from_server_file(server_file);
+    for spec in branch_specs() {
+        let conn = OmniUtilityBranchConnector::for_module(
+            spec.module,
+            Arc::clone(&artifact_store),
+            Arc::clone(&redactor),
+        )
+        .unwrap();
+        builder = builder
+            .with_branch(spec.branch_id, spec.trust, conn)
+            .unwrap();
+    }
+    let disabled_s1 = System1::new(System1Config {
+        enabled: false,
+        ..System1Config::default()
+    });
+    let a2a_agent = OmniUtilityA2aTextAgent::new(Arc::clone(&artifact_store))
+        .with_system1(disabled_s1)
+        .with_llm_providers(vec![ProviderConfig::new(
+            "ollama",
+            format!("http://{ollama_addr}"),
+            "gemma4:31b-cloud",
+            None,
+        )])
+        .with_max_turns(4);
+    let gw = builder
+        .with_a2a_text_agent(Arc::new(a2a_agent))
+        .build()
+        .await
+        .unwrap();
+    let app = build_omni_utility_http_router(&gw, Arc::clone(&artifact_store));
+
+    let a2a_req = json!({
+        "jsonrpc": "2.0",
+        "id": 99,
+        "method": "SendMessage",
+        "params": {
+            "message": {
+                "messageId": "m-llm-qr-net",
+                "role": "ROLE_USER",
+                "parts": [{ "text": "tổng hợp giúp tôi yêu cầu đặc biệt này nhé" }]
+            }
+        }
+    });
+    let resp = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/a2a")
+                .header(CONTENT_TYPE, "application/json")
+                .header("a2a-version", "1.0")
+                .body(Body::from(a2a_req.to_string()))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), StatusCode::OK);
+    let v: Value =
+        serde_json::from_slice(&to_bytes(resp.into_body(), 2 * 1024 * 1024).await.unwrap())
+            .unwrap();
+    assert_eq!(
+        v["result"]["task"]["status"]["state"], "TASK_STATE_COMPLETED",
+        "{v}"
+    );
+    let data = &v["result"]["task"]["artifacts"][0]["parts"][0]["data"];
+    assert_eq!(data["ok"], true, "{data}");
+    assert_eq!(data["mode"], "llm", "{data}");
+    assert_eq!(data["provider"], "ollama", "{data}");
+    assert_eq!(data["model"], "gemma4:31b-cloud", "{data}");
+    assert_eq!(data["turns"], 2, "{data}");
+    assert_eq!(data["tool_calls_executed"], 2, "{data}");
+    assert_eq!(
+        data["answer"], "Đã tạo mã QR và đã chặn yêu cầu HTTP.",
+        "{data}"
+    );
+
+    let arts = data["artifacts"].as_array().expect("artifacts array");
+    let png_art = arts
+        .iter()
+        .find(|a| a["mime"] == "image/png")
+        .unwrap_or_else(|| panic!("expected PNG artifact in {arts:?}"));
+    let art_url = png_art["url"].as_str().expect("artifact url");
+    let expected_sha = png_art["sha256"].as_str().expect("artifact sha256");
+    assert!(art_url.starts_with("/artifacts/"));
+
+    let http_art = app
+        .oneshot(
+            Request::builder()
+                .method(Method::GET)
+                .uri(art_url)
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(http_art.status(), StatusCode::OK);
+    let png_bytes = to_bytes(http_art.into_body(), 1024 * 1024).await.unwrap();
+    assert!(!png_bytes.is_empty());
+    assert_eq!(sha256_hex(&png_bytes), expected_sha);
+
+    let tool_msgs = ollama_state.tool_messages.lock().unwrap().clone();
+    assert_eq!(tool_msgs.len(), 2, "{tool_msgs:?}");
+    let net_reply = tool_msgs[1]["content"].as_str().unwrap_or("");
+    assert!(
+        net_reply.contains("NETWORK_DENIED") && net_reply.contains("NETWORK_APPROVAL_REQUIRED"),
+        "expected gui-yeu-cau-http denial in tool reply, got: {net_reply}"
+    );
+    assert_eq!(
+        net_hits.load(Ordering::SeqCst),
+        0,
+        "T1 network tool must never execute outbound HTTP inside A2A"
+    );
+
+    ollama_server.abort();
+    net_server.abort();
+}
+
+#[cfg(feature = "s1")]
+#[tokio::test]
+async fn gap_router_laya_serve_evaluates_decide_via_gap_s1() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::Mutex;
+
+    use axum::extract::State;
+    use axum::routing::post;
+    use axum::Json;
+    use tokio::net::TcpListener;
+
+    #[derive(Clone, Default)]
+    struct MockLayaState {
+        calls: Arc<AtomicUsize>,
+        last_body: Arc<Mutex<Option<Value>>>,
+    }
+    let laya_state = MockLayaState::default();
+    let laya_app = axum::Router::new()
+        .route(
+            "/v1/systemone",
+            post(
+                |State(st): State<MockLayaState>, Json(body): Json<Value>| async move {
+                    st.calls.fetch_add(1, Ordering::SeqCst);
+                    *st.last_body.lock().unwrap() = Some(body);
+                    Json(json!({
+                        "model": "vega",
+                        "usage": { "input_tokens": 24, "output_tokens": 0 },
+                        "answers": {
+                            "route": {
+                                "type": "choice",
+                                "choice": "pdf",
+                                "answer_confidence": 0.91,
+                                "probabilities": { "text": 0.09, "pdf": 0.91 }
+                            },
+                            "fit": {
+                                "type": "score",
+                                "score": 4.5,
+                                "confidence": 0.88
+                            },
+                            "valid": {
+                                "type": "noul",
+                                "noul": 0.93
+                            }
+                        }
+                    }))
+                },
+            ),
+        )
+        .with_state(laya_state.clone());
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let server = tokio::spawn(async move {
+        let _ = axum::serve(listener, laya_app).await;
+    });
+
+    let extra = format!(
+        r#"
+[router]
+provider = "laya_serve"
+endpoint = "http://{addr}"
+model = "vega"
+min_confidence = 0.70
+max_len = 73728
+"#
+    );
+    let (_tmp, _gw, _store, app) = setup_test_gateway_with_suffix(&extra).await;
+
+    let (st, dec) = post_graphql(
+        &app,
+        r#"query {
+          gap {
+            decide(input: {
+              state: { category: "pdf", ok: true, text: "gộp file pdf" },
+              questions: [
+                {
+                  key: "route",
+                  kind: CHOICE,
+                  instructions: "Pick module for gop file pdf",
+                  criteria: [
+                    { key: "text", description: "Vietnamese text utilities" },
+                    { key: "pdf", description: "Merge split PDF files" }
+                  ]
+                },
+                {
+                  key: "fit",
+                  kind: SCORE,
+                  instructions: "Score PDF match quality",
+                  criteria: [
+                    { key: "1", description: "bad" },
+                    { key: "2", description: "poor" },
+                    { key: "3", description: "fair" },
+                    { key: "4", description: "good pdf" },
+                    { key: "5", description: "exact pdf merge" }
+                  ]
+                },
+                {
+                  key: "valid",
+                  kind: NOUL,
+                  instructions: "Is valid and ok?"
+                }
+              ]
+            }) {
+              status
+              model
+              outputTokens
+              answers { key kind choice score noul yes confidence }
+            }
+          }
+        }"#,
+        json!({}),
+    )
+    .await;
+    assert_eq!(st, StatusCode::OK, "decide failed: {dec}");
+    let batch = &dec["data"]["gap"]["decide"];
+    assert_eq!(batch["status"], "COMPLETED", "{batch}");
+    assert_eq!(batch["model"], "vega", "{batch}");
+    assert_eq!(batch["outputTokens"], 0, "{batch}");
+    let answers = batch["answers"].as_array().unwrap();
+    assert_eq!(answers.len(), 3, "{batch}");
+    assert_eq!(answers[0]["choice"], "pdf", "{batch}");
+    assert!(
+        (answers[1]["score"].as_f64().unwrap() - 4.5).abs() < 1e-4,
+        "{batch}"
+    );
+    assert_eq!(answers[2]["yes"], true, "{batch}");
+    assert_eq!(laya_state.calls.load(Ordering::SeqCst), 1);
+
+    let captured = laya_state.last_body.lock().unwrap().clone().unwrap();
+    assert!(captured.get("state").is_some(), "{captured}");
+    assert!(captured["questions"].get("route").is_some(), "{captured}");
+    assert!(captured["questions"].get("fit").is_some(), "{captured}");
+    assert!(captured["questions"].get("valid").is_some(), "{captured}");
+
+    server.abort();
 }

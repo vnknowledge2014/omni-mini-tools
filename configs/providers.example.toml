@@ -1,0 +1,169 @@
+# Omni Utility — AI Providers, Gateways & System-1 Configuration Example
+# Copy to `~/.omni-utility/providers.toml` (or point `OMNI_UTILITY_PROVIDERS_FILE` here).
+# Security rule: NEVER place plaintext `api_key` values in this file — `providers.rs`
+# rejects plaintext `api_key` entries and reads credentials strictly from `api_key_env`.
+
+default_provider = "ollama"
+fallbacks = [
+  "ollama-cloud/gemma4:31b-cloud",
+  "openrouter/google/gemini-2.5-flash",
+  "anthropic/claude-sonnet-4-5",
+]
+
+# ---------------------------------------------------------------------------
+# System-1 Embedding & Decision Router Reference
+# (Environment variables govern `System1Config::from_env()` directly; see below.)
+# ---------------------------------------------------------------------------
+[system1]
+# Embedding router (`OMNI_UTILITY_SYSTEM1_*`)
+embedding_provider = "ollama"            # "ollama" | "openai_compatible"
+embedding_base_url = "http://127.0.0.1:11434"
+embedding_model = "embeddinggemma-2:740m"
+embedding_threshold = 0.75
+embedding_batch_size = 1
+
+# Decision router via `gap-s1` (`OMNI_UTILITY_S1_DECISION_PROVIDER`, `OMNI_UTILITY_LAYA_*`)
+# Options: "disabled" | "laya_serve" (alias "vega") | "receptron_laya" | "jev" | "jev_lts" | "gemini_decisions" | "gemini_decision_1" | "laya_candle"
+decision_provider = "laya_serve"
+decision_endpoint = "http://127.0.0.1:8000"
+decision_model = "vega"
+decision_min_confidence = 0.70
+decision_max_len = 73728
+decision_timeout_ms = 2500
+# Offline in-process zero-network alternative:
+# decision_provider = "laya_candle"
+
+# ---------------------------------------------------------------------------
+# Local & Self-Hosted Providers
+# ---------------------------------------------------------------------------
+[providers.ollama]
+kind = "ollama"
+base_url = "http://127.0.0.1:11434"
+model = "gemma4:31b-cloud"
+api_key_env = "OMNI_UTILITY_OLLAMA_API_KEY"
+
+[providers.vllm]
+kind = "vllm"
+base_url = "http://127.0.0.1:8000/v1"
+model = "default"
+api_key_env = "VLLM_API_KEY"
+
+[providers.lmstudio]
+kind = "lmstudio"
+base_url = "http://127.0.0.1:1234/v1"
+model = "local-model"
+api_key_env = "LMSTUDIO_API_KEY"
+
+[providers.llamacpp]
+kind = "llamacpp"
+base_url = "http://127.0.0.1:8080/v1"
+model = "local-model"
+api_key_env = "LLAMACPP_API_KEY"
+
+# ---------------------------------------------------------------------------
+# Cloud Model Providers
+# ---------------------------------------------------------------------------
+[providers.ollama-cloud]
+kind = "ollama-cloud"
+base_url = "https://ollama.com"
+model = "gemma4:31b-cloud"
+api_key_env = "OMNI_UTILITY_OLLAMA_CLOUD_API_KEY" # falls back to OLLAMA_API_KEY in env mode
+
+[providers.openai]
+kind = "openai"
+base_url = "https://api.openai.com/v1"
+model = "gpt-4.1-mini"
+api_key_env = "OPENAI_API_KEY"
+
+[providers.anthropic]
+kind = "anthropic"
+base_url = "https://api.anthropic.com/v1"
+model = "claude-sonnet-4-5"
+api_key_env = "ANTHROPIC_API_KEY"
+
+[providers.gemini]
+kind = "gemini"
+base_url = "https://generativelanguage.googleapis.com/v1beta"
+model = "gemini-2.5-flash"
+api_key_env = "GEMINI_API_KEY"
+
+[providers.azure-openai]
+kind = "azure-openai"
+base_url = "https://YOUR-RESOURCE.openai.azure.com/openai/deployments/YOUR-DEPLOYMENT"
+model = "gpt-4.1-mini"
+api_key_env = "AZURE_OPENAI_API_KEY"
+api_version = "2024-10-21"
+
+[providers.groq]
+kind = "groq"
+base_url = "https://api.groq.com/openai/v1"
+model = "llama-3.3-70b-versatile"
+api_key_env = "GROQ_API_KEY"
+
+[providers.deepseek]
+kind = "deepseek"
+base_url = "https://api.deepseek.com/v1"
+model = "deepseek-chat"
+api_key_env = "DEEPSEEK_API_KEY"
+
+[providers.mistral]
+kind = "mistral"
+base_url = "https://api.mistral.ai/v1"
+model = "mistral-small-latest"
+api_key_env = "MISTRAL_API_KEY"
+
+[providers.xai]
+kind = "xai"
+base_url = "https://api.x.ai/v1"
+model = "grok-3-mini"
+api_key_env = "XAI_API_KEY"
+
+[providers.together]
+kind = "together"
+base_url = "https://api.together.xyz/v1"
+model = "meta-llama/Llama-3.3-70B-Instruct-Turbo"
+api_key_env = "TOGETHER_API_KEY"
+
+[providers.fireworks]
+kind = "fireworks"
+base_url = "https://api.fireworks.ai/inference/v1"
+model = "accounts/fireworks/models/llama-v3p3-70b-instruct"
+api_key_env = "FIREWORKS_API_KEY"
+
+# ---------------------------------------------------------------------------
+# AI Gateways & Routers
+# ---------------------------------------------------------------------------
+[providers.openrouter]
+kind = "openrouter"
+base_url = "https://openrouter.ai/api/v1"
+model = "google/gemini-2.5-flash"
+api_key_env = "OPENROUTER_API_KEY"
+[providers.openrouter.headers]
+HTTP-Referer = "https://example.com"
+X-Title = "Omni Utility"
+
+[providers.litellm]
+kind = "litellm"
+base_url = "http://127.0.0.1:4000/v1"
+model = "gpt-4.1-mini"
+api_key_env = "LITELLM_API_KEY"
+
+[providers.9router]
+kind = "9router"
+base_url = "http://127.0.0.1:20128/v1"
+model = "gpt-4.1-mini"
+api_key_env = "NINEROUTER_API_KEY"
+
+[providers.cloudflare]
+kind = "cloudflare"
+base_url = "https://gateway.ai.cloudflare.com/v1/YOUR-ACCOUNT/YOUR-GATEWAY/compat"
+model = "openai/gpt-4.1-mini"
+api_key_env = "CF_AIG_TOKEN"
+[providers.cloudflare.headers]
+cf-aig-authorization = "Bearer ${CF_AIG_TOKEN}"
+
+[providers.vercel]
+kind = "vercel"
+base_url = "https://ai-gateway.vercel.sh/v1"
+model = "openai/gpt-4.1-mini"
+api_key_env = "AI_GATEWAY_API_KEY"

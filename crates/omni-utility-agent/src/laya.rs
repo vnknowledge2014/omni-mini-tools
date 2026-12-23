@@ -690,7 +690,13 @@ fn evaluate_batch_sync(
         }
     };
 
-    res.map_err(|e| e.to_string())
+    res.map_err(|e| {
+        let msg = e.to_string();
+        match config.api_key.as_deref().filter(|k| !k.is_empty()) {
+            Some(secret) => msg.replace(secret, "[REDACTED]"),
+            None => msg,
+        }
+    })
 }
 
 /// `reqwest` (`rustls-tls`) transport for `https://` decision endpoints (`Jev`, `Gemini`, remote

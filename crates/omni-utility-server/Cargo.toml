@@ -6,17 +6,18 @@ rust-version.workspace = true
 license.workspace = true
 
 [features]
-default = ["ipc", "cua", "federation-peer"]
+default = ["ipc", "cua", "federation-peer", "s1"]
 ipc = ["gap-server/embed-ipc", "gap-transport/embed-ipc"]
 cua = ["omni-utility-gap/cua", "gap-server/adapter-browser", "gap-server/adapter-computer"]
 http3 = ["gap-server/http3", "gap-transport/http3"]
-s1 = ["gap-server/s1"]
+s1 = ["omni-utility-gap/s1", "gap-server/s1"]
 federation-peer = ["omni-utility-gap/federation-peer", "gap-server/adapter-peer"]
 adapters-all = ["cua", "federation-peer", "gap-server/adapters-all"]
 full = ["ipc", "cua", "http3", "s1", "federation-peer"]
 
 [dependencies]
 omni-utility-core = { path = "../omni-utility-core" }
+omni-utility-agent = { path = "../omni-utility-agent" }
 omni-utility-gap = { path = "../omni-utility-gap" }
 gap-core.workspace = true
 gap-server.workspace = true

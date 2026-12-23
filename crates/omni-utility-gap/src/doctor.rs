@@ -14,6 +14,10 @@ use gap_core::hw_profile::{HardwareProfile, SimdTier, VectorQuantMode};
 use gap_core::runtime_profile::RuntimeTopology;
 use gap_core::transport_mode::{EndpointScheme, EndpointUri};
 use gap_sec::manifest::ExecAllowList;
+use omni_utility_agent::{
+    list_provider_presets, load_providers_file, AgentProvidersFile, LayaDecisionProvider,
+    ProviderKind, System1Provider,
+};
 use serde::Serialize;
 
 use crate::connector::SHARDED_BRANCHES;
@@ -110,11 +114,12 @@ impl DoctorReport {
 fn compiled_features_check() -> DoctorCheck {
     let cua = cfg!(feature = "cua");
     let federation_peer = cfg!(feature = "federation-peer");
+    let s1 = cfg!(feature = "s1");
     let tool_count = omni_utility_core::registry().len();
     DoctorCheck::pass(
         "features.compiled",
         format!(
-            "cua={cua}, federation_peer={federation_peer}, sharded_branches={}, tools={tool_count}, meta_ops={}",
+            "cua={cua}, federation_peer={federation_peer}, s1={s1}, sharded_branches={}, tools={tool_count}, meta_ops={}",
             SHARDED_BRANCHES.len(),
             crate::connector::META_OPS.len()
         ),
@@ -570,10 +575,308 @@ fn check_runtime_profile(cfg: &GapConfig) -> DoctorCheck {
 }
 
 fn is_loopback_http(endpoint: &str) -> bool {
-    let trimmed = endpoint.trim().to_ascii_lowercase();
-    trimmed.starts_with("http://127.0.0.1")
-        || trimmed.starts_with("http://localhost")
-        || trimmed.starts_with("http://[::1]")
+    let trimmed = endpoint.trim();
+    let Some(rest) = trimmed
+        .strip_prefix("http://")
+        .or_else(|| trimmed.strip_prefix("HTTP://"))
+        .or_else(|| {
+            trimmed
+                .get(..7)
+                .filter(|p| p.eq_ignore_ascii_case("http://"))
+                .and_then(|_| trimmed.get(7..))
+        })
+    else {
+        return false;
+    };
+    let authority = rest.split(['/', '?', '#']).next().unwrap_or("");
+    let authority = authority.rsplit_once('@').map_or(authority, |(_, h)| h);
+    let host = if authority.starts_with('[') {
+        authority
+            .split(']')
+            .next()
+            .unwrap_or("")
+            .trim_start_matches('[')
+    } else {
+        authority.split(':').next().unwrap_or("")
+    };
+    host.eq_ignore_ascii_case("localhost")
+        || host
+            .parse::<std::net::IpAddr>()
+            .is_ok_and(|ip| ip.is_loopback())
+}
+
+fn is_valid_s1_decision_provider(raw: &str) -> bool {
+    matches!(
+        raw.trim().to_ascii_lowercase().as_str(),
+        "" | "disabled"
+            | "none"
+            | "off"
+            | "laya_serve"
+            | "laya-serve"
+            | "laya"
+            | "laya_v06"
+            | "laya-v06"
+            | "laya_vega"
+            | "laya-vega"
+            | "vega"
+            | "receptron_laya"
+            | "receptron-laya"
+            | "jev"
+            | "jev_lts"
+            | "jev-lts"
+            | "jev_1_16"
+            | "jev-1-16"
+            | "jev_ltsafe"
+            | "jev-ltsafe"
+            | "gemini_decisions"
+            | "gemini-decisions"
+            | "gemini_decision_2"
+            | "gemini-decision-2"
+            | "gemini_decision_1"
+            | "gemini-decision-1"
+            | "laya_candle"
+            | "laya-candle"
+            | "candle"
+            | "in_process"
+            | "in-process"
+    )
+}
+
+fn check_agent_providers() -> DoctorCheck {
+    match load_providers_file(None) {
+        Ok(file) => {
+            check_agent_providers_with(|name| std::env::var(name).ok(), file.as_ref(), None)
+        }
+        Err(err) => {
+            check_agent_providers_with(|name| std::env::var(name).ok(), None, Some(err.as_str()))
+        }
+    }
+}
+
+fn check_agent_providers_with(
+    get_env: impl Fn(&str) -> Option<String>,
+    providers_file: Option<&AgentProvidersFile>,
+    file_error: Option<&str>,
+) -> DoctorCheck {
+    let non_empty = |name: &str| {
+        get_env(name)
+            .map(|v| v.trim().to_owned())
+            .filter(|v| !v.is_empty())
+    };
+
+    let presets = list_provider_presets();
+    let mut errors = Vec::new();
+    let mut warnings = Vec::new();
+
+    if let Some(err) = file_error {
+        errors.push(format!("invalid providers config file: {err}"));
+    }
+
+    let raw_llm_env = non_empty("OMNI_UTILITY_LLM_PROVIDER");
+    let raw_primary = raw_llm_env
+        .clone()
+        .or_else(|| {
+            providers_file
+                .and_then(|f| f.default_provider.as_deref())
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .map(str::to_owned)
+        })
+        .unwrap_or_else(|| "ollama".to_owned());
+
+    let mut primary_kind_id = raw_primary.clone();
+    let mut primary_model = String::new();
+    let mut primary_requires_key = false;
+    let mut primary_key_envs: Vec<String> = Vec::new();
+    let mut primary_has_key = false;
+    let mut primary_valid = false;
+
+    let file_entry = providers_file.and_then(|f| f.providers.get(&raw_primary));
+    let (prefix_part, model_part) = match raw_primary.split_once('/') {
+        Some((p, m)) => (Some(p.trim()), Some(m.trim())),
+        None => (None, None),
+    };
+
+    let resolve_entry_key = |entry_key_env: Option<&str>, preset_envs: &[&str]| {
+        if let Some(env_name) = entry_key_env.map(str::trim).filter(|s| !s.is_empty()) {
+            (vec![env_name.to_owned()], non_empty(env_name).is_some())
+        } else {
+            (
+                preset_envs.iter().map(|s| (*s).to_owned()).collect(),
+                preset_envs
+                    .iter()
+                    .any(|env_name| non_empty(env_name).is_some()),
+            )
+        }
+    };
+
+    if let Some(entry) = file_entry {
+        let kind_raw = entry
+            .kind
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .unwrap_or(&raw_primary);
+        let resolved_kind = ProviderKind::parse(kind_raw).ok();
+        primary_valid = resolved_kind.is_some();
+        if let Some(kind) = resolved_kind {
+            primary_kind_id = kind.canonical_name().to_owned();
+            if let Some(preset) = presets.iter().find(|p| p.id == kind.canonical_name()) {
+                primary_model = entry
+                    .model
+                    .clone()
+                    .or_else(|| non_empty(preset.model_env))
+                    .unwrap_or_else(|| preset.default_model.to_owned());
+                primary_requires_key = preset.requires_api_key;
+                (primary_key_envs, primary_has_key) =
+                    resolve_entry_key(entry.api_key_env.as_deref(), preset.api_key_envs);
+            }
+        }
+    } else if let (Some(prefix), Some(rest)) = (prefix_part, model_part) {
+        if let Some(entry) = providers_file.and_then(|f| f.providers.get(prefix)) {
+            let kind_raw = entry
+                .kind
+                .as_deref()
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .unwrap_or(prefix);
+            if let Ok(kind) = ProviderKind::parse(kind_raw) {
+                if rest.is_empty() {
+                    errors.push(format!(
+                        "OMNI_UTILITY_LLM_PROVIDER `{raw_primary}` is missing model name"
+                    ));
+                } else {
+                    primary_valid = true;
+                    primary_kind_id = kind.canonical_name().to_owned();
+                    primary_model = rest.to_owned();
+                    if let Some(preset) = presets.iter().find(|p| p.id == kind.canonical_name()) {
+                        primary_requires_key = preset.requires_api_key;
+                        (primary_key_envs, primary_has_key) =
+                            resolve_entry_key(entry.api_key_env.as_deref(), preset.api_key_envs);
+                    }
+                }
+            }
+        } else if let Ok(kind) = ProviderKind::parse(prefix) {
+            if rest.is_empty() {
+                errors.push(format!(
+                    "OMNI_UTILITY_LLM_PROVIDER `{raw_primary}` is missing model name"
+                ));
+            } else {
+                primary_valid = true;
+                primary_kind_id = kind.canonical_name().to_owned();
+                primary_model = rest.to_owned();
+                if let Some(preset) = presets.iter().find(|p| p.id == kind.canonical_name()) {
+                    primary_requires_key = preset.requires_api_key;
+                    primary_key_envs = preset
+                        .api_key_envs
+                        .iter()
+                        .map(|s| (*s).to_owned())
+                        .collect();
+                    primary_has_key = preset
+                        .api_key_envs
+                        .iter()
+                        .any(|env_name| non_empty(env_name).is_some());
+                }
+            }
+        }
+    } else if let Ok(kind) = ProviderKind::parse(&raw_primary) {
+        primary_valid = true;
+        primary_kind_id = kind.canonical_name().to_owned();
+        if let Some(preset) = presets.iter().find(|p| p.id == kind.canonical_name()) {
+            primary_model =
+                non_empty(preset.model_env).unwrap_or_else(|| preset.default_model.to_owned());
+            primary_requires_key = preset.requires_api_key;
+            primary_key_envs = preset
+                .api_key_envs
+                .iter()
+                .map(|s| (*s).to_owned())
+                .collect();
+            primary_has_key = preset
+                .api_key_envs
+                .iter()
+                .any(|env_name| non_empty(env_name).is_some());
+        }
+    }
+
+    if !primary_valid && errors.is_empty() {
+        errors.push(format!(
+            "invalid OMNI_UTILITY_LLM_PROVIDER `{raw_primary}` (expected one of {} presets or `provider/model`)",
+            presets.len()
+        ));
+    } else if primary_valid && primary_requires_key && !primary_has_key {
+        warnings.push(format!(
+            "LLM provider `{primary_kind_id}` requires an API key; set one of: {}",
+            primary_key_envs.join(", ")
+        ));
+    }
+
+    let env_fallbacks = non_empty("OMNI_UTILITY_LLM_FALLBACKS")
+        .map(|raw| {
+            raw.split(',')
+                .filter(|item| !item.trim().is_empty())
+                .count()
+        })
+        .unwrap_or(0);
+    let file_fallbacks = providers_file.map_or(0, |f| f.fallbacks.len());
+    let fallback_count = env_fallbacks + file_fallbacks;
+
+    let embed_provider = match non_empty("OMNI_UTILITY_SYSTEM1_PROVIDER")
+        .map(|v| System1Provider::from_env_str(&v))
+        .unwrap_or_default()
+    {
+        System1Provider::Ollama => "ollama",
+        System1Provider::OpenAiCompatible => "openai_compatible",
+    };
+    let embed_model = non_empty("OMNI_UTILITY_SYSTEM1_EMBED_MODEL")
+        .unwrap_or_else(|| "embeddinggemma-2:740m".to_owned());
+
+    let raw_s1_decision = non_empty("OMNI_UTILITY_S1_DECISION_PROVIDER").unwrap_or_default();
+    let s1_provider =
+        if !raw_s1_decision.is_empty() && !is_valid_s1_decision_provider(&raw_s1_decision) {
+            errors.push(format!(
+                "invalid OMNI_UTILITY_S1_DECISION_PROVIDER `{raw_s1_decision}`"
+            ));
+            raw_s1_decision.as_str()
+        } else {
+            LayaDecisionProvider::parse(&raw_s1_decision).canonical_name()
+        };
+    let s1_model = non_empty("OMNI_UTILITY_LAYA_MODEL")
+        .or_else(|| non_empty("OMNI_UTILITY_S1_DECISION_MODEL"))
+        .unwrap_or_else(|| {
+            let lower = raw_s1_decision.to_ascii_lowercase();
+            if matches!(lower.as_str(), "vega" | "laya_vega" | "laya-vega") {
+                "vega".to_owned()
+            } else {
+                "default".to_owned()
+            }
+        });
+
+    let a2a_llm_enabled = non_empty("OMNI_UTILITY_A2A_LLM").is_some_and(|v| v == "1");
+    let shown_model = if primary_model.is_empty() {
+        "unset"
+    } else {
+        primary_model.as_str()
+    };
+    let detail = format!(
+        "presets={}, llm={primary_kind_id}/{shown_model}, fallbacks={fallback_count}, embed={embed_provider}/{embed_model}, s1_decision={s1_provider}/{s1_model}, a2a_llm_enabled={a2a_llm_enabled}",
+        presets.len()
+    );
+
+    if !errors.is_empty() {
+        DoctorCheck::fail(
+            "agent.providers",
+            format!("{detail}; errors: {}", errors.join("; ")),
+            "Set OMNI_UTILITY_LLM_PROVIDER to a supported preset (or `provider/model`) and OMNI_UTILITY_S1_DECISION_PROVIDER to a valid System-1 backend.",
+        )
+    } else if !warnings.is_empty() {
+        DoctorCheck::warn(
+            "agent.providers",
+            format!("{detail}; warnings: {}", warnings.join("; ")),
+            "Export the required API key environment variable for the selected cloud provider (or switch to a local provider such as `ollama`).",
+        )
+    } else {
+        DoctorCheck::pass("agent.providers", detail)
+    }
 }
 
 fn check_router_s1(cfg: &GapConfig) -> DoctorCheck {
@@ -921,6 +1224,7 @@ pub fn run_doctor(config_path: &Path) -> DoctorReport {
     checks.push(check_runtime_profile(&cfg));
     checks.push(check_adaptive_engine(&cfg));
     checks.push(check_router_s1(&cfg));
+    checks.push(check_agent_providers());
     checks.push(check_transport_tls_and_storage(config_path, &cfg));
     checks.push(check_security_posture(config_path, &cfg));
     checks.push(compiled_features_check());
@@ -947,7 +1251,7 @@ mod tests {
         assert!(dev.ok, "dev doctor failed: {dev:?}");
         assert_eq!(dev.gap_version, "2.0.1");
         assert_eq!(dev.failed, 0);
-        assert_eq!(dev.checks.len(), 9);
+        assert_eq!(dev.checks.len(), 10);
         assert!(dev
             .checks
             .iter()
@@ -956,6 +1260,15 @@ mod tests {
             .checks
             .iter()
             .any(|c| c.id == "branches.peers" && c.status == CheckStatus::Pass));
+        assert!(dev
+            .checks
+            .iter()
+            .any(|c| c.id == "agent.providers" && c.detail.contains("presets=20")));
+        assert!(dev.checks.iter().any(|c| {
+            c.id == "features.compiled"
+                && c.status == CheckStatus::Pass
+                && c.detail.contains(&format!("s1={}", cfg!(feature = "s1")))
+        }));
         assert!(dev.checks.iter().any(|c| {
             c.id == "engine.adaptive"
                 && c.status == CheckStatus::Pass
@@ -966,7 +1279,7 @@ mod tests {
         assert!(prod.ok, "prod doctor failed: {prod:?}");
         assert_eq!(prod.gap_version, "2.0.1");
         assert_eq!(prod.failed, 0);
-        assert_eq!(prod.checks.len(), 9);
+        assert_eq!(prod.checks.len(), 10);
         assert!(prod
             .checks
             .iter()
@@ -1202,7 +1515,7 @@ mask_sensitive_fields = true\n"
             custom_rep.ok,
             "valid customized [engine] must pass doctor: {custom_rep:?}"
         );
-        assert_eq!(custom_rep.checks.len(), 9);
+        assert_eq!(custom_rep.checks.len(), 10);
         let engine_check = custom_rep
             .checks
             .iter()
@@ -1252,7 +1565,7 @@ mask_sensitive_fields = true\n"
         .unwrap();
         let ok_rep = run_doctor(&ok_stdio);
         assert!(ok_rep.ok, "valid stdio peer must pass doctor: {ok_rep:?}");
-        assert_eq!(ok_rep.checks.len(), 9);
+        assert_eq!(ok_rep.checks.len(), 10);
         assert!(ok_rep
             .checks
             .iter()
@@ -1365,5 +1678,192 @@ mask_sensitive_fields = true\n"
             .checks
             .iter()
             .any(|c| c.id == "config.parse" && c.status == CheckStatus::Fail));
+    }
+
+    #[test]
+    fn doctor_reports_agent_providers_and_flags_invalid_or_missing_api_key() {
+        let env_from = |pairs: &'static [(&'static str, &'static str)]| {
+            move |key: &str| {
+                pairs
+                    .iter()
+                    .find(|(k, _)| *k == key)
+                    .map(|(_, v)| (*v).to_owned())
+            }
+        };
+
+        let default_check = check_agent_providers_with(env_from(&[]), None, None);
+        assert_eq!(default_check.id, "agent.providers");
+        assert_eq!(default_check.status, CheckStatus::Pass, "{default_check:?}");
+        assert!(default_check.detail.contains("presets=20"));
+        assert!(default_check.detail.contains("llm=ollama/gemma4:31b-cloud"));
+        assert!(default_check
+            .detail
+            .contains("embed=ollama/embeddinggemma-2:740m"));
+        assert!(default_check
+            .detail
+            .contains("s1_decision=disabled/default"));
+        assert!(default_check.detail.contains("a2a_llm_enabled=false"));
+
+        let compiled = compiled_features_check();
+        assert!(
+            compiled.detail.contains("s1=true"),
+            "default omni-utility-gap build must enable s1: {compiled:?}"
+        );
+
+        let invalid_llm = check_agent_providers_with(
+            env_from(&[("OMNI_UTILITY_LLM_PROVIDER", "nonexistent-provider")]),
+            None,
+            None,
+        );
+        assert_eq!(invalid_llm.status, CheckStatus::Fail, "{invalid_llm:?}");
+        assert!(invalid_llm.detail.contains("OMNI_UTILITY_LLM_PROVIDER"));
+
+        let invalid_s1 = check_agent_providers_with(
+            env_from(&[("OMNI_UTILITY_S1_DECISION_PROVIDER", "bogus_s1")]),
+            None,
+            None,
+        );
+        assert_eq!(invalid_s1.status, CheckStatus::Fail, "{invalid_s1:?}");
+        assert!(invalid_s1
+            .detail
+            .contains("OMNI_UTILITY_S1_DECISION_PROVIDER"));
+
+        let missing_key = check_agent_providers_with(
+            env_from(&[
+                ("OMNI_UTILITY_LLM_PROVIDER", "openai"),
+                ("OMNI_UTILITY_A2A_LLM", "1"),
+            ]),
+            None,
+            None,
+        );
+        assert_eq!(missing_key.status, CheckStatus::Warn, "{missing_key:?}");
+        assert!(missing_key.detail.contains("OPENAI_API_KEY"));
+        assert!(missing_key.detail.contains("a2a_llm_enabled=true"));
+
+        const SECRET_CANARY: &str = "sk-test-CANARY-NEVER-PRINT-9988";
+        let with_key = check_agent_providers_with(
+            env_from(&[
+                ("OMNI_UTILITY_LLM_PROVIDER", "openai"),
+                ("OPENAI_API_KEY", SECRET_CANARY),
+            ]),
+            None,
+            None,
+        );
+        assert_eq!(with_key.status, CheckStatus::Pass, "{with_key:?}");
+        assert!(!with_key.detail.contains(SECRET_CANARY));
+
+        // Broken / plaintext-secret providers file must FAIL instead of being swallowed.
+        let file_err_check = check_agent_providers_with(
+            env_from(&[]),
+            None,
+            Some("provider `openai` không được chứa plaintext `api_key`"),
+        );
+        assert_eq!(
+            file_err_check.status,
+            CheckStatus::Fail,
+            "{file_err_check:?}"
+        );
+        assert!(file_err_check
+            .detail
+            .contains("invalid providers config file"));
+
+        // Entry omitting `kind` resolves by section name, and explicit `api_key_env` does not
+        // fall back to `preset.api_key_envs`.
+        let parsed_file = omni_utility_agent::providers::parse_providers_file(
+            r#"
+default_provider = "openai"
+[providers.openai]
+api_key_env = "CUSTOM_OPENAI_TOKEN"
+"#,
+            "toml",
+        )
+        .expect("parse providers TOML");
+        let explicit_env_missing = check_agent_providers_with(
+            env_from(&[("OPENAI_API_KEY", SECRET_CANARY)]),
+            Some(&parsed_file),
+            None,
+        );
+        assert_eq!(
+            explicit_env_missing.status,
+            CheckStatus::Warn,
+            "{explicit_env_missing:?}"
+        );
+        assert!(explicit_env_missing.detail.contains("CUSTOM_OPENAI_TOKEN"));
+        assert!(!explicit_env_missing.detail.contains(SECRET_CANARY));
+
+        // OMNI_UTILITY_LLM_PROVIDER env overrides providers.toml `default_provider`.
+        let env_override = check_agent_providers_with(
+            env_from(&[
+                ("OMNI_UTILITY_LLM_PROVIDER", "anthropic"),
+                ("ANTHROPIC_API_KEY", SECRET_CANARY),
+            ]),
+            Some(&parsed_file),
+            None,
+        );
+        assert_eq!(env_override.status, CheckStatus::Pass, "{env_override:?}");
+        assert!(env_override.detail.contains("llm=anthropic/"));
+    }
+
+    #[test]
+    fn doctor_allows_laya_serve_loopback_and_laya_candle_configs() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let policies_dst = tmp.path().join("policies");
+        std::fs::create_dir_all(&policies_dst).unwrap();
+        for fname in ["omni-utility.cedar", "schema.cedarschema"] {
+            std::fs::copy(
+                repo_configs_dir().join("policies").join(fname),
+                policies_dst.join(fname),
+            )
+            .unwrap();
+        }
+        let base_dev = std::fs::read_to_string(repo_configs_dir().join("gap.toml")).unwrap();
+
+        let laya_cfg = tmp.path().join("laya_loopback.toml");
+        std::fs::write(
+            &laya_cfg,
+            format!(
+                "{base_dev}\n[router]\nprovider = \"laya_serve\"\nendpoint = \"http://127.0.0.1:8090\"\nmodel = \"vega\"\n"
+            ),
+        )
+        .unwrap();
+        let laya_rep = run_doctor(&laya_cfg);
+        assert!(laya_rep.ok, "laya_serve loopback must pass: {laya_rep:?}");
+        let laya_check = laya_rep
+            .checks
+            .iter()
+            .find(|c| c.id == "router.s1")
+            .expect("router.s1 check");
+        assert_eq!(laya_check.status, CheckStatus::Pass, "{laya_check:?}");
+
+        let candle_cfg = tmp.path().join("laya_candle.toml");
+        std::fs::write(
+            &candle_cfg,
+            format!("{base_dev}\n[router]\nprovider = \"laya_candle\"\n"),
+        )
+        .unwrap();
+        let candle_rep = run_doctor(&candle_cfg);
+        assert!(candle_rep.ok, "laya_candle must pass: {candle_rep:?}");
+        let candle_check = candle_rep
+            .checks
+            .iter()
+            .find(|c| c.id == "router.s1")
+            .expect("router.s1 check");
+        assert_eq!(candle_check.status, CheckStatus::Pass, "{candle_check:?}");
+
+        let spoof_cfg = tmp.path().join("laya_spoof_loopback.toml");
+        std::fs::write(
+            &spoof_cfg,
+            format!(
+                "{base_dev}\n[router]\nprovider = \"laya_serve\"\nendpoint = \"http://127.0.0.1.evil.example:8090\"\n"
+            ),
+        )
+        .unwrap();
+        let spoof_rep = run_doctor(&spoof_cfg);
+        let spoof_check = spoof_rep
+            .checks
+            .iter()
+            .find(|c| c.id == "router.s1")
+            .expect("router.s1 check");
+        assert_eq!(spoof_check.status, CheckStatus::Warn, "{spoof_check:?}");
     }
 }

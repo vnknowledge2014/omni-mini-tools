@@ -4709,6 +4709,7 @@ dependencies = [
  "gap-core",
  "gap-server",
  "gap-transport",
+ "omni-utility-agent",
  "omni-utility-core",
  "omni-utility-gap",
  "tokio",

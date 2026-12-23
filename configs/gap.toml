@@ -103,8 +103,9 @@ node_id = "omni-utility-gateway"
 # # provider = "in_process"
 # # model = "bge-small-en-v1.5"
 
-# Optional GAP v1.4.1 System-1 Decision Router v2 (default `provider = "disabled"` keeps local `OmniUtilityDecisionService`).
-# Enabling remote providers (`gemini_decisions`, `jev_lts`, `laya_serve`) requires building `omni-utility-server` with `--features s1`:
+# Optional GAP v1.4.1 / v2.0.1 System-1 Decision Router v2.
+# The `s1` feature is compiled in by default on `omni-utility-server` and `omni-utility-cli`.
+# Default `provider = "disabled"` keeps local `OmniUtilityDecisionService` active until a remote backend is configured:
 # [router]
 # provider = "gemini_decisions"    # alias "gemini_decision_2"; or "jev_lts" / "laya_serve"
 # endpoint = "https://generativelanguage.googleapis.com"
@@ -116,6 +117,13 @@ node_id = "omni-utility-gateway"
 # use_system_ca_bundle = true
 # pqc_tls_mode = "hybrid_preferred" # "hybrid_preferred" | "hybrid_strict" | "classical_only"
 # tls_ca_secret = "file:///etc/omni-utility/tls/router-ca.pem"
+#
+# Optional A2A natural-language LLM fallback (disabled by default; `allow_fs = false` always):
+# Set env `OMNI_UTILITY_A2A_LLM=1` (with `OMNI_UTILITY_LLM_PROVIDER` / `OMNI_UTILITY_LLM_FALLBACKS`
+# or `~/.omni-utility/providers.toml` — see `configs/providers.example.toml`).
+# Optional System-1 Laya decision routing env vars:
+# `OMNI_UTILITY_S1_DECISION_PROVIDER` (`laya_serve` | `vega` | `laya_candle` | `jev_lts` | `gemini_decisions`),
+# `OMNI_UTILITY_LAYA_ENDPOINT`, `OMNI_UTILITY_LAYA_MODEL`.
 
 # Optional GAP v1.5.0 Semantic-First Computer Use (M19, CUA-001..CUA-016) branches.
 # Mounted automatically alongside Omni Utility's 12 branches as TrustTier T2 (requires `cua:read` / approved `cua:act` scopes):

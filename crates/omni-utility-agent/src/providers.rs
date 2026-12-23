@@ -624,7 +624,7 @@ fn first_non_empty_env(names: &[&str]) -> Option<String> {
     names.iter().find_map(|name| non_empty_env(name))
 }
 
-fn interpolate_env_vars(raw: &str) -> String {
+fn interpolate_header_value(raw: &str) -> Option<String> {
     let mut out = String::with_capacity(raw.len());
     let mut rest = raw;
     while let Some(start) = rest.find("${") {
@@ -632,11 +632,11 @@ fn interpolate_env_vars(raw: &str) -> String {
         let after = &rest[start + 2..];
         if let Some(end) = after.find('}') {
             let var_name = after[..end].trim();
-            if !var_name.is_empty() {
-                if let Ok(val) = std::env::var(var_name) {
-                    out.push_str(&val);
-                }
+            if var_name.is_empty() {
+                return None;
             }
+            let val = non_empty_env(var_name)?;
+            out.push_str(&val);
             rest = &after[end + 1..];
         } else {
             out.push_str("${");
@@ -644,7 +644,12 @@ fn interpolate_env_vars(raw: &str) -> String {
         }
     }
     out.push_str(rest);
-    out
+    let trimmed = out.trim();
+    if trimmed.is_empty() {
+        None
+    } else {
+        Some(trimmed.to_owned())
+    }
 }
 
 impl ProviderConfig {
@@ -942,8 +947,7 @@ fn config_from_entry(name: &str, entry: &ProviderEntry) -> Result<ProviderConfig
         if key.is_empty() {
             continue;
         }
-        let val = interpolate_env_vars(v).trim().to_owned();
-        if !val.is_empty() {
+        if let Some(val) = interpolate_header_value(v) {
             cfg.extra_headers.insert(key.to_owned(), val);
         }
     }
@@ -1020,6 +1024,7 @@ pub fn resolve_provider_chain(
         .map(str::trim)
         .filter(|s| !s.is_empty())
         .map(str::to_owned)
+        .or_else(|| non_empty_env("OMNI_UTILITY_LLM_PROVIDER"))
         .or_else(|| {
             file.as_ref()
                 .and_then(|f| f.default_provider.as_deref())
@@ -1027,7 +1032,6 @@ pub fn resolve_provider_chain(
                 .filter(|s| !s.is_empty())
                 .map(str::to_owned)
         })
-        .or_else(|| non_empty_env("OMNI_UTILITY_LLM_PROVIDER"))
         .unwrap_or_else(|| "ollama".to_owned());
 
     let mut primary = resolve_single_spec(&primary_raw, file.as_ref())?;
@@ -2401,5 +2405,52 @@ providers:
         assert!(!res.fallback_errors[0].contains(secret));
         assert!(res.fallback_errors[0].contains("[REDACTED]"));
         assert_eq!(healthy.count.load(Ordering::SeqCst), 1);
+    }
+
+    #[test]
+    fn env_provider_overrides_file_default_and_header_drops_unset_var() {
+        let _guard = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let dir =
+            std::env::temp_dir().join(format!("omni-providers-precedence-{}", std::process::id()));
+        let _ = std::fs::create_dir_all(&dir);
+        let cfg_path = dir.join("providers.toml");
+        std::fs::write(
+            &cfg_path,
+            r#"
+default_provider = "ollama"
+[providers.ollama]
+model = "gemma4:31b-cloud"
+[providers.cloudflare]
+base_url = "https://gateway.ai.cloudflare.com/v1/acc/gw/compat"
+[providers.cloudflare.headers]
+cf-aig-authorization = "Bearer ${OMNI_TEST_UNSET_CF_AIG_TOKEN_999}"
+"#,
+        )
+        .unwrap();
+        let prev_file = std::env::var_os("OMNI_UTILITY_PROVIDERS_FILE");
+        let prev_llm = std::env::var_os("OMNI_UTILITY_LLM_PROVIDER");
+        std::env::remove_var("OMNI_TEST_UNSET_CF_AIG_TOKEN_999");
+        std::env::set_var("OMNI_UTILITY_PROVIDERS_FILE", &cfg_path);
+        std::env::set_var("OMNI_UTILITY_LLM_PROVIDER", "cloudflare-ai-gateway");
+
+        let chain = resolve_provider_chain(None, None, None, &[]).expect("resolve chain");
+        if let Some(v) = prev_file {
+            std::env::set_var("OMNI_UTILITY_PROVIDERS_FILE", v);
+        } else {
+            std::env::remove_var("OMNI_UTILITY_PROVIDERS_FILE");
+        }
+        if let Some(v) = prev_llm {
+            std::env::set_var("OMNI_UTILITY_LLM_PROVIDER", v);
+        } else {
+            std::env::remove_var("OMNI_UTILITY_LLM_PROVIDER");
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+
+        assert_eq!(chain[0].kind, "cloudflare");
+        assert!(
+            !chain[0].extra_headers.contains_key("cf-aig-authorization"),
+            "header referencing unset env var must be omitted, got {:?}",
+            chain[0].extra_headers
+        );
     }
 }

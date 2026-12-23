@@ -71,7 +71,7 @@ impl System1Provider {
 }
 
 /// System-1 configuration.
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub struct System1Config {
     /// Embedding wire provider dialect (`ollama` or `openai_compatible`).
     pub provider: System1Provider,
@@ -79,7 +79,7 @@ pub struct System1Config {
     pub base_url: String,
     /// Embedding model.
     pub model: String,
-    /// Optional bearer key.
+    /// Optional bearer key (redacted in `Debug` output).
     pub api_key: Option<String>,
     /// Lexical confidence below which semantic routing runs.
     pub threshold: f64,
@@ -93,6 +93,23 @@ pub struct System1Config {
     pub auto_build: bool,
     /// Optional System-1 decision model (`gap-s1` Laya/Vega/Jev/Gemini/LayaCandle) config.
     pub decision: laya::LayaDecisionConfig,
+}
+
+impl std::fmt::Debug for System1Config {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("System1Config")
+            .field("provider", &self.provider)
+            .field("base_url", &self.base_url)
+            .field("model", &self.model)
+            .field("api_key", &self.api_key.as_ref().map(|_| "[REDACTED]"))
+            .field("threshold", &self.threshold)
+            .field("batch_size", &self.batch_size)
+            .field("cache_path", &self.cache_path)
+            .field("enabled", &self.enabled)
+            .field("auto_build", &self.auto_build)
+            .field("decision", &self.decision)
+            .finish()
+    }
 }
 
 impl Default for System1Config {
@@ -422,15 +439,19 @@ impl System1 {
         if let Some(key) = &self.config.api_key {
             req = req.bearer_auth(key);
         }
-        let resp = req.send().await.map_err(|e| e.to_string())?;
+        let scrub = |msg: String| match self.config.api_key.as_deref().filter(|k| !k.is_empty()) {
+            Some(secret) => msg.replace(secret, "[REDACTED]"),
+            None => msg,
+        };
+        let resp = req.send().await.map_err(|e| scrub(e.to_string()))?;
         if !resp.status().is_success() {
-            return Err(format!(
+            return Err(scrub(format!(
                 "embed HTTP {}: {}",
                 resp.status(),
                 resp.text().await.unwrap_or_default()
-            ));
+            )));
         }
-        let value: Value = resp.json().await.map_err(|e| e.to_string())?;
+        let value: Value = resp.json().await.map_err(|e| scrub(e.to_string()))?;
         let mut raw_vectors = match self.config.provider {
             System1Provider::Ollama => parse_ollama_embeddings(&value, texts.len())?,
             System1Provider::OpenAiCompatible => parse_openai_embeddings(&value, texts.len())?,

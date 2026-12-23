@@ -9,6 +9,10 @@ license.workspace = true
 name = "omni-utility"
 path = "src/main.rs"
 
+[features]
+default = ["s1"]
+s1 = ["omni-utility-gap/s1", "gap-server/s1"]
+
 [dependencies]
 omni-utility-core = { path = "../omni-utility-core" }
 omni-utility-tools = { path = "../omni-utility-tools" }
