@@ -1,5 +1,5 @@
 //! Structured per-tool JSON input schemas, valid enums, compact key summaries,
-//! and concrete working example inputs for all 521 Omni Utility tools and 5 meta-ops.
+//! and concrete working example inputs for all 522 Omni Utility tools and 5 meta-ops.
 
 use serde_json::{json, Map, Value};
 
@@ -645,6 +645,173 @@ fn explicit_spec(slug: &str) -> Option<ToolInputSpec> {
             ],
             json!({ "text": "https://example.com", "size": 256 }),
         ),
+        "tao-ma-qr-chuyen-nghiep" => build_spec(
+            vec![
+                enum_prop(
+                    "preset",
+                    &[
+                        "adobe-classic",
+                        "adobe-modern",
+                        "adobe-dots",
+                        "adobe-elegant",
+                        "neon-gradient",
+                        "ocean-wave",
+                        "sunset-brand",
+                        "luxury-gold",
+                        "minimal-card",
+                        "cafe-menu",
+                        "corporate-badge",
+                        "dark-mode",
+                    ],
+                    "1-click curated studio preset",
+                    false,
+                ),
+                enum_prop(
+                    "payload_type",
+                    &[
+                        "url", "text", "wifi", "vcard", "mecard", "email", "phone", "sms",
+                        "whatsapp", "geo", "event", "epc", "vietqr", "crypto",
+                    ],
+                    "Structured QR payload type",
+                    false,
+                ),
+                s_prop("url", "Target URL (supports utm_* query builder)", false),
+                s_prop("text", "Plain text or fallback QR payload", false),
+                enum_prop(
+                    "dot_style",
+                    &[
+                        "square",
+                        "dots",
+                        "rounded",
+                        "extra-rounded",
+                        "classy",
+                        "classy-rounded",
+                        "diamond",
+                        "star",
+                        "fluid",
+                    ],
+                    "Data module dot shape",
+                    false,
+                ),
+                enum_prop(
+                    "marker_border",
+                    &[
+                        "square",
+                        "rounded",
+                        "extra-rounded",
+                        "circle",
+                        "leaf",
+                        "leaf-alt",
+                        "shield",
+                    ],
+                    "Finder outer border shape",
+                    false,
+                ),
+                enum_prop(
+                    "marker_center",
+                    &[
+                        "square", "rounded", "circle", "diamond", "star", "leaf", "heart",
+                    ],
+                    "Finder inner eyeball shape",
+                    false,
+                ),
+                s_prop("dark", "Foreground hex color", false),
+                s_prop("light", "Background hex color", false),
+                enum_prop(
+                    "gradient_type",
+                    &["none", "linear", "radial"],
+                    "SVG gradient fill mode",
+                    false,
+                ),
+                s_prop("gradient_colors", "Array of 2-4 hex gradient stops", false),
+                s_prop("transparent", "Transparent background (true/false)", false),
+                enum_prop(
+                    "logo_icon",
+                    &[
+                        "link",
+                        "wifi",
+                        "vcard",
+                        "email",
+                        "phone",
+                        "whatsapp",
+                        "youtube",
+                        "instagram",
+                        "facebook",
+                        "x",
+                        "linkedin",
+                        "tiktok",
+                        "calendar",
+                        "location",
+                        "cart",
+                        "gift",
+                        "star",
+                        "check",
+                    ],
+                    "Built-in crisp center SVG icon",
+                    false,
+                ),
+                s_prop(
+                    "logo_base64",
+                    "Custom center PNG/JPG/WebP/SVG logo (base64)",
+                    false,
+                ),
+                s_prop(
+                    "logo_path",
+                    "Local logo path (requires allow_fs=true)",
+                    false,
+                ),
+                enum_prop(
+                    "logo_shape",
+                    &["rounded", "circle", "square", "none"],
+                    "Center logo badge shape",
+                    false,
+                ),
+                enum_prop(
+                    "frame",
+                    &[
+                        "none",
+                        "bottom-banner",
+                        "top-banner",
+                        "pill-bottom",
+                        "pill-top",
+                        "tooltip-bottom",
+                        "card",
+                        "ribbon",
+                    ],
+                    "CTA frame template",
+                    false,
+                ),
+                s_prop(
+                    "frame_text",
+                    "CTA frame text (UTF-8 Vietnamese supported)",
+                    false,
+                ),
+                enum_prop(
+                    "ec_level",
+                    &["L", "M", "Q", "H"],
+                    "Error correction level",
+                    false,
+                ),
+                int_prop("size", "Output width in pixels (128..=4096)", false),
+                enum_prop(
+                    "formats",
+                    &["svg", "png", "jpg", "webp", "pdf", "eps", "all"],
+                    "Export formats array or comma string",
+                    false,
+                ),
+            ],
+            json!({
+                "url": "https://infiniteagentlabs.com",
+                "preset": "adobe-modern",
+                "dot_style": "fluid",
+                "marker_border": "leaf",
+                "marker_center": "circle",
+                "logo_icon": "star",
+                "frame": "bottom-banner",
+                "frame_text": "QUÉT MÃ",
+                "formats": ["png", "svg"]
+            }),
+        ),
         "vietqr" => build_spec(
             vec![
                 s_prop("bank_bin", "NAPAS bank BIN (e.g. `970436` for VCB)", false),
@@ -1130,7 +1297,7 @@ mod tests {
     use omni_utility_core::ExecuteOptions;
 
     #[test]
-    fn all_521_tools_and_5_meta_ops_have_non_empty_schemas() {
+    fn all_522_tools_and_5_meta_ops_have_non_empty_schemas() {
         for slug in omni_utility_core::registry().keys() {
             let spec = input_spec(slug);
             assert_eq!(spec.schema["type"], "object", "schema type for {slug}");

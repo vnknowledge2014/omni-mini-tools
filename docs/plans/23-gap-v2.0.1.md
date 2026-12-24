@@ -42,7 +42,7 @@ Cập nhật sau Wave 2:
 | `cargo fmt -p omni-utility-* -- --check` | **PASS** |
 | `cargo clippy --workspace --all-targets -- -D warnings -A deprecated` | **PASS** |
 | `cargo check -p omni-utility-server --features s1` / `http3` / `full` | **PASS** cả 3 profile |
-| `cargo test --workspace` | **186 passed, 0 failed, 0 ignored** (`agent`: 42, `cli`: 1+25, `core`: 7, `gap`: 22+20+3, `server`: 1, `tools`: 42+7+2+2+2+2+1+7) |
+| `cargo test --workspace` | **196 passed, 0 failed, 0 ignored** (`agent`: 42, `cli`: 1+25, `core`: 7, `gap`: 22+20+3, `server`: 1, `tools`: 50+8+2+2+2+2+1+8) |
 | `cargo build -p omni-utility-cli -p omni-utility-server` & `--release` | **PASS** (`otool -L` macOS: chỉ liên kết `/System/Library/` và `/usr/lib/`, `0` Homebrew dylib) |
-| `python3 scripts/check_plans.py` & `diff -q tools.json` | `ok: 521 tool plans, 12 category plans`; 2 bản `tools.json` đồng nhất |
-| Live smoke test (`omni-utility ngc --stdio` & `doctor`) | `ngc --stdio --module text` trả `{"status":"SERVING","version":"0.1.0"}` (exit `0`); Dev (`configs/gap.toml`) & Prod (`configs/gap.prod.toml`): **9/9 PASS**, `branches.peers` = `adapter-peer compiled in (unix/stdio/ssh/grpc/http)`, `features.compiled` = `cua=true, federation_peer=true` |
+| `python3 scripts/check_plans.py` & `diff -q tools.json` | `ok: 522 tool plans, 12 category plans`; 2 bản `tools.json` đồng nhất |
+| Live smoke test (`omni-utility ngc --stdio` & `doctor`) | `ngc --stdio --module text` trả `{"status":"SERVING","version":"0.1.0"}` (exit `0`); Dev (`configs/gap.toml`): **10/10 PASS**, `branches.peers` = `adapter-peer compiled in (unix/stdio/ssh/grpc/http)`, `features.compiled` = `cua=true, federation_peer=true, s1=true, sharded_branches=12, tools=522, meta_ops=5` |

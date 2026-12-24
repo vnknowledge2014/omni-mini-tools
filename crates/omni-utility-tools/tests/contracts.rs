@@ -161,3 +161,40 @@ fn pdf_contracts() {
     );
     assert!(wrong.is_err());
 }
+
+#[test]
+fn pro_qr_contract() {
+    let out = run(
+        "tao-ma-qr-chuyen-nghiep",
+        json!({
+            "url": "https://infiniteagentlabs.com",
+            "preset": "adobe-modern",
+            "dot_style": "fluid",
+            "marker_border": "leaf",
+            "marker_center": "circle",
+            "gradient_type": "linear",
+            "gradient_colors": ["#2563EB", "#7C3AED"],
+            "logo_icon": "star",
+            "frame": "bottom-banner",
+            "frame_text": "QUÉT MÃ NGAY",
+            "size": 512,
+            "formats": ["all"]
+        }),
+    );
+    assert_eq!(out.artifacts.len(), 6);
+    assert_eq!(out.result["ec_level"], "H");
+    assert_eq!(out.result["quality"]["verified_scannable"], true);
+    assert_eq!(out.result["quality"]["decoded_matches_payload"], true);
+    let by_ext = |ext: &str| {
+        out.artifacts
+            .iter()
+            .find(|a| a.filename.ends_with(ext))
+            .expect(ext)
+    };
+    assert!(String::from_utf8_lossy(&by_ext(".svg").bytes).contains("<svg"));
+    assert!(by_ext(".png").bytes.starts_with(&[0x89, b'P', b'N', b'G']));
+    assert!(by_ext(".jpg").bytes.starts_with(&[0xFF, 0xD8, 0xFF]));
+    assert!(by_ext(".webp").bytes.starts_with(b"RIFF"));
+    assert!(by_ext(".pdf").bytes.starts_with(b"%PDF-"));
+    assert!(String::from_utf8_lossy(&by_ext(".eps").bytes).starts_with("%!PS-Adobe-3.0 EPSF-3.0"));
+}

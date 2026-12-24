@@ -1,6 +1,6 @@
 # Danh mục: Thiết kế (`thiet-ke`)
 
-Tổng số lượt gắn công cụ: **46** (Omni Utility — Infinite Agent Labs).
+Tổng số lượt gắn công cụ: **47** (Omni Utility — Infinite Agent Labs).
 
 | Slug | Tên | GAP field |
 |---|---|---|
@@ -35,6 +35,7 @@ Tổng số lượt gắn công cụ: **46** (Omni Utility — Infinite Agent La
 | [tao-gradient-css](../tools/thiet-ke/tao-gradient-css.md) | Tạo gradient CSS | `tao_gradient_css` |
 | [tao-hinh-nen-gradient](../tools/hinh-anh/tao-hinh-nen-gradient.md) | Tạo hình nền gradient | `tao_hinh_nen_gradient` |
 | [tao-hoa-tiet-svg](../tools/hinh-anh/tao-hoa-tiet-svg.md) | Tạo họa tiết lặp | `tao_hoa_tiet_svg` |
+| [tao-ma-qr-chuyen-nghiep](../tools/tien-ich/tao-ma-qr-chuyen-nghiep.md) | Tạo mã QR chuyên nghiệp | `tao_ma_qr_chuyen_nghiep` |
 | [tao-mau-ngau-nhien](../tools/tien-ich/tao-mau-ngau-nhien.md) | Tạo màu ngẫu nhiên | `tao_mau_ngau_nhien` |
 | [tao-mesh-gradient](../tools/hinh-anh/tao-mesh-gradient.md) | Tạo mesh gradient | `tao_mesh_gradient` |
 | [tao-nen-css](../tools/hinh-anh/tao-nen-css.md) | Tạo nền họa tiết CSS | `tao_nen_css` |

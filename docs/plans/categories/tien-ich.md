@@ -1,6 +1,6 @@
 # Danh mục: Tiện ích (`tien-ich`)
 
-Tổng số lượt gắn công cụ: **93** (Omni Utility — Infinite Agent Labs).
+Tổng số lượt gắn công cụ: **94** (Omni Utility — Infinite Agent Labs).
 
 | Slug | Tên | GAP field |
 |---|---|---|
@@ -50,6 +50,7 @@ Tổng số lượt gắn công cụ: **93** (Omni Utility — Infinite Agent La
 | [so-sanh-don-gia](../tools/tien-ich/so-sanh-don-gia.md) | So sánh đơn giá | `so_sanh_don_gia` |
 | [tao-am-tan-so](../tools/tien-ich/tao-am-tan-so.md) | Tạo âm tần số | `tao_am_tan_so` |
 | [tao-ma-ean](../tools/tien-ich/tao-ma-ean.md) | Tạo mã vạch EAN-13 | `tao_ma_ean` |
+| [tao-ma-qr-chuyen-nghiep](../tools/tien-ich/tao-ma-qr-chuyen-nghiep.md) | Tạo mã QR chuyên nghiệp | `tao_ma_qr_chuyen_nghiep` |
 | [tao-ma-upc](../tools/tien-ich/tao-ma-upc.md) | Tạo mã vạch UPC | `tao_ma_upc` |
 | [tao-ma-vach](../tools/tien-ich/tao-ma-vach.md) | Tạo mã vạch | `tao_ma_vach` |
 | [tao-mat-khau](../tools/tien-ich/tao-mat-khau.md) | Tạo mật khẩu | `tao_mat_khau` |

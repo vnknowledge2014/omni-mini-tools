@@ -459,7 +459,7 @@ mod tests {
 
     #[test]
     fn registry_has_all_tools() {
-        assert_eq!(len(), 521);
+        assert_eq!(len(), 522);
         assert!(get("dem-tu").is_some());
         assert!(get("vietqr").is_some());
     }

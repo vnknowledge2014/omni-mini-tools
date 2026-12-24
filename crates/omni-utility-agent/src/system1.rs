@@ -89,7 +89,7 @@ pub struct System1Config {
     pub cache_path: PathBuf,
     /// Allow semantic requests at all.
     pub enabled: bool,
-    /// Build the 521-tool embedding cache on first miss.
+    /// Build the 522-tool embedding cache on first miss.
     pub auto_build: bool,
     /// Optional System-1 decision model (`gap-s1` Laya/Vega/Jev/Gemini/LayaCandle) config.
     pub decision: laya::LayaDecisionConfig,
@@ -1035,7 +1035,7 @@ mod tests {
         let built = s1.build_cache().await.expect("build_cache ok");
         assert_eq!(built, omni_utility_core::len());
         assert!(s1.cache_ready());
-        // With 521 tools and batch_size 128, expect ceil(521 / 128) = 5 HTTP calls.
+        // With 522 tools and batch_size 128, expect ceil(522 / 128) = 5 HTTP calls.
         assert_eq!(server.requests.load(Ordering::SeqCst), 5);
 
         let raw = std::fs::read_to_string(&cache_path).expect("read cache");

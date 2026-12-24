@@ -107,7 +107,7 @@ pub fn open_ngc_artifact_store(
     Err(last_err.unwrap_or_else(|| io::Error::other("no writable NGC blob directory available")))
 }
 
-/// Builds an [`OmniUtilityBranchConnector`] serving either all 526 operations (`None`, `""`,
+/// Builds an [`OmniUtilityBranchConnector`] serving either all 527 operations (`None`, `""`,
 /// or `"all"`) or one sharded module (`"text"`, `"image"`, ..., `"meta"`, `"net"`).
 ///
 /// # Errors
@@ -241,11 +241,11 @@ mod tests {
         let redactor = Arc::new(Redactor::default());
 
         let all = build_ngc_connector(None, Arc::clone(&store), Arc::clone(&redactor)).unwrap();
-        assert_eq!(all.description().operations.len(), 526);
+        assert_eq!(all.description().operations.len(), 527);
 
         let all_explicit =
             build_ngc_connector(Some("all"), Arc::clone(&store), Arc::clone(&redactor)).unwrap();
-        assert_eq!(all_explicit.description().operations.len(), 526);
+        assert_eq!(all_explicit.description().operations.len(), 527);
 
         let text =
             build_ngc_connector(Some("text"), Arc::clone(&store), Arc::clone(&redactor)).unwrap();
@@ -271,7 +271,7 @@ mod tests {
         let store = Arc::new(OmniUtilityArtifactStore::new(dir.path()).unwrap());
         let redactor = Arc::new(Redactor::default());
 
-        // Verify the full 526-op `Describe` frame fits comfortably inside NGC_MAX_FRAME_BYTES.
+        // Verify the full 527-op `Describe` frame fits comfortably inside NGC_MAX_FRAME_BYTES.
         let all_conn =
             build_ngc_connector(Some("all"), Arc::clone(&store), Arc::clone(&redactor)).unwrap();
         let all_core = build_ngc_server_core(all_conn);
@@ -288,7 +288,7 @@ mod tests {
         drop(all_client);
         assert!(all_srv.await.unwrap().is_ok());
 
-        // Full NDJSON-RPC 2.0 roundtrip on `all` (526 ops): Health, Describe, Query(dem_tu).
+        // Full NDJSON-RPC 2.0 roundtrip on `all` (527 ops): Health, Describe, Query(dem_tu).
         let conn = build_ngc_connector(Some("all"), store, redactor).unwrap();
         let core = build_ngc_server_core(conn);
         let (client_io, server_io) = tokio::io::duplex(256 * 1024);
@@ -327,7 +327,7 @@ mod tests {
         assert_eq!(health["id"], 1);
         assert_eq!(health["result"]["status"], "SERVING", "{health}");
 
-        // 2. Describe (526 ops fits under NGC_MAX_FRAME_BYTES)
+        // 2. Describe (527 ops fits under NGC_MAX_FRAME_BYTES)
         cli_w
             .write_all(format!("{}\n", requests[1]).as_bytes())
             .await
@@ -337,7 +337,7 @@ mod tests {
         reader.read_line(&mut line).await.unwrap();
         assert!(
             line.len() < NGC_MAX_FRAME_BYTES,
-            "526-op Describe frame ({} bytes) exceeded NGC_MAX_FRAME_BYTES",
+            "527-op Describe frame ({} bytes) exceeded NGC_MAX_FRAME_BYTES",
             line.len()
         );
         let desc: Value = serde_json::from_str(&line).unwrap();
@@ -347,7 +347,7 @@ mod tests {
                 .as_array()
                 .expect("operations array")
                 .len(),
-            526
+            527
         );
 
         // 3. Query dem_tu

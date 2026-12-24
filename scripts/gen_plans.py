@@ -34,7 +34,7 @@ def main() -> None:
         for c in meta.get("categories") or [meta["category"]]:
             by_cat[c].append((slug, meta))
 
-    # Write 521 tool plans under docs/plans/tools/<primary_category>/<slug>.md
+    # Write 522 tool plans under docs/plans/tools/<primary_category>/<slug>.md
     for slug, meta in sorted(REG.items()):
         cat = meta["category"]
         cat_label = CATEGORY_LABELS.get(cat, cat)

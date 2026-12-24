@@ -646,11 +646,11 @@ const PASSPHRASE_WORDS_VI: &[&str] = &[
 ];
 
 #[derive(Clone, Copy)]
-struct VietQrBank {
-    bin: &'static str,
-    code: &'static str,
-    short_name: &'static str,
-    name: &'static str,
+pub(crate) struct VietQrBank {
+    pub(crate) bin: &'static str,
+    pub(crate) code: &'static str,
+    pub(crate) short_name: &'static str,
+    pub(crate) name: &'static str,
     aliases: &'static [&'static str],
 }
 
@@ -1041,6 +1041,7 @@ pub const SLUGS: &[&str] = &[
     "xoa-exif-anh",
     "tao-mat-khau",
     "ma-qr",
+    "tao-ma-qr-chuyen-nghiep",
     "quet-ma-qr",
     "tao-ma-vach",
     "tao-ma-ean",
@@ -1083,7 +1084,7 @@ fn bool_flex(input: &Value, key: &str, default: bool) -> bool {
     }
 }
 
-fn sanitize_svg_color(raw: &str, fallback: &str) -> String {
+pub(crate) fn sanitize_svg_color(raw: &str, fallback: &str) -> String {
     let trimmed = raw.trim();
     if trimmed.starts_with('#')
         && matches!(trimmed.len(), 4 | 5 | 7 | 9)
@@ -1736,7 +1737,7 @@ fn qr_build(content: &str, cfg: &QrOptions<'_>) -> Result<(String, Vec<u8>, usiz
     Ok((svg, png, modules))
 }
 
-fn escape_wifi(s: &str) -> String {
+pub(crate) fn escape_wifi(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     for c in s.chars() {
         match c {
@@ -1765,7 +1766,7 @@ fn escape_vcard(s: &str) -> String {
     out
 }
 
-fn build_vcard_3(input: &Value) -> String {
+pub(crate) fn build_vcard_3(input: &Value) -> String {
     let fn_val = str_field(input, &["fn", "name", "full_name", "text"])
         .map(str::trim)
         .filter(|s| !s.is_empty())
@@ -1998,7 +1999,9 @@ fn parse_vietqr_amount(input: &Value) -> Result<String> {
     }
 }
 
-fn vietqr_payload(input: &Value) -> Result<(String, Option<&'static VietQrBank>, String, String)> {
+pub(crate) fn vietqr_payload(
+    input: &Value,
+) -> Result<(String, Option<&'static VietQrBank>, String, String)> {
     let bank_query = str_field(input, &["bank_bin", "bin", "bank", "bank_code", "code"])
         .map(str::trim)
         .filter(|s| !s.is_empty())
@@ -4020,6 +4023,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 warnings: vec![],
             });
         }
+        "tao-ma-qr-chuyen-nghiep" => return crate::qr_pro::run(input, opts),
         "ma-qr" | "qr-danh-thiep" | "qr-wifi" | "vietqr" => {
             let mut extra_result = serde_json::Map::new();
             let mut extra_artifacts = Vec::new();

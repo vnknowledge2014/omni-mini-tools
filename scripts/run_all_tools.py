@@ -291,6 +291,19 @@ def sample_input(slug: str, meta: dict, fx: dict) -> dict:
         inp["text"] = "123456789012"
     if slug in {"tao-ma-vach", "ma-qr"}:
         inp["text"] = "https://example.com"
+    if slug == "tao-ma-qr-chuyen-nghiep":
+        inp.update({
+            "url": "https://infiniteagentlabs.com",
+            "preset": "adobe-modern",
+            "dot_style": "fluid",
+            "marker_border": "leaf",
+            "marker_center": "circle",
+            "logo_icon": "star",
+            "frame": "bottom-banner",
+            "frame_text": "QUÉT MÃ NGAY",
+            "size": 512,
+            "formats": ["all"],
+        })
     if slug == "tao-ma-vach":
         inp["format"] = "CODE128"
     if slug == "vietqr":

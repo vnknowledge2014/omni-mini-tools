@@ -22,11 +22,11 @@
 - [da-phuong-tien](categories/da-phuong-tien.md) — 17 lượt gắn
 - [Dữ liệu](categories/du-lieu.md) — 40 lượt gắn
 - [Hình ảnh](categories/hinh-anh.md) — 99 lượt gắn
-- [Kinh doanh](categories/kinh-doanh.md) — 35 lượt gắn
+- [Kinh doanh](categories/kinh-doanh.md) — 36 lượt gắn
 - [Lập trình & Dev](categories/lap-trinh.md) — 137 lượt gắn
-- [mang-xa-hoi](categories/mang-xa-hoi.md) — 33 lượt gắn
+- [mang-xa-hoi](categories/mang-xa-hoi.md) — 34 lượt gắn
 - [PDF](categories/pdf.md) — 61 lượt gắn
 - [Tệp & Lưu trữ](categories/tep.md) — 17 lượt gắn
-- [Thiết kế](categories/thiet-ke.md) — 46 lượt gắn
-- [Tiện ích](categories/tien-ich.md) — 93 lượt gắn
+- [Thiết kế](categories/thiet-ke.md) — 47 lượt gắn
+- [Tiện ích](categories/tien-ich.md) — 94 lượt gắn
 - [Văn bản](categories/van-ban.md) — 70 lượt gắn

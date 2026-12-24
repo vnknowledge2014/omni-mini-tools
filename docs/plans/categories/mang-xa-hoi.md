@@ -1,6 +1,6 @@
 # Danh mục: mang-xa-hoi (`mang-xa-hoi`)
 
-Tổng số lượt gắn công cụ: **33** (Omni Utility — Infinite Agent Labs).
+Tổng số lượt gắn công cụ: **34** (Omni Utility — Infinite Agent Labs).
 
 | Slug | Tên | GAP field |
 |---|---|---|
@@ -35,5 +35,6 @@ Tổng số lượt gắn công cụ: **33** (Omni Utility — Infinite Agent La
 | [tao-anh-og](../tools/lap-trinh/tao-anh-og.md) | Tạo ảnh Open Graph | `tao_anh_og` |
 | [tao-hashtag](../tools/mang-xa-hoi/tao-hashtag.md) | Tạo hashtag từ từ khóa | `tao_hashtag` |
 | [tao-link-utm](../tools/lap-trinh/tao-link-utm.md) | Tạo link UTM | `tao_link_utm` |
+| [tao-ma-qr-chuyen-nghiep](../tools/tien-ich/tao-ma-qr-chuyen-nghiep.md) | Tạo mã QR chuyên nghiệp | `tao_ma_qr_chuyen_nghiep` |
 | [them-chu-thich-anh](../tools/hinh-anh/them-chu-thich-anh.md) | Thêm chú thích ảnh | `them_chu_thich_anh` |
 | [thumbnail-youtube](../tools/mang-xa-hoi/thumbnail-youtube.md) | Thumbnail YouTube | `thumbnail_youtube` |

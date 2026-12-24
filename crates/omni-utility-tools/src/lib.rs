@@ -1,4 +1,4 @@
-//! Native implementations of the 521 Omni Utility Kit tools.
+//! Native implementations of the 522 Omni Utility Kit tools.
 #![forbid(unsafe_code)]
 
 pub mod business;
@@ -12,6 +12,7 @@ pub mod file;
 pub mod image;
 pub mod media;
 pub mod pdf;
+pub mod qr_pro;
 pub mod schemas;
 pub mod text;
 

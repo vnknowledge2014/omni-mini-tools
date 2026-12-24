@@ -1,6 +1,6 @@
 # Danh mục: Kinh doanh (`kinh-doanh`)
 
-Tổng số lượt gắn công cụ: **35** (Omni Utility — Infinite Agent Labs).
+Tổng số lượt gắn công cụ: **36** (Omni Utility — Infinite Agent Labs).
 
 | Slug | Tên | GAP field |
 |---|---|---|
@@ -20,6 +20,7 @@ Tổng số lượt gắn công cụ: **35** (Omni Utility — Infinite Agent La
 | [tao-hoa-don-ban-hang](../tools/kinh-doanh/tao-hoa-don-ban-hang.md) | Tạo hóa đơn bán hàng | `tao_hoa_don_ban_hang` |
 | [tao-link-utm](../tools/lap-trinh/tao-link-utm.md) | Tạo link UTM | `tao_link_utm` |
 | [tao-ma-ean](../tools/tien-ich/tao-ma-ean.md) | Tạo mã vạch EAN-13 | `tao_ma_ean` |
+| [tao-ma-qr-chuyen-nghiep](../tools/tien-ich/tao-ma-qr-chuyen-nghiep.md) | Tạo mã QR chuyên nghiệp | `tao_ma_qr_chuyen_nghiep` |
 | [tao-ma-upc](../tools/tien-ich/tao-ma-upc.md) | Tạo mã vạch UPC | `tao_ma_upc` |
 | [tao-ma-vach](../tools/tien-ich/tao-ma-vach.md) | Tạo mã vạch | `tao_ma_vach` |
 | [tao-phieu-dong-goi](../tools/kinh-doanh/tao-phieu-dong-goi.md) | Tạo phiếu đóng gói | `tao_phieu_dong_goi` |

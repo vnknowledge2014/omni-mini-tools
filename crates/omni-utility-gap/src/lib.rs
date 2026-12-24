@@ -1,4 +1,4 @@
-//! Graph Agent Protocol (`GAP`) v2.0.1 integration for Omni Utility's 521 tools and 5 meta-ops.
+//! Graph Agent Protocol (`GAP`) v2.0.1 integration for Omni Utility's 522 tools and 5 meta-ops.
 #![forbid(unsafe_code)]
 
 pub mod a2a;

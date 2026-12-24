@@ -10,8 +10,8 @@ reg = json.loads((root / "docs/registry/tools.json").read_text(encoding="utf-8")
 plans = root / "docs/plans"
 errors = []
 
-if len(reg) != 521:
-    errors.append(f"registry has {len(reg)} tools, expected 521")
+if len(reg) != 522:
+    errors.append(f"registry has {len(reg)} tools, expected 522")
 
 for slug, meta in reg.items():
     path = plans / "tools" / meta["category"] / f"{slug}.md"

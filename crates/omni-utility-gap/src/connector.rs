@@ -181,7 +181,7 @@ pub fn slug_to_field(slug: &str) -> String {
     }
 }
 
-/// Returns all 526 globally unique GraphQL root operation names exposed by Omni Utility.
+/// Returns all 527 globally unique GraphQL root operation names exposed by Omni Utility.
 pub fn operation_names() -> Vec<String> {
     let mut names: Vec<String> = registry()
         .values()
@@ -365,15 +365,15 @@ impl OmniUtilityBranchConnector {
         ))
     }
 
-    /// Builds an all-in-one connector carrying all 521 Omni Utility tools plus 5 meta-ops.
+    /// Builds an all-in-one connector carrying all 522 Omni Utility tools plus 5 meta-ops.
     pub fn all(artifact_store: Arc<OmniUtilityArtifactStore>, redactor: Arc<Redactor>) -> Self {
-        let mut entries = Vec::with_capacity(526);
+        let mut entries = Vec::with_capacity(527);
         for spec in SHARDED_BRANCHES {
             entries.extend(collect_entries_for_module(spec.module));
         }
         Self::from_parts(
             "omni-utility",
-            "Omni Utility 521 utility tools and discovery meta-operations",
+            "Omni Utility 522 utility tools and discovery meta-operations",
             64,
             DEFAULT_MAX_OUTPUT_BYTES as u64,
             false,
@@ -472,7 +472,7 @@ impl OmniUtilityBranchConnector {
     }
 }
 
-/// Backwards-compatible monolithic connector exposing all 521 Omni Utility tools and 5 meta-ops.
+/// Backwards-compatible monolithic connector exposing all 522 Omni Utility tools and 5 meta-ops.
 #[derive(Debug, Clone)]
 pub struct OmniUtilityConnector {
     inner: OmniUtilityBranchConnector,
@@ -2112,7 +2112,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn sharded_branches_cover_all_526_operations_and_synopsis_budgets() {
+    fn sharded_branches_cover_all_527_operations_and_synopsis_budgets() {
         let mut total_ops = 0usize;
         let mut unique = std::collections::HashSet::new();
 
@@ -2145,8 +2145,8 @@ mod tests {
                 );
             }
         }
-        assert_eq!(total_ops, 526);
-        assert_eq!(unique.len(), 526);
+        assert_eq!(total_ops, 527);
+        assert_eq!(unique.len(), 527);
     }
 
     #[test]
@@ -2258,7 +2258,7 @@ mod tests {
                 assert!(methods.contains(&json!("GET")) && methods.contains(&json!("POST")));
             }
         }
-        assert_eq!(checked, 526);
+        assert_eq!(checked, 527);
     }
 
     #[test]

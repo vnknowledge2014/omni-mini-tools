@@ -1,23 +1,23 @@
 # Omni Utility — A product designed by Infinite Agent Labs
 
-Bộ **521 công cụ tiện ích Rust native** do **Infinite Agent Labs** thiết kế và phát triển, kèm tài liệu từng công cụ, tích hợp đầy đủ **Graph Agent Protocol v2.0.1** (`../GraphProtocol`, `M21` Adaptive Hardware-Symbiotic Engine + `M20 r7–r12` security hardening patch + declarative `unix`/`stdio`/`ssh` local peers) qua `EmbeddedGateway` (Work-Stealing & Thread-per-Core `SO_REUSEPORT`, `GAPB` v1 binary/batch/pipelined IPC, `[gateway.fast_path]`, `[engine]` Adaptive Engine, System-1 `Query.gap.decide` v2 & `NOUL` `{"true","false"}` criteria, M19/M20 `browser`/`computer` `T2` adapters, tùy chọn dual-stack `--features http3`) và AI agent 5 meta-tool.
+Bộ **522 công cụ tiện ích Rust native** do **Infinite Agent Labs** thiết kế và phát triển, kèm tài liệu từng công cụ, tích hợp đầy đủ **Graph Agent Protocol v2.0.1** (`../GraphProtocol`, `M21` Adaptive Hardware-Symbiotic Engine + `M20 r7–r12` security hardening patch + declarative `unix`/`stdio`/`ssh` local peers) qua `EmbeddedGateway` (Work-Stealing & Thread-per-Core `SO_REUSEPORT`, `GAPB` v1 binary/batch/pipelined IPC, `[gateway.fast_path]`, `[engine]` Adaptive Engine, System-1 `Query.gap.decide` v2 & `NOUL` `{"true","false"}` criteria, M19/M20 `browser`/`computer` `T2` adapters, tùy chọn dual-stack `--features http3`) và AI agent 5 meta-tool.
 
 ## Trạng thái
 
 | Hạng mục | Kết quả |
 |---|---|
-| Tool trong registry | **521/521** |
-| Handler được route | **521/521** (10 dispatch modules + 2 helpers, `O(1)` lookup, test `coverage.rs`) |
+| Tool trong registry | **522/522** |
+| Handler được route | **522/522** (10 dispatch modules + 2 helpers + `qr_pro.rs`, `O(1)` lookup, test `coverage.rs`) |
 | Category | 12 |
 | GAP connector | 12 sharded branches (`omni_utility_text..omni_utility_business`, `omni_utility_meta` `T0` + `omni_utility_net` `T1`) + `OmniUtilityConnector` (`13/13` `gap-conformance`) |
 | Gateway | `omni-utility-server` đa chế độ (`EmbeddedGateway`, `TransportModeController`, `/graphql`, `/mcp`, `/a2a`, `/ag-ui`, `/artifacts/{id}/{filename}`, `--stdio`; mặc định bật `ipc`, `cua`, `federation-peer`, `s1`) |
 | Bảo mật & Policy | Cedar (`configs/policies/`), `allow_fs` gating (SEC-C1), `EgressGuard` + `gap-net` SSRF block (SEC-C2), SEC-C3 path traversal guard, SEC-C4 redaction nội dung PDF |
 | Agent | 5 meta-tool (có `omni_utility_task` DAG thật) + `EmbeddedAgent` + **20 AI provider/gateway presets** (Ollama Local/Cloud `gemma4:31b-cloud`, OpenAI, Anthropic, Google Gemini native, OpenRouter, LiteLLM, 9Router, Cloudflare AI Gateway, Vercel AI Gateway, Azure OpenAI, Groq, DeepSeek, Mistral, xAI, Together, Fireworks, vLLM, LM Studio, llama.cpp; fallback chain `providers.toml`) + router VI/EN + System-1 `MEM_CACHE` & `gap-models` + **Laya / Vega-U / `LayaCandle` / Jev / Gemini Decisions** (`gap-s1`) + `A2aTextAgentHandler` (tùy chọn `OMNI_UTILITY_A2A_LLM=1`, `allow_fs = false`) + `Query.gap.decide` |
-| Selftest | **521/521 PASS**, 0 FAIL, 248 artifact (`gui-yeu-cau-http` chặn SSRF `NETWORK_DENIED`, `154` OK / `367` expected error / `0` internal/panic) — [báo cáo 2026-12-23](docs/reports/521-tool-selftest.md) |
-| Kiểm thử workspace | **186 passed, 0 failed, 0 ignored** (`cargo test --workspace`) |
+| Selftest | **521/521 PASS**, 0 FAIL, 248 artifact (`gui-yeu-cau-http` chặn SSRF `NETWORK_DENIED`, `154` OK / `367` expected error / `0` internal/panic; mốc 521 tool 2026-12-23) — [báo cáo 2026-12-23](docs/reports/521-tool-selftest.md) |
+| Kiểm thử workspace | **196 passed, 0 failed, 0 ignored** (`cargo test --workspace`) |
 | AI Providers & System-1 | `omni-utility providers [list\|check] [--json]`; mẫu [`configs/providers.example.toml`](configs/providers.example.toml) (`api_key_env` only, cấm plaintext secret); Ollama local & cloud `gemma4:31b-cloud`; embeddings `embeddinggemma-2:740m` / `openai_compatible`; Laya S1 `laya_serve`/`vega`, `laya_candle` offline, `jev_lts`, `gemini_decisions` |
 | GAP | v2.0.1 commit `d39280a` (trên tag `v2.0.1` `21f113f`; latest `origin/main`, `M21` + `M20 r7–r12` + `fips204 0.5.2` + declarative `unix`/`stdio`/`ssh` local peers) |
-| Kế hoạch | master + 12 category + 521 tool |
+| Kế hoạch | master + 12 category + 522 tool |
 
 ## Build
 
@@ -49,6 +49,7 @@ Yêu cầu:
 # Chạy tool, ghi artifact an toàn (allow_fs: true ở local CLI, SEC-C3 sanitize)
 ./target/release/omni-utility run dem-tu --input '{"text":"Xin chào thế giới"}'
 ./target/release/omni-utility run ma-qr --input '{"text":"https://example.com","size":512}' --out /tmp/out
+./target/release/omni-utility run tao-ma-qr-chuyen-nghiep --input '{"url":"https://infiniteagentlabs.com","utm_source":"print","preset":"adobe-modern","dot_style":"fluid","marker_border":"leaf","marker_center":"circle","gradient_type":"linear","gradient_colors":["#2563EB","#7C3AED"],"logo_icon":"star","frame":"bottom-banner","frame_text":"QUÉT MÃ NGAY","formats":["all"]}' --out /tmp/out
 ./target/release/omni-utility batch --file calls.json
 
 # AI providers & gateways (20 presets + fallback chain; cấu hình mẫu: configs/providers.example.toml)
@@ -142,8 +143,8 @@ Các test suite hiện có:
 ## Cấu trúc
 
 ```text
-crates/omni-utility-core/      types + registry 521 tool + sanitize_filename + search_tools
-crates/omni-utility-tools/     10 dispatch modules + 2 helpers (common.rs, crypto.rs) + tests
+crates/omni-utility-core/      types + registry 522 tool + sanitize_filename + search_tools
+crates/omni-utility-tools/     10 dispatch modules + 2 helpers (common.rs, crypto.rs) + qr_pro.rs + tests
 crates/omni-utility-gap/       12 sharded branches + OmniUtilityConnector + ArtifactStore + A2A + Decide + Gateway
 crates/omni-utility-agent/     5 meta-tools (omni_utility_task DAG) + EmbeddedAgent + 20 provider presets + System1 + Laya S1
 crates/omni-utility-cli/       binary `omni-utility` (list/describe/providers/run/batch/ask/system1/doctor/exec/mcp/ngc/hub)

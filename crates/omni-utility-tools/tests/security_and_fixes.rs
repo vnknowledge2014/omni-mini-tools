@@ -66,7 +66,7 @@ fn dispatch_metadata_and_byte_limits() {
         .iter()
         .map(|m| omni_utility_tools::slugs_for_module(m).len())
         .sum();
-    assert_eq!(total_slugs, 521);
+    assert_eq!(total_slugs, 522);
     assert_eq!(omni_utility_tools::module_for_slug("dem-tu"), Some("text"));
     assert_eq!(
         omni_utility_tools::module_for_slug("gui-yeu-cau-http"),
@@ -996,4 +996,31 @@ fn image_media_calc_data_text_design_business_fixes() {
     assert!(!inv_html.contains("<script>1</script>"));
     assert!(inv_html.contains("$50.00"));
     assert!(inv_html.contains("2023-11-14"));
+}
+
+#[test]
+fn pro_qr_enforces_sec_c1_allow_fs_on_logo_path() {
+    let denied = omni_utility_tools::execute(
+        "tao-ma-qr-chuyen-nghiep",
+        &json!({
+            "text": "https://infiniteagentlabs.com",
+            "logo_path": "/etc/hosts"
+        }),
+        &ExecuteOptions::default(),
+    )
+    .expect_err("logo_path must be denied when allow_fs=false");
+    assert_eq!(denied.code, ErrorCode::NetworkDenied);
+
+    let icon_ok = omni_utility_tools::execute(
+        "tao-ma-qr-chuyen-nghiep",
+        &json!({
+            "text": "https://infiniteagentlabs.com",
+            "logo_icon": "link",
+            "size": 512,
+            "formats": ["png"]
+        }),
+        &ExecuteOptions::default(),
+    )
+    .expect("logo_icon must work with allow_fs=false");
+    assert_eq!(icon_ok.result["ec_level"], "H");
 }

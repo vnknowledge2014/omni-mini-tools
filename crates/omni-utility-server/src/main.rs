@@ -214,7 +214,7 @@ fn parse_args() -> Result<CliArgs, String> {
 
 fn print_usage() {
     eprintln!(
-        "Omni Utility GAP v2.0.1 Gateway Server (521 công cụ + 5 meta-ops trên 12 nhánh + tùy chọn CUA T2)\n\
+        "Omni Utility GAP v2.0.1 Gateway Server (522 công cụ + 5 meta-ops trên 12 nhánh + tùy chọn CUA T2)\n\
          \n\
          CÁCH DÙNG / USAGE:\n\
          \tomni-utility-server [OPTIONS] [CONFIG_PATH]\n\
@@ -224,7 +224,7 @@ fn print_usage() {
          \t    --stdio                    Chạy phiên JSON-RPC/GAP-QL đơn trên stdin/stdout (logs ra stderr)\n\
          \t    --ngc-stdio                Chạy inbound NGC subgraph serverless NDJSON-RPC 2.0 trên stdin/stdout (FED-021)\n\
          \t    --ngc-uds [<SOCK>]         Chạy inbound NGC subgraph qua Unix Domain Socket 0600 + peer_cred (FED-020)\n\
-         \t    --ngc-module <MOD>         Chọn module cho --ngc-stdio/--ngc-uds (mặc định: all = 526 ops)\n\
+         \t    --ngc-module <MOD>         Chọn module cho --ngc-stdio/--ngc-uds (mặc định: all = 527 ops)\n\
          \t    --local-ipc [<SOCK>]       Bật Unix Domain Socket IPC (hỗ trợ NDJSON + GAPB v1 binary)\n\
          \t    --http <ADDR>              Bật HTTP/gRPC/MCP/A2A/Artifacts trên <ADDR>\n\
          \t    --http3 <ADDR>             Bật dual-stack HTTP/3 (UDP) (cần build với --features http3 + TLS)\n\

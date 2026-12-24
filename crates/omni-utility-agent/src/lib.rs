@@ -975,6 +975,20 @@ pub fn route(query: &str) -> RouteDecision {
         (&["hash", "bam", "sha256"], "tao-ma-bam-hash"),
         (&["uuid"], "tao-uuid"),
         (&["mat khau", "password"], "tao-mat-khau"),
+        (
+            &[
+                "tao ma qr chuyen nghiep",
+                "qr chuyen nghiep",
+                "qr adobe",
+                "qr logo",
+                "qr khung",
+                "qr frame",
+                "pro qr",
+                "branded qr",
+                "styled qr",
+            ],
+            "tao-ma-qr-chuyen-nghiep",
+        ),
         (&["qr wifi", "wifi qr"], "qr-wifi"),
         (&["vietqr", "chuyen khoan"], "vietqr"),
         (&["qr"], "ma-qr"),
@@ -1161,6 +1175,7 @@ mod tests {
         let cases = [
             ("uuid", "tao-uuid"),
             ("qr", "ma-qr"),
+            ("qr chuyen nghiep", "tao-ma-qr-chuyen-nghiep"),
             ("bmi", "tinh-chi-so-bmi"),
             ("jwt", "giai-ma-jwt"),
             ("hash", "tao-ma-bam-hash"),

@@ -133,3 +133,12 @@ http = "1"
 bytes = "1"
 tempfile = "3"
 tower = "0.5"
+
+# Optimize pure-Rust SHA-256 hashing in debug/test builds so `ExecAllowList`
+# live binary hashing (`SEC-061`, `FED-021`) stays well under the 5 s `Describe`
+# introspection deadline even on large unstripped debug binaries.
+[profile.dev.package.gap-sec]
+opt-level = 3
+
+[profile.dev.package.sha2]
+opt-level = 3
