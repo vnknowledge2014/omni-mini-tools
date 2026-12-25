@@ -21,25 +21,25 @@ fn png_b64(img: &RgbaImage) -> String {
 fn pdf_truetype_unicode_encryption_imposition_smask_and_converters() {
     // 1. Vietnamese TrueType creation -> watermark -> header/footer -> font check -> extract
     let created = exec(
-        "van-ban-sang-pdf",
+        "text-to-pdf",
         json!({"text": "Xin chào Việt Nam: ă â đ ê ô ơ ư ế ệ ử ữ!"}),
     );
     let pdf1_b64 = STANDARD.encode(&created.artifacts[0].bytes);
-    let fonts = exec("phong-chu-pdf", json!({"file_base64": pdf1_b64}));
+    let fonts = exec("pdf-font-inspector", json!({"file_base64": pdf1_b64}));
     assert!(fonts.result["fonts"]
         .as_array()
         .is_some_and(|arr| arr.iter().any(|f| f["embedded"] == true)));
 
     let wm = exec(
-        "chen-watermark-pdf",
+        "watermark-pdf",
         json!({"file_base64": pdf1_b64, "text": "BẢN MẪU", "opacity": 0.25}),
     );
     let hf = exec(
-        "dau-trang-chan-trang-pdf",
+        "pdf-header-footer",
         json!({"file_base64": STANDARD.encode(&wm.artifacts[0].bytes), "header_left": "Omni Utility · {n}/{total}"}),
     );
     let txt = exec(
-        "pdf-sang-van-ban",
+        "pdf-to-text",
         json!({"file_base64": STANDARD.encode(&hf.artifacts[0].bytes)}),
     );
     let ext = txt.result["text"].as_str().unwrap_or("");
@@ -49,7 +49,7 @@ fn pdf_truetype_unicode_encryption_imposition_smask_and_converters() {
 
     // 2. AES-256 (V5/R6) encrypt -> rekey -> empty-user-pw permissions -> unlock
     let enc = exec(
-        "dat-mat-khau-pdf",
+        "protect-pdf",
         json!({"file_base64": pdf1_b64, "password": "secret"}),
     );
     assert!(enc.result["algorithm"]
@@ -58,22 +58,22 @@ fn pdf_truetype_unicode_encryption_imposition_smask_and_converters() {
         .contains("AES-256"));
     let enc_b64 = STANDARD.encode(&enc.artifacts[0].bytes);
     let rekey = exec(
-        "doi-mat-khau-pdf",
+        "change-pdf-password",
         json!({"file_base64": enc_b64, "old_password": "secret", "new_password": "secret2"}),
     );
     let unlocked = exec(
-        "go-mat-khau-pdf",
+        "unlock-pdf",
         json!({"file_base64": STANDARD.encode(&rekey.artifacts[0].bytes), "password": "secret2"}),
     );
     assert_eq!(unlocked.result["decrypted"], true);
 
     let perms = exec(
-        "gioi-han-quyen-pdf",
+        "restrict-pdf-permissions",
         json!({"file_base64": pdf1_b64, "allow_print": false, "allow_copy": false}),
     );
     assert_eq!(perms.result["open_without_password"], true);
     let perms_unlock = exec(
-        "go-mat-khau-pdf",
+        "unlock-pdf",
         json!({"file_base64": STANDARD.encode(&perms.artifacts[0].bytes)}),
     );
     assert_eq!(perms_unlock.result["decrypted"], true);
@@ -92,12 +92,12 @@ fn pdf_truetype_unicode_encryption_imposition_smask_and_converters() {
         zw.finish().unwrap();
     }
     let docx_pdf = exec(
-        "word-sang-pdf",
+        "word-to-pdf",
         json!({"file_base64": STANDARD.encode(docx_buf.into_inner())}),
     );
     let doc_b64 = STANDARD.encode(&docx_pdf.artifacts[0].bytes);
     let dup = exec(
-        "nhan-ban-trang-pdf",
+        "duplicate-pdf-pages",
         json!({"file_base64": doc_b64, "times": 4}),
     );
     assert_eq!(dup.result["pages"], 4);
@@ -106,35 +106,35 @@ fn pdf_truetype_unicode_encryption_imposition_smask_and_converters() {
     assert_eq!(unique_ids.len(), 4);
 
     let nup = exec(
-        "ghep-nhieu-trang-1-to-pdf",
+        "pdf-nup-layout",
         json!({"file_base64": STANDARD.encode(&dup.artifacts[0].bytes), "n": 6}),
     );
     assert_eq!(nup.result["vector"], true);
 
     let booklet = exec(
-        "in-booklet-pdf",
+        "pdf-booklet-imposition",
         json!({"file_base64": STANDARD.encode(&dup.artifacts[0].bytes)}),
     );
     assert_eq!(booklet.result["sheets"], 2);
     assert_eq!(booklet.result["vector"], true);
 
     let a5 = exec(
-        "doi-kho-giay-pdf",
+        "resize-pdf-pages",
         json!({"file_base64": doc_b64, "paper_size": "A5"}),
     );
     assert_eq!(a5.result["vector"], true);
 
     let rot = exec(
-        "xoay-trang-pdf",
+        "rotate-pdf-pages",
         json!({"file_base64": doc_b64, "degrees": -90}),
     );
     let rot_info = exec(
-        "kich-thuoc-trang-pdf",
+        "pdf-page-dimensions",
         json!({"file_base64": STANDARD.encode(&rot.artifacts[0].bytes)}),
     );
     assert_eq!(rot_info.result["pages"][0]["rotate"], 270);
 
-    // 4. RGBA -> anh-sang-pdf -> trich-anh-tu-pdf (/SMask alpha) -> nen-pdf -> PII redaction
+    // 4. RGBA -> images-to-pdf -> extract-pdf-images (/SMask alpha) -> compress-pdf -> PII redaction
     let mut rgba = RgbaImage::new(48, 48);
     for (x, y, px) in rgba.enumerate_pixels_mut() {
         *px = Rgba([
@@ -145,11 +145,11 @@ fn pdf_truetype_unicode_encryption_imposition_smask_and_converters() {
         ]);
     }
     let img_pdf = exec(
-        "anh-sang-pdf",
+        "images-to-pdf",
         json!({"files": [{"file_base64": png_b64(&rgba)}]}),
     );
     let img_pdf_b64 = STANDARD.encode(&img_pdf.artifacts[0].bytes);
-    let extracted_imgs = exec("trich-anh-tu-pdf", json!({"file_base64": img_pdf_b64}));
+    let extracted_imgs = exec("extract-pdf-images", json!({"file_base64": img_pdf_b64}));
     assert_eq!(extracted_imgs.result["images"], 1);
     let ex_img = image::load_from_memory(&extracted_imgs.artifacts[0].bytes)
         .unwrap()
@@ -157,24 +157,24 @@ fn pdf_truetype_unicode_encryption_imposition_smask_and_converters() {
     assert!(ex_img.get_pixel(8, 8)[3] < 160);
 
     let comp = exec(
-        "nen-pdf",
+        "compress-pdf",
         json!({"file_base64": img_pdf_b64, "level": "strong", "max_dimension": 24}),
     );
     assert!(comp.result["after_bytes"].as_u64().unwrap_or(0) > 0);
 
     let pii_pdf = exec(
-        "van-ban-sang-pdf",
+        "text-to-pdf",
         json!({"text": "Email: alice@example.com CCCD: 079099001234 Phone: 0912345678"}),
     );
     let red = exec(
-        "che-thong-tin-pdf",
+        "redact-pdf",
         json!({
             "file_base64": STANDARD.encode(&pii_pdf.artifacts[0].bytes),
-            "pii": ["email", "cccd", "phone"]
+            "pii": ["email", "national_id", "phone"]
         }),
     );
     let red_txt = exec(
-        "pdf-sang-van-ban",
+        "pdf-to-text",
         json!({"file_base64": STANDARD.encode(&red.artifacts[0].bytes)}),
     );
     let rs = red_txt.result["text"].as_str().unwrap_or("");
@@ -186,7 +186,7 @@ fn pdf_truetype_unicode_encryption_imposition_smask_and_converters() {
 
     // HTML & Markdown -> PDF
     let hpdf = exec(
-        "html-sang-pdf",
+        "html-to-pdf",
         json!({"html": "<h1>Xin chào</h1><p>Đoạn 1</p>"}),
     );
     assert!(hpdf.artifacts[0].bytes.starts_with(b"%PDF"));
@@ -194,14 +194,14 @@ fn pdf_truetype_unicode_encryption_imposition_smask_and_converters() {
 
 #[test]
 fn image_avif_lossy_webp_svg_bg_cvd_mockups_sprite_and_icons() {
-    // 1. AVIF roundtrip decode (avif-sang-png & avif-sang-jpg)
+    // 1. AVIF roundtrip decode (avif-to-png & avif-to-jpg)
     let sample = RgbaImage::from_pixel(20, 20, Rgba([20, 140, 100, 255]));
     let mut avif_bytes = Vec::new();
     image::DynamicImage::ImageRgba8(sample.clone())
         .write_to(&mut Cursor::new(&mut avif_bytes), ImageFormat::Avif)
         .expect("encode avif");
     let avif_b64 = STANDARD.encode(&avif_bytes);
-    let avif_png = exec("avif-sang-png", json!({"file_base64": avif_b64}));
+    let avif_png = exec("avif-to-png", json!({"file_base64": avif_b64}));
     assert_eq!(avif_png.artifacts[0].mime, "image/png");
     assert_eq!(
         image::load_from_memory(&avif_png.artifacts[0].bytes)
@@ -209,7 +209,7 @@ fn image_avif_lossy_webp_svg_bg_cvd_mockups_sprite_and_icons() {
             .dimensions(),
         (20, 20)
     );
-    let avif_jpg = exec("avif-sang-jpg", json!({"file_base64": avif_b64}));
+    let avif_jpg = exec("avif-to-jpg", json!({"file_base64": avif_b64}));
     assert_eq!(avif_jpg.artifacts[0].mime, "image/jpeg");
 
     // 2. Lossy WebP size comparison + RGBA->JPEG white alpha compositing
@@ -225,11 +225,11 @@ fn image_avif_lossy_webp_svg_bg_cvd_mockups_sprite_and_icons() {
     }
     let tex_b64 = png_b64(&textured);
     let webp_50 = exec(
-        "jpg-sang-webp",
+        "jpg-to-webp",
         json!({"file_base64": tex_b64, "quality": 45}),
     );
     let webp_100 = exec(
-        "jpg-sang-webp",
+        "jpg-to-webp",
         json!({"file_base64": tex_b64, "quality": 100}),
     );
     assert_eq!(&webp_50.artifacts[0].bytes[12..16], b"VP8 ");
@@ -237,13 +237,13 @@ fn image_avif_lossy_webp_svg_bg_cvd_mockups_sprite_and_icons() {
     assert!(webp_50.artifacts[0].bytes.len() < webp_100.artifacts[0].bytes.len());
 
     let clear = RgbaImage::from_pixel(16, 16, Rgba([0, 0, 0, 0]));
-    let jpg_clear = exec("png-sang-jpg", json!({"file_base64": png_b64(&clear)}));
+    let jpg_clear = exec("png-to-jpg", json!({"file_base64": png_b64(&clear)}));
     let dec_clear = image::load_from_memory(&jpg_clear.artifacts[0].bytes).unwrap();
     assert!(dec_clear.get_pixel(8, 8)[0] > 245);
 
     // 3. SVG -> PNG renders Vietnamese text via shared fontdb
     let svg_res = exec(
-        "svg-sang-png",
+        "svg-to-png",
         json!({"svg": r##"<svg xmlns="http://www.w3.org/2000/svg" width="220" height="72"><rect width="220" height="72" fill="#ffffff"/><text x="16" y="46" font-size="24" fill="#111111">Xin chào Omni Utility</text></svg>"##}),
     );
     let dec_svg = image::load_from_memory(&svg_res.artifacts[0].bytes)
@@ -267,7 +267,7 @@ fn image_avif_lossy_webp_svg_bg_cvd_mockups_sprite_and_icons() {
         }
     }
     let ring_b64 = png_b64(&ring);
-    let nobg = exec("xoa-nen-anh", json!({"file_base64": ring_b64}));
+    let nobg = exec("remove-image-background", json!({"file_base64": ring_b64}));
     let nobg_img = image::load_from_memory(&nobg.artifacts[0].bytes)
         .unwrap()
         .to_rgba8();
@@ -275,7 +275,7 @@ fn image_avif_lossy_webp_svg_bg_cvd_mockups_sprite_and_icons() {
     assert_eq!(nobg_img.get_pixel(16, 16)[3], 255);
 
     let sig = exec(
-        "tach-chu-ky",
+        "extract-signature",
         json!({"file_base64": ring_b64, "padding": 2}),
     );
     let sig_img = image::load_from_memory(&sig.artifacts[0].bytes)
@@ -285,7 +285,7 @@ fn image_avif_lossy_webp_svg_bg_cvd_mockups_sprite_and_icons() {
 
     // 5. CVD + filters + sprite sheet + ICO + code snapshot + mockup + hardware gate
     let cvd = exec(
-        "mo-phong-mu-mau",
+        "colorblindness-simulator",
         json!({"palette": ["#ef4444", "#22c55e", "#0f172a"]}),
     );
     assert_eq!(cvd.result["op"], "colorblind");
@@ -294,18 +294,18 @@ fn image_avif_lossy_webp_svg_bg_cvd_mockups_sprite_and_icons() {
         .is_some_and(|a| !a.is_empty()));
 
     let noir = exec(
-        "bo-loc-anh",
+        "image-filters",
         json!({"file_base64": tex_b64, "preset": "noir"}),
     );
     let vintage = exec(
-        "bo-loc-anh",
+        "image-filters",
         json!({"file_base64": tex_b64, "preset": "vintage"}),
     );
     assert_eq!(noir.result["op"], "noir");
     assert_ne!(noir.artifacts[0].bytes, vintage.artifacts[0].bytes);
 
     let sprite = exec(
-        "tao-sprite-sheet",
+        "sprite-sheet-generator",
         json!({"files": [
             {"name": "a.png", "file_base64": png_b64(&sample)},
             {"name": "b.png", "file_base64": png_b64(&sample)}
@@ -316,7 +316,7 @@ fn image_avif_lossy_webp_svg_bg_cvd_mockups_sprite_and_icons() {
     assert_eq!(sprite.artifacts[2].mime, "application/json");
 
     let ico = exec(
-        "anh-sang-ico",
+        "image-to-ico",
         json!({"file_base64": png_b64(&sample), "sizes": [16, 32, 48]}),
     );
     assert_eq!(
@@ -325,19 +325,19 @@ fn image_avif_lossy_webp_svg_bg_cvd_mockups_sprite_and_icons() {
     );
 
     let snap = exec(
-        "chup-anh-ma-nguon",
+        "code-snapshot",
         json!({"code": "fn main() {\n    println!(\"Xin chào\");\n}", "language": "rust"}),
     );
     assert_eq!(snap.artifacts[0].mime, "image/png");
 
     let mac = exec(
-        "khung-cua-so-macos",
+        "macos-window-frame",
         json!({"file_base64": png_b64(&sample), "title": "Omni Utility"}),
     );
     assert_eq!(mac.artifacts[0].mime, "image/png");
 
     let cam_err =
-        omni_utility_tools::execute("chup-anh-webcam", &json!({}), &ExecuteOptions::default())
+        omni_utility_tools::execute("webcam-capture", &json!({}), &ExecuteOptions::default())
             .expect_err("webcam needs buffer");
     assert_eq!(cam_err.code, ErrorCode::UnsupportedFormat);
 }

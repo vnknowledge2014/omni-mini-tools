@@ -854,14 +854,14 @@ fn color_details(c: Rgb) -> Value {
     })
 }
 
-pub fn run_chon_mau(input: &Value) -> Result<ToolOutput> {
+pub fn run_color_picker(input: &Value) -> Result<ToolOutput> {
     let c = parse_color(input, &["color", "hex"])?;
     let mut obj = color_details(c);
     obj["palette"] = palette_obj(c);
     Ok(ToolOutput::json(obj))
 }
 
-pub fn run_bang_mau(input: &Value) -> Result<ToolOutput> {
+pub fn run_color_palette(input: &Value) -> Result<ToolOutput> {
     let base = parse_color(input, &["color", "hex", "base"])?;
     let mode = str_field(input, &["mode", "harmony", "type"])
         .unwrap_or("analogous")
@@ -1070,7 +1070,7 @@ fn suggest_accessible_fg(fg: Rgb, bg: Rgb, target_ratio: f64) -> String {
     best.hex6()
 }
 
-pub fn run_tuong_phan(input: &Value) -> Result<ToolOutput> {
+pub fn run_contrast_checker(input: &Value) -> Result<ToolOutput> {
     let fg = parse_color(input, &["foreground", "fg", "color"])?;
     let bg = parse_color(input, &["background", "bg", "color2"])?;
     let ratio = contrast(fg, bg);

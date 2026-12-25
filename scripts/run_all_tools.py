@@ -123,11 +123,11 @@ def parse_error(text: str):
 def make_fixtures(work: Path) -> dict:
     fx = {}
     fixture_payloads = {
-        "png": ("tao-anh-gia-lap", {"width": 96, "height": 64}),
-        "pdf": ("van-ban-sang-pdf", {"text": "Hello PDF"}),
-        "wav": ("tao-am-tan-so", {"frequency": 440, "duration": 0.1}),
-        "qr": ("ma-qr", {"text": "https://example.com", "size": 128}),
-        "gif": ("tao-gif-tu-anh", {"files": []}),
+        "png": ("placeholder-image-generator", {"width": 96, "height": 64}),
+        "pdf": ("text-to-pdf", {"text": "Hello PDF"}),
+        "wav": ("tone-generator", {"frequency": 440, "duration": 0.1}),
+        "qr": ("qr-generator", {"text": "https://example.com", "size": 128}),
+        "gif": ("images-to-gif", {"files": []}),
     }
     pdf = minimal_pdf()
     fx["pdf"] = b64(pdf)
@@ -135,17 +135,17 @@ def make_fixtures(work: Path) -> dict:
     fx["zip"] = b64(minimal_zip({"a.txt": b"hello", "b.txt": b"world"}))
     fx["gif"] = "R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw=="
     fx["svg"] = '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="#0f766e"/></svg>'
-    png = run_cli("tao-anh-gia-lap", {"width": 96, "height": 64, "base64": True}, work, "fixture-png")
+    png = run_cli("placeholder-image-generator", {"width": 96, "height": 64, "base64": True}, work, "fixture-png")
     # The CLI writes artifacts; read the generated PNG directly instead of parsing JSON.
-    p = work / "tao-anh-gia-lap.fixture-png.out" / "placeholder.png"
+    p = work / "placeholder-image-generator.fixture-png.out" / "placeholder.png"
     if p.exists():
         fx["png"] = b64(p.read_bytes())
     else:
         fx["png"] = b64(b"")
     # Genuine 32x32 ftypavif AV1 image encoded with SVT-AV1 so avif-sang-* always exercises real AVIF decode
     fx["avif"] = "AAAAIGZ0eXBhdmlmAAAAAGF2aWZtaWYxbWlhZk1BMUIAAAD5bWV0YQAAAAAAAAAvaGRscgAAAAAAAAAAcGljdAAAAAAAAAAAAAAAAFBpY3R1cmVIYW5kbGVyAAAAAA5waXRtAAAAAAABAAAAHmlsb2MAAAAARAAAAQABAAAAAQAAASEAAAAjAAAAKGlpbmYAAAAAAAEAAAAaaW5mZQIAAAAAAQAAYXYwMUNvbG9yAAAAAGppcHJwAAAAS2lwY28AAAAUaXNwZQAAAAAAAAAgAAAAIAAAABBwaXhpAAAAAAMICAgAAAAMYXYxQ4EADAAAAAATY29scm5jbHgAAgACAAIAAAAAF2lwbWEAAAAAAAAAAQABBAECgwQAAAArbWRhdAoKAgAABVE/8avkATIVEACXgBBAggAAEAAp0h01GHT+CVVc"
-    fx["enc_text"] = call_for_text("ma-hoa-van-ban", {"text": "secret", "password": "test-password"}, work, "enc-text")
-    fx["enc_file"] = call_for_artifact("ma-hoa-tep", {"file_base64": b64("hello"), "filename": "hello.txt", "password": "test-password"}, work, "enc-file") or b""
+    fx["enc_text"] = call_for_text("encrypt-text", {"text": "secret", "password": "test-password"}, work, "enc-text")
+    fx["enc_file"] = call_for_artifact("encrypt-file", {"file_base64": b64("hello"), "filename": "hello.txt", "password": "test-password"}, work, "enc-file") or b""
     fx["mp4"] = ""
     if shutil.which("ffmpeg"):
         mp4_path = work / "sample.mp4"
@@ -163,11 +163,11 @@ def make_fixtures(work: Path) -> dict:
                 fx["mp4"] = b64(mp4_path.read_bytes())
         except Exception:
             fx["mp4"] = ""
-    fx["enc_pdf"] = b64(call_for_artifact("dat-mat-khau-pdf", {"file_base64": fx["pdf"], "password": "test-password"}, work, "enc-pdf") or b"")
+    fx["enc_pdf"] = b64(call_for_artifact("protect-pdf", {"file_base64": fx["pdf"], "password": "test-password"}, work, "enc-pdf") or b"")
     if not fx["enc_pdf"]:
-        big = call_for_artifact("van-ban-sang-pdf", {"text": "Hello PDF"}, work, "big-pdf")
-        fx["enc_pdf"] = b64(call_for_artifact("dat-mat-khau-pdf", {"file_base64": b64(big or b""), "password": "test-password"}, work, "enc-pdf2") or b"")
-    fx["qr"] = b64(call_for_artifact("ma-qr", {"text": "https://example.com", "size": 128}, work, "qr") or b"")
+        big = call_for_artifact("text-to-pdf", {"text": "Hello PDF"}, work, "big-pdf")
+        fx["enc_pdf"] = b64(call_for_artifact("protect-pdf", {"file_base64": b64(big or b""), "password": "test-password"}, work, "enc-pdf2") or b"")
+    fx["qr"] = b64(call_for_artifact("qr-generator", {"text": "https://example.com", "size": 128}, work, "qr") or b"")
     fx["docx"] = b64(minimal_zip({"word/document.xml": b'<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>Hello DOCX</w:t></w:r></w:p></w:body></w:document>'}))
     fx["pptx"] = b64(minimal_zip({"ppt/slides/slide1.xml": b'<p:sld xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><p:cSld><p:spTree><p:sp><p:txBody><a:p><a:r><a:t>Hello PPTX</a:t></a:r></a:p></p:txBody></p:sp></p:spTree></p:cSld></p:sld>'}))
     font = ROOT / "assets/fonts/NotoSans.ttf"
@@ -196,36 +196,36 @@ def call_for_artifact(slug: str, payload: dict, work: Path, tag: str):
 
 
 IMAGE_SLUGS = {
-    "nen-anh", "chuyen-dinh-dang-anh", "doi-kich-thuoc-anh", "them-chu-thich-anh", "chen-chu-vao-anh",
-    "tao-anh-meme", "dong-dau-anh", "che-thong-tin-anh", "studio-anh-chup-man-hinh", "khung-cua-so-macos",
-    "khung-cua-so-windows", "mockup-trinh-duyet", "mockup-dien-thoai", "mockup-laptop", "tao-favicon",
-    "tao-icon-ung-dung", "anh-sang-ico", "xem-metadata-anh", "xoa-metadata-anh", "xem-kich-thuoc-anh",
-    "trinh-xem-anh", "so-sanh-hai-anh", "lay-bang-mau-tu-anh", "hut-mau-tu-anh", "tach-chu-ky",
-    "chinh-sua-anh", "avif-sang-jpg", "avif-sang-png", "bmp-sang-png", "gif-sang-png", "jpg-sang-png",
-    "jpg-sang-webp", "png-sang-jpg", "png-sang-webp", "webp-sang-jpg", "webp-sang-png", "hieu-ung-anh",
-    "bo-loc-anh", "anh-trang-den", "anh-sepia", "dao-mau-anh", "lam-mo-anh", "lam-net-anh", "anh-dap-noi",
-    "tach-duong-vien-anh", "giam-mau-anh", "anh-solarize", "anh-den-trang-nguong", "anh-hai-tong-mau",
-    "doi-tong-mau-anh", "chinh-gamma-anh", "hieu-ung-toi-goc", "them-hat-phim", "anh-vo-diem-anh",
-    "anh-cham-in-luoi", "anh-thanh-tranh-chi", "phu-mau-anh", "mo-phong-mu-mau-anh", "cat-anh", "cat-anh-tron",
-    "xoay-anh", "lat-anh", "bo-goc-anh", "khung-vien-anh", "xoa-nen-anh", "xoa-phong-xanh", "xoa-nen-trang",
-    "toi-uu-anh-web", "mo-phong-mu-mau", "chup-anh-webcam", "chup-anh-ma-nguon", "anh-sang-pdf",
-    "anh-bai-dang-instagram", "anh-story-instagram", "anh-bai-dang-x", "anh-bia-x", "anh-bai-dang-linkedin",
-    "anh-bia-linkedin", "thumbnail-youtube", "anh-bia-kenh-youtube", "tao-anh-mang-xa-hoi",
-    "doi-co-anh-mang-xa-hoi", "tao-anh-dai-dien", "tao-anh-og", "anh-sang-ascii",
-    "anh-sang-base64", "cat-anh-thanh-luoi", "tao-contact-sheet", "tao-sprite-sheet",
+    "compress-image", "convert-image-format", "resize-image", "annotate-image", "add-text-to-image",
+    "meme-generator", "watermark-image", "redact-image", "screenshot-studio", "macos-window-frame",
+    "windows-window-frame", "browser-mockup", "phone-mockup", "laptop-mockup", "favicon-generator",
+    "app-icon-generator", "image-to-ico", "image-metadata-viewer", "remove-image-metadata", "image-dimensions-viewer",
+    "image-viewer", "compare-images", "extract-image-palette", "image-color-picker", "extract-signature",
+    "image-editor", "avif-to-jpg", "avif-to-png", "bmp-to-png", "gif-to-png", "jpg-to-png",
+    "jpg-to-webp", "png-to-jpg", "png-to-webp", "webp-to-jpg", "webp-to-png", "image-effects",
+    "image-filters", "grayscale-image", "sepia-image", "invert-image-colors", "blur-image", "sharpen-image", "emboss-image",
+    "edge-detect-image", "posterize-image", "solarize-image", "threshold-image", "duotone-image",
+    "hue-rotate-image", "gamma-adjust-image", "vignette-image", "film-grain-image", "pixelate-image",
+    "halftone-image", "pencil-sketch-image", "tint-image", "simulate-image-colorblindness", "crop-image", "circle-crop-image",
+    "rotate-image", "flip-image", "round-image-corners", "add-image-border", "remove-image-background", "chroma-key-image", "remove-white-background",
+    "optimize-web-image", "colorblindness-simulator", "webcam-capture", "code-snapshot", "images-to-pdf",
+    "instagram-post-image", "instagram-story-image", "x-post-image", "x-banner-image", "linkedin-post-image",
+    "linkedin-banner-image", "youtube-thumbnail", "youtube-channel-banner", "social-image-designer",
+    "social-image-resizer", "avatar-generator", "og-image-generator", "image-to-ascii",
+    "image-to-base64", "split-image-grid", "contact-sheet-generator", "sprite-sheet-generator",
 }
 PDF_SLUGS = {
-    "gop-pdf", "tach-pdf", "quan-ly-trang-pdf", "sap-xep-trang-pdf", "xoa-trang-pdf", "trich-trang-pdf",
-    "xoay-trang-pdf", "dao-nguoc-trang-pdf", "nhan-ban-trang-pdf", "tach-trang-chan-le-pdf",
-    "xoa-trang-trong-pdf", "xen-ke-trang-pdf", "nen-pdf", "so-sanh-pdf", "chinh-sua-pdf", "chu-thich-pdf",
-    "ky-ten-pdf", "che-thong-tin-pdf", "dat-mat-khau-pdf", "go-mat-khau-pdf", "gioi-han-quyen-pdf",
-    "doi-mat-khau-pdf", "xoa-metadata-pdf", "lam-phang-pdf", "dem-trang-pdf", "kich-thuoc-trang-pdf",
-    "phien-ban-pdf", "cau-truc-pdf", "phong-chu-pdf", "phan-tich-dung-luong-pdf", "soi-doi-tuong-pdf",
-    "kiem-tra-mau-pdf", "tep-dinh-kem-pdf", "pdf-sang-jpg", "pdf-sang-png", "pdf-sang-webp",
-    "chup-trang-pdf", "trich-anh-tu-pdf", "pdf-sang-van-ban", "pdf-sang-html", "dem-tu-pdf",
-    "danh-so-trang-pdf", "dau-trang-chan-trang-pdf", "danh-so-bates-pdf", "dong-dau-ngay-pdf",
-    "chen-watermark-pdf", "cat-le-pdf", "doi-kho-giay-pdf", "them-le-pdf", "ghep-nhieu-trang-1-to-pdf",
-    "in-booklet-pdf", "bo-cong-cu-pdf", "doc-pdf", "trinh-chieu-pdf", "pdf-thanh-anh",
+    "merge-pdf", "split-pdf", "manage-pdf-pages", "reorder-pdf-pages", "delete-pdf-pages", "extract-pdf-pages",
+    "rotate-pdf-pages", "reverse-pdf-pages", "duplicate-pdf-pages", "split-pdf-odd-even",
+    "remove-blank-pdf-pages", "interleave-pdf-pages", "compress-pdf", "compare-pdf", "edit-pdf", "annotate-pdf",
+    "sign-pdf", "redact-pdf", "protect-pdf", "unlock-pdf", "restrict-pdf-permissions",
+    "change-pdf-password", "remove-pdf-metadata", "flatten-pdf", "count-pdf-pages", "pdf-page-dimensions",
+    "pdf-version-checker", "pdf-structure-inspector", "pdf-font-inspector", "pdf-size-analyzer", "pdf-object-inspector",
+    "pdf-color-inspector", "pdf-attachments", "pdf-to-jpg", "pdf-to-png", "pdf-to-webp",
+    "snapshot-pdf-page", "extract-pdf-images", "pdf-to-text", "pdf-to-html", "count-pdf-words",
+    "number-pdf-pages", "pdf-header-footer", "pdf-bates-numbering", "pdf-date-stamp",
+    "watermark-pdf", "crop-pdf-margins", "resize-pdf-pages", "add-pdf-margins", "pdf-nup-layout",
+    "pdf-booklet-imposition", "pdf-toolkit", "pdf-reader", "pdf-presenter", "pdf-to-images",
 }
 
 
@@ -253,45 +253,45 @@ def sample_input(slug: str, meta: dict, fx: dict) -> dict:
     }
     if slug in IMAGE_SLUGS:
         inp.pop("files", None)
-        inp["file_base64"] = fx["avif"] if slug in {"avif-sang-jpg", "avif-sang-png"} else fx["png"]
+        inp["file_base64"] = fx["avif"] if slug in {"avif-to-jpg", "avif-to-png"} else fx["png"]
     if slug in PDF_SLUGS:
         inp.pop("files", None)
         inp["file_base64"] = fx["pdf"]
         inp["pages"] = [1]
-    if slug in {"pdf-sang-jpg", "pdf-sang-png", "pdf-sang-webp", "chup-trang-pdf", "pdf-thanh-anh"}:
+    if slug in {"pdf-to-jpg", "pdf-to-png", "pdf-to-webp", "snapshot-pdf-page", "pdf-to-images"}:
         inp["dpi"] = 72
-    if slug in {"so-sanh-pdf"}:
+    if slug in {"compare-pdf"}:
         inp["left"] = fx["pdf"]
         inp["right"] = fx["pdf"]
-    if slug in {"gop-pdf", "xen-ke-trang-pdf"}:
+    if slug in {"merge-pdf", "interleave-pdf-pages"}:
         inp["files"] = [{"name": "a.pdf", "file_base64": fx["pdf"]}, {"name": "b.pdf", "file_base64": fx["pdf"]}]
-    if slug in {"ghep-nhieu-anh", "ghep-anh-man-hinh-ngang", "ghep-anh-man-hinh-doc", "tao-contact-sheet", "tao-sprite-sheet"}:
+    if slug in {"merge-images", "stitch-images-horizontal", "stitch-images-vertical", "contact-sheet-generator", "sprite-sheet-generator"}:
         inp["files"] = [{"name": "a.png", "file_base64": fx["png"]}, {"name": "b.png", "file_base64": fx["png"]}]
-    if slug in {"cat-anh-hang-loat", "doi-kich-thuoc-hang-loat", "xoay-anh-hang-loat", "bien-doi-anh", "xu-ly-anh-hang-loat"}:
+    if slug in {"batch-crop-images", "batch-resize-images", "batch-rotate-images", "transform-image", "batch-image-processor"}:
         inp["files"] = [{"name": "a.png", "file_base64": fx["png"]}]
-    if slug in {"tao-gif-tu-anh"}:
+    if slug in {"images-to-gif"}:
         inp["files"] = [{"name": "a.png", "file_base64": fx["png"]}, {"name": "b.png", "file_base64": fx["png"]}]
-    if slug in {"tach-khung-gif"}:
+    if slug in {"extract-gif-frames"}:
         inp["file_base64"] = fx["gif"]
-    if slug in {"quet-ma-qr"}:
+    if slug in {"qr-barcode-scanner"}:
         inp["file_base64"] = fx["qr"]
-    if slug in {"anh-sang-pdf"}:
+    if slug in {"images-to-pdf"}:
         inp["files"] = [{"name": "a.png", "file_base64": fx["png"]}]
-    if slug in {"tao-tep-zip"}:
+    if slug in {"create-zip"}:
         inp["files"] = [{"name": "a.txt", "file_base64": b64("hello")}, {"name": "b.txt", "file_base64": b64("world")}]
-    if slug in {"xem-noi-dung-zip", "giai-nen-zip"}:
+    if slug in {"list-zip-contents", "extract-zip"}:
         inp["file_base64"] = fx["zip"]
-    if slug in {"tinh-ma-bam-tep", "xem-ma-hex", "tra-cuu-mime", "nhan-dien-loai-tep", "kiem-tra-tep", "xem-exif-anh", "xoa-exif-anh", "ma-hoa-tep", "giai-ma-tep"}:
-        inp["file_base64"] = fx["png"] if slug in {"xem-exif-anh", "xoa-exif-anh"} else b64("hello")
-    if slug == "giai-ma-tep":
+    if slug in {"file-hash-calculator", "hex-viewer", "mime-type-lookup", "detect-file-type", "inspect-file", "image-exif-viewer", "remove-image-exif", "encrypt-file", "decrypt-file"}:
+        inp["file_base64"] = fx["png"] if slug in {"image-exif-viewer", "remove-image-exif"} else b64("hello")
+    if slug == "decrypt-file":
         inp["file_base64"] = b64(fx["enc_file"]) if fx.get("enc_file") else b64(fx["enc_text"])
-    if slug in {"tao-cum-mat-khau", "tao-ma-pin", "tao-mat-khau"}:
+    if slug in {"passphrase-generator", "pin-generator", "password-generator"}:
         inp["count"] = 2
-    if slug in {"tao-ma-ean", "tao-ma-upc"}:
+    if slug in {"ean-barcode-generator", "upc-barcode-generator"}:
         inp["text"] = "123456789012"
-    if slug in {"tao-ma-vach", "ma-qr"}:
+    if slug in {"barcode-generator", "qr-generator"}:
         inp["text"] = "https://example.com"
-    if slug == "tao-ma-qr-chuyen-nghiep":
+    if slug == "pro-qr-generator":
         inp.update({
             "url": "https://infiniteagentlabs.com",
             "preset": "adobe-modern",
@@ -304,183 +304,183 @@ def sample_input(slug: str, meta: dict, fx: dict) -> dict:
             "size": 512,
             "formats": ["all"],
         })
-    if slug == "tao-ma-vach":
+    if slug == "barcode-generator":
         inp["format"] = "CODE128"
     if slug == "vietqr":
         inp.update({"bank_bin": "970436", "account": "123456789", "amount": "50000", "message": "test"})
-    if slug in {"giai-ma-base64"}:
+    if slug in {"base64-decode"}:
         inp["text"] = "eGluIGNow6Bv"
-    if slug in {"ma-hoa-base32", "giai-ma-base32"}:
+    if slug in {"base32-encode", "giai-ma-base32"}:
         inp["text"] = "JBSWY3DP"
-    if slug in {"hex-sang-van-ban"}:
+    if slug in {"hex-to-text"}:
         inp["text"] = "68656c6c6f"
-    if slug in {"chuyen-van-ban-nhi-phan"}:
+    if slug in {"text-binary-converter"}:
         inp["text"] = "hello"
-    if slug in {"chuyen-van-ban-bat-phan"}:
+    if slug in {"text-octal-converter"}:
         inp["text"] = "hello"
-    if slug in {"giai-ma-url"}:
+    if slug in {"url-decode"}:
         inp["text"] = "xin%20ch%C3%A0o"
-    if slug in {"giai-ma-thuc-the-html"}:
+    if slug in {"html-entity-decode"}:
         inp["text"] = "&lt;b&gt;hi&lt;/b&gt;"
-    if slug in {"thoat-ky-tu-unicode"}:
+    if slug in {"unicode-escape"}:
         inp["text"] = r"\u0041\u0042"
-    if slug in {"giai-ma-van-ban"}:
+    if slug in {"decrypt-text"}:
         inp["text"] = fx["enc_text"]
-    if slug in {"so-sanh-van-ban", "so-sanh-markdown", "so-sanh-van-ban-diff", "so-sanh-json"}:
+    if slug in {"compare-text", "compare-markdown", "text-diff", "compare-json"}:
         inp["left"] = "dòng một\ndòng hai"
         inp["right"] = "dòng một\ndòng ba"
-    if slug in {"so-sanh-json"}:
+    if slug in {"compare-json"}:
         inp["left"] = {"a": 1, "b": [2]}
         inp["right"] = {"a": 1, "b": [3]}
-    if slug in {"so-sanh-hai-tep"}:
+    if slug in {"compare-files"}:
         inp["left"] = b64("hello")
         inp["right"] = b64("world")
-    if slug in {"giai-ma-jwt", "kiem-tra-an-toan-jwt"}:
+    if slug in {"jwt-decode", "jwt-security-checker"}:
         inp["token"] = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ4In0.abc"
-    if slug in {"tao-jwt"}:
+    if slug in {"jwt-generator"}:
         inp["secret"] = "secret"
         inp["claims"] = {"sub": "x"}
-    if slug in {"dat-mat-khau-pdf", "gioi-han-quyen-pdf", "doi-mat-khau-pdf"}:
+    if slug in {"protect-pdf", "restrict-pdf-permissions", "change-pdf-password"}:
         inp["password"] = "test-password"
-    if slug == "doi-mat-khau-pdf":
+    if slug == "change-pdf-password":
         inp["new_password"] = "new-test-password"
-    if slug == "go-mat-khau-pdf":
+    if slug == "unlock-pdf":
         inp["file_base64"] = fx["enc_pdf"]
         inp["password"] = "test-password"
-    if slug in {"word-sang-pdf"}:
+    if slug in {"word-to-pdf"}:
         inp["file_base64"] = fx["docx"]
-    if slug in {"powerpoint-sang-pdf"}:
+    if slug in {"powerpoint-to-pdf"}:
         inp["file_base64"] = fx["pptx"]
-    if slug in {"kiem-tra-font", "phoi-font-chu"}:
+    if slug in {"font-inspector", "font-pairing"}:
         inp["file_base64"] = fx["font"]
-    if slug in {"chay-javascript", "san-choi-html-css-js"}:
+    if slug in {"javascript-runner", "web-playground"}:
         inp["text"] = "console.log(1+1)"
-    if slug == "kiem-tra-ban-phim":
+    if slug == "keyboard-tester":
         inp.update({"key": "Enter", "code": "Enter"})
-    if slug == "gui-yeu-cau-http":
+    if slug == "http-request":
         inp.update({"url": "http://127.0.0.1:37712/healthz", "method": "GET"})
-    if slug in {"ghi-am-giong-noi"}:
+    if slug in {"voice-recorder"}:
         inp["file_base64"] = fx["wav"]
-    if slug in {"quay-video-webcam", "quay-man-hinh", "tach-khung-hinh-video", "anh-thu-nho-video"}:
+    if slug in {"webcam-recorder", "screen-recorder", "extract-video-frames", "video-thumbnail"}:
         inp["frames"] = [fx["png"], fx["png"]]
-    if slug in {"xem-thong-tin-video", "chuyen-dinh-dang-video", "cat-video", "nen-video", "tach-am-thanh-tu-video", "tach-khung-hinh-video", "anh-thu-nho-video"} and fx.get("mp4"):
+    if slug in {"xem-thong-tin-video", "chuyen-dinh-dang-video", "cat-video", "nen-video", "tach-am-thanh-tu-video", "extract-video-frames", "video-thumbnail"} and fx.get("mp4"):
         inp["file_base64"] = fx["mp4"]
-    if slug in {"xem-thong-tin-am-thanh", "anh-song-am", "pho-tan-so-am-thanh"}:
+    if slug in {"audio-info", "audio-waveform-image", "audio-spectrogram"}:
         inp["file_base64"] = fx["wav"]
-    if slug in {"ve-pixel-art"}:
+    if slug in {"pixel-art-drawer"}:
         inp["grid"] = [["#000000", "#ffffff"], ["#ff0000", "#00ff00"]]
         inp["scale"] = 8
-    if slug in {"tao-anh-mang-xa-hoi", "doi-co-anh-mang-xa-hoi", "tao-anh-dai-dien"}:
+    if slug in {"social-image-designer", "social-image-resizer", "avatar-generator"}:
         inp["file_base64"] = fx["png"]
         inp["width"] = 200
         inp["height"] = 200
-    if slug in {"tao-anh-gia-lap", "tao-hoa-tiet-svg", "tao-nen-css", "tao-mesh-gradient", "tao-hinh-nen-gradient", "tao-texture-nhieu"}:
+    if slug in {"placeholder-image-generator", "svg-pattern-generator", "css-pattern-background", "mesh-gradient-generator", "gradient-wallpaper-generator", "noise-texture-generator"}:
         inp["width"] = 120
         inp["height"] = 80
-    if slug in {"tra-ma-trang-thai-http"}:
+    if slug in {"http-status-lookup"}:
         inp["code"] = 404
-    if slug in {"tra-header-http"}:
+    if slug in {"http-header-lookup"}:
         inp["header"] = "content-type"
-    if slug in {"phan-tich-dung-luong", "tim-tep-trung-lap"}:
+    if slug in {"analyze-storage-size", "find-duplicate-files"}:
         inp["files"] = [{"name": "a.txt", "file_base64": b64("hello")}, {"name": "b.txt", "file_base64": b64("hello")}]
-    if slug == "doi-ten-tep-hang-loat":
+    if slug == "batch-rename-files":
         inp["names"] = ["a.txt", "b.txt"]
-    if slug == "xem-cau-truc-thu-muc":
+    if slug == "directory-tree-viewer":
         inp["paths"] = ["a/b.txt", "a/c.txt", "d/e.txt"]
-    if slug in {"tao-anh-gia-lap"}:
+    if slug in {"placeholder-image-generator"}:
         inp["text"] = "120x80"
-    if slug in {"so-sanh-hai-anh", "so-sanh-hai-tep"}:
-        inp["left"] = fx["png"] if slug == "so-sanh-hai-anh" else b64("hello")
-        inp["right"] = fx["png"] if slug == "so-sanh-hai-anh" else b64("world")
-    if slug == "go-mat-khau-pdf":
+    if slug in {"compare-images", "compare-files"}:
+        inp["left"] = fx["png"] if slug == "compare-images" else b64("hello")
+        inp["right"] = fx["png"] if slug == "compare-images" else b64("world")
+    if slug == "unlock-pdf":
         inp["file_base64"] = fx["enc_pdf"]
-    if slug in {"giai-ma-tep"}:
+    if slug in {"decrypt-file"}:
         inp["file_base64"] = b64(fx["enc_file"]) if fx.get("enc_file") else b64(fx["enc_text"])
-    if slug in {"giai-ma-van-ban"}:
+    if slug in {"decrypt-text"}:
         inp["text"] = fx["enc_text"]
-    if slug in {"json-sang-csv", "json-sang-sql", "json-sang-typescript"}:
+    if slug in {"json-to-csv", "json-to-sql", "json-to-typescript"}:
         inp["json"] = '[{"a":1},{"a":2}]'
-    if slug in {"gop-cot-csv"}:
+    if slug in {"merge-csv-columns"}:
         inp["columns"] = ["name"]
-    if slug in {"tach-cot-csv"}:
+    if slug in {"split-csv-column"}:
         inp["column"] = "name"
-    if slug in {"phan-tich-semver", "so-sanh-semver"}:
+    if slug in {"semver-parser", "compare-semver"}:
         inp.update({"version": "1.2.3", "a": "1.2.3", "b": "1.3.0"})
-    if slug in {"chuyen-doi-curl", "tao-lenh-curl", "tao-ma-fetch", "tao-ma-axios", "tao-lenh-httpie"}:
+    if slug in {"curl-converter", "curl-generator", "fetch-code-generator", "axios-code-generator", "httpie-generator"}:
         inp.update({"url": "https://example.com/api", "method": "GET", "headers": {"Accept": "application/json"}})
-    if slug in {"chuyen-doi-dia-chi-ip", "dai-ip-sang-cidr", "tinh-ipv6", "tinh-subnet", "chia-cidr"}:
+    if slug in {"ip-address-converter", "ip-range-to-cidr", "ipv6-calculator", "ipv4-subnet-calculator", "cidr-splitter"}:
         inp.update({"ip": "192.168.1.10", "cidr": "192.168.1.0/24", "parts": 4})
-    if slug == "dai-ip-sang-cidr":
+    if slug == "ip-range-to-cidr":
         inp.update({"start": "192.168.1.0", "end": "192.168.1.255"})
-    if slug in {"doi-he-co-so"}:
+    if slug in {"number-base-converter"}:
         inp.update({"value": "10", "from": 10})
-    if slug in {"tinh-quyen-chmod"}:
+    if slug in {"chmod-calculator"}:
         inp["mode"] = "755"
-    if slug in {"cong-tru-thoi-gian"}:
+    if slug in {"time-add-subtract"}:
         inp["time"] = "10:30"
         inp["minutes"] = 30
-    if slug in {"doi-mui-gio"}:
+    if slug in {"timezone-converter"}:
         inp.update({"datetime": "2026-01-01 10:00:00", "from": "Asia/Ho_Chi_Minh", "to": "UTC"})
-    if slug in {"vong-quay-ngau-nhien"}:
+    if slug in {"random-wheel"}:
         inp["items"] = ["A", "B", "C"]
-    if slug in {"so-sanh-don-gia"}:
+    if slug in {"compare-unit-price"}:
         inp["items"] = [{"name": "Gói nhỏ", "qty": 2, "price": 100}, {"name": "Gói lớn", "qty": 3, "price": 120}]
-    if slug == "doi-so-la-ma":
+    if slug == "roman-numeral-converter":
         inp["text"] = "2026"
-    if slug == "tinh-chi-so-bmi":
+    if slug == "bmi-calculator":
         inp.update({"weight": 65, "height": 170})
-    if slug == "tinh-luoi-cot":
+    if slug == "css-grid-calculator":
         inp.update({"width": 1200, "columns": 12, "gutter": 24, "margin": 16})
-    if slug in {"tinh-logarit"}:
+    if slug in {"logarithm-calculator"}:
         inp.update({"x": 100, "base": 10})
-    if slug in {"tinh-bien-loi-nhuan"}:
+    if slug in {"profit-margin-calculator"}:
         inp.update({"revenue": 1000, "cost": 600})
-    if slug in {"diem-hoa-von"}:
+    if slug in {"break-even-calculator"}:
         inp.update({"fixed": 1000, "price": 10, "variable": 6})
-    if slug in {"tinh-cpc"}:
+    if slug in {"cpc-calculator"}:
         inp["clicks"] = 100
-    if slug in {"tinh-cpm", "tinh-ctr"}:
+    if slug in {"cpm-calculator", "ctr-calculator"}:
         inp["impressions"] = 10000
         inp["clicks"] = 100
-    if slug in {"ty-le-chuyen-doi"}:
+    if slug in {"conversion-rate-calculator"}:
         inp.update({"conversions": 10, "visitors": 1000})
-    if slug in {"tinh-roas"}:
+    if slug in {"roas-calculator"}:
         inp.update({"revenue": 1000, "spend": 200})
-    if slug in {"tinh-markup"}:
+    if slug in {"markup-calculator"}:
         inp.update({"cost": 100, "price": 150})
-    if slug in {"tinh-roi"}:
+    if slug in {"roi-calculator"}:
         inp.update({"cost": 100, "gain": 150})
-    if slug in {"tinh-cagr"}:
+    if slug in {"cagr-calculator"}:
         inp.update({"start": 100, "end": 200, "years": 3})
-    if slug in {"tinh-pace-chay-bo"}:
+    if slug in {"running-pace-calculator"}:
         inp.update({"distance": 5, "minutes": 25})
-    if slug in {"trung-binh-co-trong-so"}:
+    if slug in {"weighted-average-calculator"}:
         inp.update({"values": [1, 2, 3], "weights": [1, 1, 1]})
-    if slug in {"phan-tram-thay-doi"}:
+    if slug in {"percentage-change-calculator"}:
         inp.update({"old": 100, "new": 120})
-    if slug in {"tinh-bien-loi-nhuan"}:
+    if slug in {"profit-margin-calculator"}:
         inp.update({"revenue": 1000, "cost": 600})
-    if slug in {"tao-ma-ean"}:
+    if slug in {"ean-barcode-generator"}:
         inp["text"] = "4006381333931"
         inp["format"] = "EAN13"
-    if slug in {"tao-ma-upc"}:
+    if slug in {"upc-barcode-generator"}:
         inp["text"] = "036000291452"
         inp["format"] = "UPCA"
-    if slug in {"unescape-chuoi-json"}:
+    if slug in {"unescape-json-string"}:
         inp["text"] = "hello"
-    if slug in {"doi-don-vi-chieu-dai"}:
+    if slug in {"length-converter"}:
         inp.update({"from": "m", "to": "cm"})
-    if slug in {"doi-don-vi-khoi-luong"}:
+    if slug in {"mass-converter"}:
         inp.update({"from": "kg", "to": "g"})
-    if slug in {"doi-don-vi-dien-tich"}:
+    if slug in {"area-converter"}:
         inp.update({"from": "m2", "to": "cm2"})
-    if slug in {"doi-don-vi-the-tich"}:
+    if slug in {"volume-converter"}:
         inp.update({"from": "l", "to": "ml"})
-    if slug in {"doi-don-vi-toc-do"}:
+    if slug in {"speed-converter"}:
         inp.update({"from": "kmh", "to": "mps"})
-    if slug in {"doi-don-vi-nhiet-do"}:
+    if slug in {"temperature-converter"}:
         inp.update({"from": "c", "to": "f"})
-    if slug in {"doi-don-vi-du-lieu"}:
+    if slug in {"data-size-converter"}:
         inp.update({"from": "mib", "to": "mb"})
     return inp
 
@@ -488,7 +488,7 @@ def sample_input(slug: str, meta: dict, fx: dict) -> dict:
 def classify(slug: str, valid: dict, empty: dict) -> str:
     if valid.get("code") == "TIMEOUT":
         return "TIMEOUT"
-    if slug == "gui-yeu-cau-http":
+    if slug == "http-request":
         if valid.get("code") == "NETWORK_DENIED":
             return "PASS"
         return "FAIL"
@@ -518,7 +518,7 @@ def main():
             status = classify(slug, valid, empty)
             message = valid.get("message", "")
             ok_flag = valid.get("ok", False)
-            if slug == "gui-yeu-cau-http":
+            if slug == "http-request":
                 if valid.get("code") == "NETWORK_DENIED":
                     ok_flag = True
                     message = f"expected SSRF block (NETWORK_DENIED): {message}"

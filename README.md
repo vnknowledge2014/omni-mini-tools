@@ -13,7 +13,7 @@ Bộ **522 công cụ tiện ích Rust native** do **Infinite Agent Labs** thi�
 | Gateway | `omni-utility-server` đa chế độ (`EmbeddedGateway`, `TransportModeController`, `/graphql`, `/mcp`, `/a2a`, `/ag-ui`, `/artifacts/{id}/{filename}`, `--stdio`; mặc định bật `ipc`, `cua`, `federation-peer`, `s1`) |
 | Bảo mật & Policy | Cedar (`configs/policies/`), `allow_fs` gating (SEC-C1), `EgressGuard` + `gap-net` SSRF block (SEC-C2), SEC-C3 path traversal guard, SEC-C4 redaction nội dung PDF |
 | Agent | 5 meta-tool (có `omni_utility_task` DAG thật) + `EmbeddedAgent` + **20 AI provider/gateway presets** (Ollama Local/Cloud `gemma4:31b-cloud`, OpenAI, Anthropic, Google Gemini native, OpenRouter, LiteLLM, 9Router, Cloudflare AI Gateway, Vercel AI Gateway, Azure OpenAI, Groq, DeepSeek, Mistral, xAI, Together, Fireworks, vLLM, LM Studio, llama.cpp; fallback chain `providers.toml`) + router VI/EN + System-1 `MEM_CACHE` & `gap-models` + **Laya / Vega-U / `LayaCandle` / Jev / Gemini Decisions** (`gap-s1`) + `A2aTextAgentHandler` (tùy chọn `OMNI_UTILITY_A2A_LLM=1`, `allow_fs = false`) + `Query.gap.decide` |
-| Selftest | **521/521 PASS**, 0 FAIL, 248 artifact (`gui-yeu-cau-http` chặn SSRF `NETWORK_DENIED`, `154` OK / `367` expected error / `0` internal/panic; mốc 521 tool 2026-12-23) — [báo cáo 2026-12-23](docs/reports/521-tool-selftest.md) |
+| Selftest | **521/521 PASS**, 0 FAIL, 248 artifact (`http-request` chặn SSRF `NETWORK_DENIED`, `154` OK / `367` expected error / `0` internal/panic; mốc 521 tool 2026-12-23) — [báo cáo 2026-12-23](docs/reports/521-tool-selftest.md) |
 | Kiểm thử workspace | **196 passed, 0 failed, 0 ignored** (`cargo test --workspace`) |
 | AI Providers & System-1 | `omni-utility providers [list\|check] [--json]`; mẫu [`configs/providers.example.toml`](configs/providers.example.toml) (`api_key_env` only, cấm plaintext secret); Ollama local & cloud `gemma4:31b-cloud`; embeddings `embeddinggemma-2:740m` / `openai_compatible`; Laya S1 `laya_serve`/`vega`, `laya_candle` offline, `jev_lts`, `gemini_decisions` |
 | GAP | v2.0.1 commit `d39280a` (trên tag `v2.0.1` `21f113f`; latest `origin/main`, `M21` + `M20 r7–r12` + `fips204 0.5.2` + declarative `unix`/`stdio`/`ssh` local peers) |
@@ -43,13 +43,13 @@ Yêu cầu:
 ```bash
 # Danh sách / mô tả
 ./target/release/omni-utility list
-./target/release/omni-utility list --category tien-ich --json | jq length   # gồm cả vietqr
-./target/release/omni-utility describe gop-pdf
+./target/release/omni-utility list --category utilities --json | jq length   # gồm cả vietqr
+./target/release/omni-utility describe merge-pdf
 
 # Chạy tool, ghi artifact an toàn (allow_fs: true ở local CLI, SEC-C3 sanitize)
-./target/release/omni-utility run dem-tu --input '{"text":"Xin chào thế giới"}'
-./target/release/omni-utility run ma-qr --input '{"text":"https://example.com","size":512}' --out /tmp/out
-./target/release/omni-utility run tao-ma-qr-chuyen-nghiep --input '{"url":"https://infiniteagentlabs.com","utm_source":"print","preset":"adobe-modern","dot_style":"fluid","marker_border":"leaf","marker_center":"circle","gradient_type":"linear","gradient_colors":["#2563EB","#7C3AED"],"logo_icon":"star","frame":"bottom-banner","frame_text":"QUÉT MÃ NGAY","formats":["all"]}' --out /tmp/out
+./target/release/omni-utility run word-counter --input '{"text":"Xin chào thế giới"}'
+./target/release/omni-utility run qr-generator --input '{"text":"https://example.com","size":512}' --out /tmp/out
+./target/release/omni-utility run pro-qr-generator --input '{"url":"https://infiniteagentlabs.com","utm_source":"print","preset":"adobe-modern","dot_style":"fluid","marker_border":"leaf","marker_center":"circle","gradient_type":"linear","gradient_colors":["#2563EB","#7C3AED"],"logo_icon":"star","frame":"bottom-banner","frame_text":"QUÉT MÃ NGAY","formats":["all"]}' --out /tmp/out
 ./target/release/omni-utility batch --file calls.json
 
 # AI providers & gateways (20 presets + fallback chain; cấu hình mẫu: configs/providers.example.toml)
@@ -78,7 +78,7 @@ Yêu cầu:
 ./target/release/omni-utility hub start [--socket /path/hub.sock] [--config configs/gap.toml]
 ./target/release/omni-utility hub status [--socket /path/hub.sock]
 ./target/release/omni-utility hub stop [--socket /path/hub.sock]
-./target/release/omni-utility exec '{ dem_tu(input: { text: "xin chào" }) { ok result } }' [--vars '{}'] [--framing auto|json|binary] [--no-daemon]
+./target/release/omni-utility exec '{ word_counter(input: { text: "xin chào" }) { ok result } }' [--vars '{}'] [--framing auto|json|binary] [--no-daemon]
 ./target/release/omni-utility exec --batch queries.json [--socket /path/hub.sock]
 ./target/release/omni-utility exec --pipelined queries.json [--socket /path/hub.sock]
 ./target/release/omni-utility mcp --stdio [--config configs/gap.toml]
@@ -108,7 +108,7 @@ Kiểm tra nhanh qua HTTP:
 curl -s http://127.0.0.1:37712/healthz
 curl -s -X POST http://127.0.0.1:37712/graphql \
   -H 'content-type: application/json' \
-  -d '{"query":"{ dem_tu(input: {text: \"xin chào\"}) { ok slug result } }"}'
+  -d '{"query":"{ word_counter(input: {text: \"xin chào\"}) { ok slug result } }"}'
 
 # Artifact binary tải qua route bảo vệ theo digest:
 # GET /artifacts/{id}/{filename}
@@ -116,7 +116,7 @@ curl -s -X POST http://127.0.0.1:37712/graphql \
 
 ### Bảo mật & Cedar Posture
 
-- **Network isolation (`omni_utility_net` / SEC-C2)**: `gui-yeu-cau-http` tách riêng sang branch `TrustTier::T1` (`OpKind::Mutation`), dùng `gap_sec::egress::EgressGuard` + `gap_net::HttpClient` (loại bỏ cờ `allow_private`, chặn loopback/private/IMDS/redirect).
+- **Network isolation (`omni_utility_net` / SEC-C2)**: `http-request` tách riêng sang branch `TrustTier::T1` (`OpKind::Mutation`), dùng `gap_sec::egress::EgressGuard` + `gap_net::HttpClient` (loại bỏ cờ `allow_private`, chặn loopback/private/IMDS/redirect).
 - **Black-box discovery & GraphQL (`GAP-QL`) là cú pháp chính**: mọi kênh `/graphql`, `/mcp` (`gap_query`/`gap_mutate`/`gap_describe`), `/a2a` (`{ data: { gapql } }` lẫn lệnh text `search`, `describe`, `run <slug> <json>`), `/ag-ui` (`forwardedProps.gapql`), và `omni-utility exec` đều chạy `GAP-QL`. `describe` / SDL docstring / `annotations` xuất schema, enum, ví dụ chạy được, và nhãn trust/approval từ `omni_utility_tools::schemas`.
 - **Cedar policies (`configs/policies/{schema.cedarschema,omni-utility.cedar}`)**: kiểm tra `transport_origin`, `tenant`, `scopes`, `trust`, và `sideEffect`; ẩn `omni_utility_net` khỏi caller thiếu `omni-utility:net` / `admin:schema` / `admin:policy` (`INV-05`), và bắt buộc `omni-utility:net` + duyệt hai người (`ApprovalGate`) cho `Execute`/`Mutate` trên `omni_utility_net` (`IRREVERSIBLE`). `omni_utility_gap::approvals` duyệt toàn bộ `pendingApprovals` / `tasks.nodes[*]` tuần tự qua các vòng `decideApproval`.
 - **Gateway hardening**: `configs/gap.toml` cho dev (`allow_anonymous = true`, bật `response_cache`, `policy_dir = "policies"`); `configs/gap.prod.toml` cho prod (`allow_anonymous = false`, tắt gợi ý lỗi GraphQL `GQL-063`, hạn chế introspection `GQL-064`, `four_eyes_approval = true`, PQC TLS `hybrid_preferred`, `[limits.cluster_quota]`).
@@ -156,7 +156,7 @@ docs/registry/          inventory JSON
 
 ## Giới hạn đã biết
 
-- `che-thong-tin-pdf` xoá nội dung text trong content stream trước khi vẽ khối che; PDF mã hoá hoặc dùng Form XObject chưa hỗ trợ sẽ trả `UNSUPPORTED_FORMAT` thay vì che giả.
+- `redact-pdf` xoá nội dung text trong content stream trước khi vẽ khối che; PDF mã hoá hoặc dùng Form XObject chưa hỗ trợ sẽ trả `UNSUPPORTED_FORMAT` thay vì che giả.
 - Tool ghi âm/quay màn hình/webcam cần client gửi PCM/frame; native không tự mở thiết bị.
 - Tách frame video cần client gửi `frames` hoặc bật ffmpeg; xem plan media.
 - Render PDF cần `libpdfium` (`OMNI_UTILITY_PDFIUM`); text extraction dùng `pdf-extract` với fallback `lopdf`.

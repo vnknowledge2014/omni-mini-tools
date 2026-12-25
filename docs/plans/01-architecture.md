@@ -129,7 +129,7 @@ sequenceDiagram
 ```json
 {
   "ok": true,
-  "slug": "dem-tu",
+  "slug": "word-counter",
   "result": { "...": "..." },
   "artifacts": [{"filename":"out.png","mime":"image/png","bytes":1234,"url":"/artifacts/..."}],
   "warnings": [],
@@ -182,7 +182,7 @@ Mã lỗi chuẩn: `INVALID_ARGUMENT`, `UNSUPPORTED_FORMAT`, `TOO_LARGE`, `LIMIT
 
 ## 8. Bảo mật
 
-- Không có network trừ `gui-yeu-cau-http` (SSRF guard: chặn loopback/private/link-local, chỉ http/https, timeout, giới hạn response).
+- Không có network trừ `http-request` (SSRF guard: chặn loopback/private/link-local, chỉ http/https, timeout, giới hạn response).
 - Upload không được thực thi; ZIP chống path traversal; PDF không chạy JavaScript.
 - HTML output (invoice/markdown) escape theo ngữ cảnh; CSP khi serve preview.
 - API key lưu dạng BLAKE3 hash; so sánh constant-time; mặc định bind loopback.

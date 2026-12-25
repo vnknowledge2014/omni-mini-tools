@@ -18,15 +18,15 @@
 
 ## Danh mục
 
-- [Bảo mật](categories/bao-mat.md) — 38 lượt gắn
-- [da-phuong-tien](categories/da-phuong-tien.md) — 17 lượt gắn
-- [Dữ liệu](categories/du-lieu.md) — 40 lượt gắn
-- [Hình ảnh](categories/hinh-anh.md) — 99 lượt gắn
-- [Kinh doanh](categories/kinh-doanh.md) — 36 lượt gắn
-- [Lập trình & Dev](categories/lap-trinh.md) — 137 lượt gắn
-- [mang-xa-hoi](categories/mang-xa-hoi.md) — 34 lượt gắn
+- [Kinh doanh](categories/business.md) — 36 lượt gắn
+- [Dữ liệu](categories/data.md) — 40 lượt gắn
+- [Thiết kế](categories/design.md) — 47 lượt gắn
+- [Lập trình](categories/developer.md) — 137 lượt gắn
+- [Tệp & Lưu trữ](categories/file.md) — 17 lượt gắn
+- [Hình ảnh](categories/image.md) — 99 lượt gắn
+- [Đa phương tiện](categories/media.md) — 17 lượt gắn
 - [PDF](categories/pdf.md) — 61 lượt gắn
-- [Tệp & Lưu trữ](categories/tep.md) — 17 lượt gắn
-- [Thiết kế](categories/thiet-ke.md) — 47 lượt gắn
-- [Tiện ích](categories/tien-ich.md) — 94 lượt gắn
-- [Văn bản](categories/van-ban.md) — 70 lượt gắn
+- [Bảo mật](categories/security.md) — 38 lượt gắn
+- [Mạng xã hội](categories/social.md) — 34 lượt gắn
+- [Văn bản](categories/text.md) — 70 lượt gắn
+- [Tiện ích](categories/utilities.md) — 94 lượt gắn

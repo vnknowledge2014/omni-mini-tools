@@ -496,18 +496,18 @@ const FANCY_STYLES: &[&str] = &[
 
 pub(super) fn fancy_text_tool(slug: &str, input: &Value, t: &str) -> Value {
     let default_style = match slug {
-        "chu-lon-nguoc" => "upside",
-        "chu-in-dam" => str_field(input, &["variant", "style"]).unwrap_or("bold"),
-        "chu-in-nghieng" => str_field(input, &["variant", "style"]).unwrap_or("italic"),
-        "chu-viet-tay" => str_field(input, &["variant", "style"]).unwrap_or("script"),
-        "chu-bong-bong" => match str_field(input, &["variant", "style"]).unwrap_or("white") {
+        "upside-down-text" => "upside",
+        "bold-unicode-text" => str_field(input, &["variant", "style"]).unwrap_or("bold"),
+        "italic-unicode-text" => str_field(input, &["variant", "style"]).unwrap_or("italic"),
+        "script-unicode-text" => str_field(input, &["variant", "style"]).unwrap_or("script"),
+        "bubble-unicode-text" => match str_field(input, &["variant", "style"]).unwrap_or("white") {
             "black" => "circled_black",
             "squared" => "squared",
             "squared_black" => "squared_black",
             _ => "circled",
         },
-        "chu-hoa-nho" => "smallcaps",
-        "chu-gach-ngang" => match str_field(input, &["variant", "style"]).unwrap_or("strike") {
+        "small-caps-text" => "smallcaps",
+        "strikethrough-text" => match str_field(input, &["variant", "style"]).unwrap_or("strike") {
             "slash" => "slash",
             "underline" => "underline",
             "overline" => "overline",
@@ -516,7 +516,7 @@ pub(super) fn fancy_text_tool(slug: &str, input: &Value, t: &str) -> Value {
         _ => str_field(input, &["style", "mode", "op", "kind"]).unwrap_or("bold"),
     };
     let primary = styled(default_style, t);
-    if slug == "chu-kieu-dep" {
+    if slug == "fancy-text-generator" {
         let mut styles = Map::new();
         for &s in FANCY_STYLES {
             styles.insert(s.to_owned(), Value::String(styled(s, t)));

@@ -42,7 +42,7 @@ pub(super) fn crypto_tool(slug: &str, input: &Value, t: &str) -> Result<ToolOutp
     if password.is_empty() {
         return Err(ToolError::field("password", "mật khẩu không được rỗng"));
     }
-    let payload = if slug == "ma-hoa-van-ban" {
+    let payload = if slug == "encrypt-text" {
         crate::crypto::encrypt_text(password, t)?
     } else {
         crate::crypto::decrypt_text(password, t)?
@@ -324,7 +324,7 @@ fn render_mask(orig: &str, cat: &str, tag: &str, mask_style: &str) -> String {
                     .collect();
                 format!("**** **** **** {tail}")
             }
-            "phone" | "cccd" => {
+            "phone" | "national_id" => {
                 let tail: String = orig
                     .chars()
                     .rev()
@@ -400,7 +400,15 @@ pub(super) fn redact_tool(input: &Value, t: &str) -> Value {
                 let lc = item.to_ascii_lowercase();
                 if lc == "all" {
                     for k in [
-                        "email", "card", "cccd", "phone", "ip", "passport", "url", "mst", "money",
+                        "email",
+                        "card",
+                        "national_id",
+                        "phone",
+                        "ip",
+                        "passport",
+                        "url",
+                        "tax_id",
+                        "money",
                     ] {
                         s.insert(k.to_owned());
                     }
@@ -411,7 +419,7 @@ pub(super) fn redact_tool(input: &Value, t: &str) -> Value {
             s
         })
         .unwrap_or_else(|| {
-            ["email", "card", "cccd", "phone", "ip"]
+            ["email", "card", "national_id", "phone", "ip"]
                 .into_iter()
                 .map(ToOwned::to_owned)
                 .collect()
@@ -443,7 +451,7 @@ pub(super) fn redact_tool(input: &Value, t: &str) -> Value {
     if has("phone") {
         push_regex_spans(t, &RE_SENS_PHONE_INTL, 4, "phone", "[SĐT]", &mut candidates);
     }
-    if has("cccd") {
+    if has("national_id") {
         for m in RE_SENS_CCCD.find_iter(t) {
             let prev_is_plus = t[..m.start()].ends_with('+');
             if !prev_is_plus {
@@ -451,7 +459,7 @@ pub(super) fn redact_tool(input: &Value, t: &str) -> Value {
                     start: m.start(),
                     end: m.end(),
                     priority: 5,
-                    cat_key: "cccd",
+                    cat_key: "national_id",
                     tag: "[SỐ GIẤY TỜ]",
                 });
             }
@@ -488,8 +496,15 @@ pub(super) fn redact_tool(input: &Value, t: &str) -> Value {
             &mut candidates,
         );
     }
-    if has("mst") || has("tax_id") {
-        push_regex_spans(t, &RE_SENS_MST, 9, "mst", "[MÃ SỐ THUẾ]", &mut candidates);
+    if has("tax_id") {
+        push_regex_spans(
+            t,
+            &RE_SENS_MST,
+            9,
+            "tax_id",
+            "[MÃ SỐ THUẾ]",
+            &mut candidates,
+        );
     }
     if has("money") {
         push_regex_spans(t, &RE_SENS_MONEY, 10, "money", "[SỐ TIỀN]", &mut candidates);

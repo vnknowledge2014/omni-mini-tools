@@ -59,8 +59,8 @@ fn omni_utility_bin() -> &'static str {
 }
 
 #[test]
-fn list_category_tien_ich_and_kinh_doanh_both_include_vietqr() {
-    for category in ["tien-ich", "kinh-doanh"] {
+fn list_utility_and_business_categories_both_include_vietqr() {
+    for category in ["utilities", "business"] {
         let out = Command::new(omni_utility_bin())
             .args(["list", "--category", category, "--json"])
             .output()
@@ -80,9 +80,9 @@ fn list_category_tien_ich_and_kinh_doanh_both_include_vietqr() {
 }
 
 #[test]
-fn describe_dem_tu_returns_catalog_metadata() {
+fn describe_word_count_tool_returns_catalog_metadata() {
     let out = Command::new(omni_utility_bin())
-        .args(["describe", "dem-tu"])
+        .args(["describe", "word-counter"])
         .output()
         .expect("run omni-utility describe");
     assert!(
@@ -92,8 +92,8 @@ fn describe_dem_tu_returns_catalog_metadata() {
     );
     let meta: serde_json::Value =
         serde_json::from_slice(&out.stdout).expect("describe outputs JSON");
-    assert_eq!(meta["slug"], "dem-tu");
-    assert_eq!(meta["category"], "van-ban");
+    assert_eq!(meta["slug"], "word-counter");
+    assert_eq!(meta["category"], "text");
     assert!(
         meta["input_schema"].is_object(),
         "missing input_schema: {meta}"
@@ -105,7 +105,7 @@ fn describe_dem_tu_returns_catalog_metadata() {
     assert!(
         meta["gapql_example"]
             .as_str()
-            .is_some_and(|s| s.contains("dem_tu(")),
+            .is_some_and(|s| s.contains("word_counter(")),
         "missing gapql_example: {meta}"
     );
     assert_eq!(meta["gap"]["branch"], "omni_utility_text");
@@ -150,22 +150,22 @@ fn cli_approvals_list_and_ask_via_gap_no_daemon() {
     let ask_val: serde_json::Value =
         serde_json::from_slice(&ask_out.stdout).expect("valid ask --via-gap JSON");
     assert_eq!(ask_val["via"], "gap", "{ask_val}");
-    assert_eq!(ask_val["route"]["slug"], "dem-tu", "{ask_val}");
+    assert_eq!(ask_val["route"]["slug"], "word-counter", "{ask_val}");
     assert_eq!(
-        ask_val["response"]["data"]["dem_tu"]["result"]["words"], 4,
+        ask_val["response"]["data"]["word_counter"]["result"]["words"], 4,
         "{ask_val}"
     );
 }
 
 #[test]
-fn run_dem_tu_counts_words() {
+fn run_word_count_tool_counts_words() {
     let out = Command::new(omni_utility_bin())
-        .args(["run", "dem-tu", "--input", r#"{"text":"xin chào"}"#])
+        .args(["run", "word-counter", "--input", r#"{"text":"xin chào"}"#])
         .output()
-        .expect("run omni-utility run dem-tu");
+        .expect("run omni-utility run word-counter");
     assert!(
         out.status.success(),
-        "run dem-tu failed: {}",
+        "run word-counter failed: {}",
         String::from_utf8_lossy(&out.stderr)
     );
     let result: serde_json::Value = serde_json::from_slice(&out.stdout).expect("valid JSON");
@@ -173,22 +173,22 @@ fn run_dem_tu_counts_words() {
 }
 
 #[test]
-fn run_ma_qr_sanitizes_traversal_filename_strictly_inside_out_dir() {
+fn run_qr_generator_sanitizes_traversal_filename_strictly_inside_out_dir() {
     let dir = TempDir::new("sec-c3");
     let out = Command::new(omni_utility_bin())
         .args([
             "run",
-            "ma-qr",
+            "qr-generator",
             "--input",
             r#"{"text":"x","filename":"../../.zshrc"}"#,
             "--out",
             dir.path().to_str().expect("utf8 path"),
         ])
         .output()
-        .expect("run omni-utility run ma-qr");
+        .expect("run omni-utility run qr-generator");
     assert!(
         out.status.success(),
-        "run ma-qr failed: {}",
+        "run qr-generator failed: {}",
         String::from_utf8_lossy(&out.stderr)
     );
 
@@ -215,9 +215,9 @@ fn run_local_cli_allows_reading_local_file() {
     std::fs::write(&sample, b"AB").expect("write sample file");
     let input = serde_json::json!({ "path": sample }).to_string();
     let out = Command::new(omni_utility_bin())
-        .args(["run", "xem-ma-hex", "--input", &input])
+        .args(["run", "hex-viewer", "--input", &input])
         .output()
-        .expect("run xem-ma-hex");
+        .expect("run hex-viewer");
     assert!(
         out.status.success(),
         "local CLI path read failed: {}",
@@ -234,7 +234,7 @@ fn run_local_cli_allows_reading_local_file() {
 #[test]
 fn run_stdin_invalid_utf8_exits_cleanly_without_panic() {
     let mut child = Command::new(omni_utility_bin())
-        .args(["run", "dem-tu", "--stdin"])
+        .args(["run", "word-counter", "--stdin"])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -258,7 +258,7 @@ fn batch_executes_multiple_calls() {
     let batch_file = dir.path().join("calls.json");
     std::fs::write(
         &batch_file,
-        r#"{"calls":[{"slug":"dem-tu","input":{"text":"xin chào"}},{"slug":"chuyen-chu-hoa","input":{"text":"omni-utility"}}]}"#,
+        r#"{"calls":[{"slug":"word-counter","input":{"text":"xin chào"}},{"slug":"to-uppercase","input":{"text":"omni-utility"}}]}"#,
     )
     .expect("write batch file");
 
@@ -298,7 +298,7 @@ fn ask_direct_execution_writes_artifacts_to_out_dir() {
         String::from_utf8_lossy(&out.stderr)
     );
     let payload: serde_json::Value = serde_json::from_slice(&out.stdout).expect("valid JSON");
-    assert_eq!(payload["route"]["slug"], "ma-qr");
+    assert_eq!(payload["route"]["slug"], "qr-generator");
     assert_eq!(payload["result"]["payload"], "https://example.com");
     assert!(dir.path().join("qr.png").is_file());
     assert!(dir.path().join("qr.svg").is_file());
@@ -333,13 +333,13 @@ fn load_env_file_trims_both_keys_and_values() {
 }
 
 #[test]
-fn exec_no_daemon_runs_dem_tu_and_blocks_local_fs() {
+fn exec_no_daemon_runs_word_count_and_blocks_local_fs() {
     let home = TempDir::new("exec-home");
     let out = Command::new(omni_utility_bin())
         .args([
             "exec",
             "--no-daemon",
-            r#"{ dem_tu(input: { text: "xin chào" }) { ok result } }"#,
+            r#"{ word_counter(input: { text: "xin chào" }) { ok result } }"#,
         ])
         .env("HOME", home.path())
         .output()
@@ -351,15 +351,15 @@ fn exec_no_daemon_runs_dem_tu_and_blocks_local_fs() {
     );
     let resp: serde_json::Value =
         serde_json::from_slice(&out.stdout).expect("valid GraphqlResponse JSON");
-    assert_eq!(resp["data"]["dem_tu"]["ok"], true);
-    assert_eq!(resp["data"]["dem_tu"]["result"]["words"], 2);
+    assert_eq!(resp["data"]["word_counter"]["ok"], true);
+    assert_eq!(resp["data"]["word_counter"]["result"]["words"], 2);
 
     // GAP execution keeps allow_fs: false (SEC-C1)
     let fs_probe = Command::new(omni_utility_bin())
         .args([
             "exec",
             "--no-daemon",
-            r#"{ xem_ma_hex(input: { path: "/etc/passwd" }) { ok error { code } } }"#,
+            r#"{ hex_viewer(input: { path: "/etc/passwd" }) { ok error { code } } }"#,
         ])
         .env("HOME", home.path())
         .output()
@@ -470,7 +470,7 @@ fn hub_start_status_exec_and_stop_lifecycle() {
             sock_path.to_str().expect("utf8 sock"),
             "--vars",
             r#"{"in":{"text":"xin chào hub"}}"#,
-            r#"query($in: JSON) { dem_tu(input: $in) { ok result } }"#,
+            r#"query($in: JSON) { word_counter(input: $in) { ok result } }"#,
         ])
         .env("HOME", &home)
         .output()
@@ -482,8 +482,8 @@ fn hub_start_status_exec_and_stop_lifecycle() {
     );
     let resp: serde_json::Value =
         serde_json::from_slice(&exec_out.stdout).expect("valid exec JSON");
-    assert_eq!(resp["data"]["dem_tu"]["ok"], true);
-    assert_eq!(resp["data"]["dem_tu"]["result"]["words"], 3);
+    assert_eq!(resp["data"]["word_counter"]["ok"], true);
+    assert_eq!(resp["data"]["word_counter"]["result"]["words"], 3);
 
     let stop_out = Command::new(omni_utility_bin())
         .args([
@@ -630,7 +630,7 @@ fn cli_hub_gapb_v1_binary_exec_and_status() {
             sock_path.to_str().expect("utf8 sock"),
             "--framing",
             "binary",
-            r#"{ dem_tu(input: { text: "xin chào việt nam" }) { ok result } }"#,
+            r#"{ word_counter(input: { text: "xin chào việt nam" }) { ok result } }"#,
         ])
         .env("HOME", &home)
         .output()
@@ -642,8 +642,8 @@ fn cli_hub_gapb_v1_binary_exec_and_status() {
     );
     let bin_resp: serde_json::Value =
         serde_json::from_slice(&bin_out.stdout).expect("valid binary exec JSON");
-    assert_eq!(bin_resp["data"]["dem_tu"]["ok"], true);
-    assert_eq!(bin_resp["data"]["dem_tu"]["result"]["words"], 4);
+    assert_eq!(bin_resp["data"]["word_counter"]["ok"], true);
+    assert_eq!(bin_resp["data"]["word_counter"]["result"]["words"], 4);
 
     let json_out = Command::new(omni_utility_bin())
         .args([
@@ -651,7 +651,7 @@ fn cli_hub_gapb_v1_binary_exec_and_status() {
             "--socket",
             sock_path.to_str().expect("utf8 sock"),
             "--framing=json",
-            r#"{ dem_tu(input: { text: "xin chào" }) { ok result } }"#,
+            r#"{ word_counter(input: { text: "xin chào" }) { ok result } }"#,
         ])
         .env("HOME", &home)
         .output()
@@ -663,8 +663,8 @@ fn cli_hub_gapb_v1_binary_exec_and_status() {
     );
     let json_resp: serde_json::Value =
         serde_json::from_slice(&json_out.stdout).expect("valid json exec JSON");
-    assert_eq!(json_resp["data"]["dem_tu"]["ok"], true);
-    assert_eq!(json_resp["data"]["dem_tu"]["result"]["words"], 2);
+    assert_eq!(json_resp["data"]["word_counter"]["ok"], true);
+    assert_eq!(json_resp["data"]["word_counter"]["result"]["words"], 2);
 
     let stop_out = Command::new(omni_utility_bin())
         .args([
@@ -801,9 +801,10 @@ fn cli_search_decide_and_schema_no_daemon() {
         .as_array()
         .expect("hits array");
     assert!(
-        hits.iter()
-            .any(|h| h["name"].as_str().is_some_and(|n| n.contains("dem_tu"))),
-        "expected dem_tu in search hits: {search_json}"
+        hits.iter().any(|h| h["name"]
+            .as_str()
+            .is_some_and(|n| n.contains("word_counter"))),
+        "expected word_counter in search hits: {search_json}"
     );
 
     let schema_out = Command::new(omni_utility_bin())
@@ -901,9 +902,9 @@ fn cli_exec_batch_and_pipelined_over_gapb_v1_hub() {
     std::fs::write(
         &batch_path,
         serde_json::json!([
-            { "query": r#"{ dem_tu(input: { text: "một hai ba" }) { ok result } }"# },
-            { "query": r#"query($in: JSON) { ma_hoa_base64(input: $in) { ok result } }"#, "variables": { "in": { "text": "omni-utility" } } },
-            { "query": r#"{ chuyen_chu_hoa(input: { text: "Xin Chào" }) { ok result } }"# }
+            { "query": r#"{ word_counter(input: { text: "một hai ba" }) { ok result } }"# },
+            { "query": r#"query($in: JSON) { base64_encode(input: $in) { ok result } }"#, "variables": { "in": { "text": "omni-utility" } } },
+            { "query": r#"{ to_uppercase(input: { text: "Xin Chào" }) { ok result } }"# }
         ])
         .to_string(),
     )
@@ -976,9 +977,9 @@ fn cli_exec_batch_and_pipelined_over_gapb_v1_hub() {
             serde_json::from_slice(&out.stdout).expect("valid array response");
         let resps = arr.as_array().expect("response array");
         assert_eq!(resps.len(), 3, "{flag}: {arr}");
-        assert_eq!(resps[0]["data"]["dem_tu"]["result"]["words"], 3);
-        assert_eq!(resps[1]["data"]["ma_hoa_base64"]["ok"], true);
-        assert_eq!(resps[2]["data"]["chuyen_chu_hoa"]["ok"], true);
+        assert_eq!(resps[0]["data"]["word_counter"]["result"]["words"], 3);
+        assert_eq!(resps[1]["data"]["base64_encode"]["ok"], true);
+        assert_eq!(resps[2]["data"]["to_uppercase"]["ok"], true);
     }
 
     let search_bin = Command::new(omni_utility_bin())
@@ -1053,7 +1054,7 @@ fn cli_ngc_stdio_ndjson_health_describe_and_query_roundtrip() {
             "id":3,
             "method":"gap.ngc.Query",
             "params":{
-                "operation":"dem_tu",
+                "operation":"word_counter",
                 "arguments":{"input":{"text":"xin chào thế giới"}}
             }
         }),
@@ -1115,7 +1116,7 @@ fn cli_ngc_stdio_ndjson_health_describe_and_query_roundtrip() {
                         })
                     })
         }),
-        "missing dem_tu words=4"
+        "missing word_counter words=4"
     );
     assert!(
         lines.iter().any(|v| v["id"] == 3 && v["error"].is_null()),
@@ -1270,7 +1271,7 @@ scopes = ["read:all", "peer:read"]
         let q_res = gw
             .execute(
                 make_ctx(),
-                r#"{ dem_tu(input: { text: "xin chào ngc uds" }) { ok slug result } }"#,
+                r#"{ word_counter(input: { text: "xin chào ngc uds" }) { ok slug result } }"#,
                 serde_json::json!({}),
                 None,
             )
@@ -1281,24 +1282,24 @@ scopes = ["read:all", "peer:read"]
             q_res.errors
         );
         let data = q_res.data.expect("query data");
-        assert_eq!(data["dem_tu"]["ok"], true, "{data}");
+        assert_eq!(data["word_counter"]["ok"], true, "{data}");
         assert!(
-            data["dem_tu"]["result"]["words"]
+            data["word_counter"]["result"]["words"]
                 .as_f64()
                 .is_some_and(|w| (w - 4.0).abs() < 1e-9),
             "expected words == 4: {data}"
         );
         assert!(
-            data["dem_tu"]["slug"]
+            data["word_counter"]["slug"]
                 .as_str()
-                .is_some_and(|s| s.contains("<gap:untrusted") && s.contains("dem-tu")),
+                .is_some_and(|s| s.contains("<gap:untrusted") && s.contains("word-counter")),
             "expected `<gap:untrusted>` spotlighting on peer string: {data}"
         );
 
         let mut_res = gw
             .execute(
                 make_ctx(),
-                r#"mutation { xao_tron_dong(input: { text: "a\nb" }) { ok } }"#,
+                r#"mutation { shuffle_lines(input: { text: "a\nb" }) { ok } }"#,
                 serde_json::json!({}),
                 None,
             )
@@ -1429,7 +1430,7 @@ idle_ttl_ms = 10000
         let q_res = gw
             .execute(
                 ctx,
-                r#"{ dem_tu(input: { text: "serverless stdio works" }) { ok result } }"#,
+                r#"{ word_counter(input: { text: "serverless stdio works" }) { ok result } }"#,
                 serde_json::json!({}),
                 None,
             )
@@ -1440,9 +1441,9 @@ idle_ttl_ms = 10000
             q_res.errors
         );
         let data = q_res.data.expect("query data");
-        assert_eq!(data["dem_tu"]["ok"], true, "{data}");
+        assert_eq!(data["word_counter"]["ok"], true, "{data}");
         assert!(
-            data["dem_tu"]["result"]["words"]
+            data["word_counter"]["result"]["words"]
                 .as_f64()
                 .is_some_and(|w| (w - 3.0).abs() < 1e-9),
             "expected words == 3: {data}"
@@ -1691,7 +1692,7 @@ fn cli_ask_mock_ollama_gemma4_tool_loop_writes_artifacts_to_out_dir() {
                             "function": {
                                 "name": "omni_utility_call",
                                 "arguments": {
-                                    "slug": "ma-qr",
+                                    "slug": "qr-generator",
                                     "input": { "text": "https://omni.test/cli-qr" }
                                 }
                             }
@@ -1797,10 +1798,10 @@ fn cli_ask_laya_system1_routes_and_escalates_to_fallback_provider() {
                 "answers": {
                     "tool_select": {
                         "type": "choice",
-                        "choice": "dem-tu",
+                        "choice": "word-counter",
                         "answer_confidence": 0.42,
                         "probabilities": {
-                            "dem-tu": 0.42,
+                            "word-counter": 0.42,
                             "__escalate_llm__": 0.58
                         },
                         "abstain": true,

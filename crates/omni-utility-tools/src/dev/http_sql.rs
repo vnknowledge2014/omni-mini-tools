@@ -288,13 +288,13 @@ fn build_request(
 
 pub(super) fn curl_convert_or_gen(slug: &str, input: &Value) -> Result<Value> {
     let (method, url, headers, body) = parse_http_request(input)?;
-    let target = if slug == "chuyen-doi-curl" {
+    let target = if slug == "curl-converter" {
         str_field(input, &["to", "target"]).unwrap_or("fetch")
     } else {
         match slug {
-            "tao-ma-fetch" => "fetch",
-            "tao-ma-axios" => "axios",
-            "tao-lenh-httpie" => "httpie",
+            "fetch-code-generator" => "fetch",
+            "axios-code-generator" => "axios",
+            "httpie-generator" => "httpie",
             _ => "curl",
         }
     };

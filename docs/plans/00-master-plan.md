@@ -26,25 +26,25 @@ Phân bố lượt gắn danh mục:
 
 | Danh mục | Slug | Lượt gắn | Kế hoạch |
 |---|---|---:|---|
-| Hình ảnh | `hinh-anh` | 99 | [categories/hinh-anh.md](categories/hinh-anh.md) |
+| Hình ảnh | `image` | 99 | [categories/image.md](categories/image.md) |
 | PDF | `pdf` | 61 | [categories/pdf.md](categories/pdf.md) |
-| Dữ liệu | `du-lieu` | 40 | [categories/du-lieu.md](categories/du-lieu.md) |
-| Lập trình | `lap-trinh` | 137 | [categories/lap-trinh.md](categories/lap-trinh.md) |
-| Văn bản | `van-ban` | 70 | [categories/van-ban.md](categories/van-ban.md) |
-| Thiết kế | `thiet-ke` | 46 | [categories/thiet-ke.md](categories/thiet-ke.md) |
-| File | `tep` | 17 | [categories/tep.md](categories/tep.md) |
-| Tiện ích | `tien-ich` | 92 | [categories/tien-ich.md](categories/tien-ich.md) |
-| Kinh doanh | `kinh-doanh` | 35 | [categories/kinh-doanh.md](categories/kinh-doanh.md) |
-| Mạng xã hội | `mang-xa-hoi` | 33 | [categories/mang-xa-hoi.md](categories/mang-xa-hoi.md) |
-| Đa phương tiện | `da-phuong-tien` | 17 | [categories/da-phuong-tien.md](categories/da-phuong-tien.md) |
-| Bảo mật | `bao-mat` | 38 | [categories/bao-mat.md](categories/bao-mat.md) |
+| Dữ liệu | `data` | 40 | [categories/data.md](categories/data.md) |
+| Lập trình | `developer` | 137 | [categories/developer.md](categories/developer.md) |
+| Văn bản | `text` | 70 | [categories/text.md](categories/text.md) |
+| Thiết kế | `design` | 46 | [categories/design.md](categories/design.md) |
+| File | `file` | 17 | [categories/file.md](categories/file.md) |
+| Tiện ích | `utilities` | 92 | [categories/utilities.md](categories/utilities.md) |
+| Kinh doanh | `business` | 35 | [categories/business.md](categories/business.md) |
+| Mạng xã hội | `social` | 33 | [categories/social.md](categories/social.md) |
+| Đa phương tiện | `media` | 17 | [categories/media.md](categories/media.md) |
+| Bảo mật | `security` | 38 | [categories/security.md](categories/security.md) |
 
 Mỗi tool có một plan con tại `docs/plans/tools/<danh-mục-chính>/<slug>.md`; 12 danh mục có tổng hợp tại `docs/plans/categories/<danh-mục>.md`.
 
 ### 2.1. Thiết kế clean-room & riêng tư
 
 - Registry `docs/registry/tools.json` và `crates/omni-utility-core/data/tools.json` đồng nhất 100%, chỉ chứa metadata sạch do Infinite Agent Labs biên soạn (`name`, `category`, `categories`, `description`, `steps`, `faq`).
-- Mọi công cụ chạy cục bộ trong Rust; không gửi dữ liệu người dùng ra ngoài (trừ tool `gui-yeu-cau-http` do người dùng chủ động gọi, được bảo vệ bởi `EgressGuard` + `gap-net`).
+- Mọi công cụ chạy cục bộ trong Rust; không gửi dữ liệu người dùng ra ngoài (trừ tool `http-request` do người dùng chủ động gọi, được bảo vệ bởi `EgressGuard` + `gap-net`).
 
 ### 2.2. Hợp đồng chất lượng
 

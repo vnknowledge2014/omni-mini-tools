@@ -38,7 +38,7 @@ fn fmt_mmss(mins: f64) -> String {
 
 pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
     let out = match slug {
-        "tinh-chi-so-bmi" => {
+        "bmi-calculator" => {
             let w = num(input, &["weight", "kg"], 0.0);
             let h_cm = num(input, &["height", "cm"], 0.0);
             let h = h_cm / 100.0;
@@ -98,7 +98,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
                 "weight_delta_kg": round2(delta)
             })
         }
-        "tinh-calo-hang-ngay" => {
+        "daily-calorie-calculator" => {
             let w = num(input, &["weight"], 60.0).max(1.0);
             let h = num(input, &["height"], 170.0).max(50.0);
             let age = num(input, &["age"], 30.0).max(1.0);
@@ -130,7 +130,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
                 "protein_grams": round2(w * 1.6)
             })
         }
-        "tinh-pace-chay-bo" => {
+        "running-pace-calculator" => {
             let distance = num(input, &["distance", "km"], 0.0);
             let mins_from_str =
                 str_field(input, &["time", "duration"]).and_then(parse_pace_duration_mins);
@@ -178,7 +178,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
                 }
             })
         }
-        "tinh-do-phan-giai" => {
+        "resolution-calculator" => {
             let w = num(input, &["width"], 1920.0).max(1.0);
             let h = num(input, &["height"], 1080.0).max(1.0);
             let inches = num(input, &["inches", "diagonal"], 24.0);

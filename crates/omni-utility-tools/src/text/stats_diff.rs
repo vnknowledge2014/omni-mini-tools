@@ -181,7 +181,7 @@ fn social_platform_limits(text: &str, chars: usize) -> Value {
 
 pub(super) fn stats_tool(slug: &str, input: &Value, t: &str) -> Value {
     match slug {
-        "dem-tu" => {
+        "word-counter" => {
             let wc = words(t).len();
             let chars = t.chars().count();
             let no_space = t.chars().filter(|c| !c.is_whitespace()).count();
@@ -201,7 +201,7 @@ pub(super) fn stats_tool(slug: &str, input: &Value, t: &str) -> Value {
                     .collect::<Vec<_>>()
             })
         }
-        "dem-ky-tu" | "dem-ky-tu-mang-xa-hoi" => {
+        "character-counter" | "social-character-counter" => {
             let chars = t.graphemes(true).count();
             let letters = t.chars().filter(|c| c.is_alphabetic()).count();
             let digits = t.chars().filter(|c| c.is_numeric()).count();
@@ -237,7 +237,7 @@ pub(super) fn stats_tool(slug: &str, input: &Value, t: &str) -> Value {
                 "words": stat_words(t),
                 "platform": input.get("platform")
             });
-            if slug == "dem-ky-tu-mang-xa-hoi" {
+            if slug == "social-character-counter" {
                 let platforms = social_platform_limits(t, chars);
                 if let Some(p_key) = str_field(input, &["platform"]).map(str::to_ascii_lowercase) {
                     if let Some(sel) = platforms.get(&p_key) {
@@ -249,7 +249,7 @@ pub(super) fn stats_tool(slug: &str, input: &Value, t: &str) -> Value {
             }
             out
         }
-        "dem-so-dong" => {
+        "line-counter" => {
             let lines: Vec<&str> = t.lines().collect();
             let non_empty = lines.iter().filter(|l| !l.trim().is_empty()).count();
             let longest = lines
@@ -271,7 +271,7 @@ pub(super) fn stats_tool(slug: &str, input: &Value, t: &str) -> Value {
                 "words": stat_words(t)
             })
         }
-        "dem-doan-van" => {
+        "paragraph-counter" => {
             let paras = paragraphs(t);
             let wc = stat_words(t);
             let per_paragraph: Vec<Value> = paras
@@ -294,7 +294,7 @@ pub(super) fn stats_tool(slug: &str, input: &Value, t: &str) -> Value {
                 "per_paragraph": per_paragraph
             })
         }
-        "dem-so-cau" => {
+        "sentence-counter" => {
             let sents = stat_sentences(t);
             let threshold = u64_or(input, "threshold", 25) as usize;
             let counts: Vec<usize> = sents.iter().map(|s| stat_words(s)).collect();
@@ -314,7 +314,7 @@ pub(super) fn stats_tool(slug: &str, input: &Value, t: &str) -> Value {
                 "flagged": flagged
             })
         }
-        "thoi-gian-doc" => {
+        "reading-time-estimator" => {
             let wc = stat_words(t);
             let wpm_read = f64_or(input, "wpm", 200.0).clamp(50.0, 1000.0);
             let wpm_speak = f64_or(input, "speaking_wpm", 150.0).clamp(50.0, 500.0);
@@ -328,7 +328,7 @@ pub(super) fn stats_tool(slug: &str, input: &Value, t: &str) -> Value {
                 "speaking_seconds": (wc as f64 / wpm_speak * 60.0).round()
             })
         }
-        "phan-tich-van-ban" => {
+        "text-analyzer" => {
             let wc = stat_words(t);
             let filter_sw = bool_or(input, "exclude_stopwords", false);
             let unique = top_words(t, usize::MAX, filter_sw).len();
@@ -347,7 +347,7 @@ pub(super) fn stats_tool(slug: &str, input: &Value, t: &str) -> Value {
                     .collect::<Vec<_>>()
             })
         }
-        "tim-tu-trung-lap" => {
+        "find-duplicate-words" => {
             let all = top_words(t, usize::MAX, false);
             let dups: Vec<_> = all.iter().filter(|(_, n)| *n > 1).cloned().collect();
             let norm: Vec<String> = t
@@ -376,7 +376,7 @@ pub(super) fn stats_tool(slug: &str, input: &Value, t: &str) -> Value {
             })
         }
         _ => {
-            // tim-cum-tu-lap
+            // find-repeated-phrases
             let min_n = (u64_or(input, "min_words", 2) as usize).clamp(2, 10);
             let max_n = (u64_or(input, "max_words", 10) as usize).clamp(min_n, 15);
             let min_count = u64_or(input, "min_count", 2).max(2) as usize;
@@ -437,7 +437,7 @@ pub(super) fn diff_tool(slug: &str, input: &Value) -> Value {
         } else {
             s.to_owned()
         };
-        if slug == "so-sanh-markdown" && mode == "content" {
+        if slug == "compare-markdown" && mode == "content" {
             out = strip_md_markers(&out);
         }
         if ignore_case {
@@ -459,7 +459,7 @@ pub(super) fn diff_tool(slug: &str, input: &Value) -> Value {
     let diff = TextDiff::from_lines(&left, &right);
     let mut unified = String::new();
     let mut patch = String::new();
-    if slug == "so-sanh-van-ban-diff" {
+    if slug == "text-diff" {
         let file_a = str_field(input, &["file_a", "label_a"]).unwrap_or("a/text.txt");
         let file_b = str_field(input, &["file_b", "label_b"]).unwrap_or("b/text.txt");
         patch = diff
@@ -512,7 +512,7 @@ pub(super) fn diff_tool(slug: &str, input: &Value) -> Value {
     };
 
     let mut out = json!({
-        "diff": if slug == "so-sanh-van-ban-diff" && !patch.is_empty() { patch.clone() } else { unified },
+        "diff": if slug == "text-diff" && !patch.is_empty() { patch.clone() } else { unified },
         "changed_lines": changes,
         "added_lines": added,
         "deleted_lines": deleted,
@@ -520,7 +520,7 @@ pub(super) fn diff_tool(slug: &str, input: &Value) -> Value {
         "equal": changes == 0
     });
 
-    if slug == "so-sanh-van-ban-diff" {
+    if slug == "text-diff" {
         out["patch"] = json!(patch);
         if mode == "word" || mode == "words" {
             let wdiff = TextDiff::from_words(&left, &right);
@@ -555,7 +555,7 @@ pub(super) fn diff_tool(slug: &str, input: &Value) -> Value {
                 .collect();
             out["char_diff"] = json!(segs);
         }
-    } else if slug == "so-sanh-markdown" {
+    } else if slug == "compare-markdown" {
         let pl = strip_md_markers(raw_left);
         let pr = strip_md_markers(raw_right);
         let pdiff = TextDiff::from_lines(&pl, &pr);

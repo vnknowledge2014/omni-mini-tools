@@ -29,7 +29,7 @@ pub struct EmbeddedAgentConfig {
     pub max_turns: usize,
     /// Optional custom system prompt.
     pub system_prompt: Option<String>,
-    /// Whether outbound network tools (`gui-yeu-cau-http`) may run directly.
+    /// Whether outbound network tools (`http-request`) may run directly.
     pub allow_network_tools: bool,
     /// Execution options passed to tool invocations.
     pub execute_options: ExecuteOptions,
@@ -711,7 +711,7 @@ mod tests {
         assert_eq!(res.mode, "direct");
         assert_eq!(res.turns, 0);
         assert_eq!(res.tool_calls_executed, 1);
-        assert_eq!(res.route.slug.as_deref(), Some("dem-tu"));
+        assert_eq!(res.route.slug.as_deref(), Some("word-counter"));
         assert_eq!(res.tool_result.unwrap()["words"], 4);
         assert_eq!(mock.requests.load(Ordering::SeqCst), 0);
     }
@@ -729,7 +729,7 @@ mod tests {
                             "function": {
                                 "name": "omni_utility_call",
                                 "arguments": {
-                                    "slug": "ma-qr",
+                                    "slug": "qr-generator",
                                     "input": {"text": "https://example.com"}
                                 }
                             }
@@ -789,7 +789,7 @@ mod tests {
 
         let call_err = execute_meta_capturing(
             "omni_utility_call",
-            &json!({"slug": "gui-yeu-cau-http", "input": {"url": "https://example.com"}}),
+            &json!({"slug": "http-request", "input": {"url": "https://example.com"}}),
             &opts,
             false,
             &mut artifacts,
@@ -804,8 +804,8 @@ mod tests {
             "omni_utility_batch",
             &json!({
                 "calls": [
-                    {"slug": "dem-tu", "input": {"text": "a b"}},
-                    {"slug": "gui-yeu-cau-http", "input": {"url": "https://example.com"}}
+                    {"slug": "word-counter", "input": {"text": "a b"}},
+                    {"slug": "http-request", "input": {"url": "https://example.com"}}
                 ]
             }),
             &opts,
@@ -829,8 +829,8 @@ mod tests {
             "omni_utility_task",
             &json!({
                 "steps": [
-                    {"id": "s1", "slug": "dem-tu", "input": {"text": "a b"}},
-                    {"id": "s2", "slug": "gui-yeu-cau-http", "depends_on": ["s1"], "input": {"url": "https://example.com"}}
+                    {"id": "s1", "slug": "word-counter", "input": {"text": "a b"}},
+                    {"id": "s2", "slug": "http-request", "depends_on": ["s1"], "input": {"url": "https://example.com"}}
                 ]
             }),
             &opts,

@@ -1,7 +1,7 @@
 //! PDF editing, annotation, signing, redaction, and stamping tools:
-//! `chinh-sua-pdf`, `chu-thich-pdf`, `ky-ten-pdf`, `che-thong-tin-pdf`,
-//! `danh-so-trang-pdf`, `dau-trang-chan-trang-pdf`, `danh-so-bates-pdf`,
-//! `dong-dau-ngay-pdf`, `chen-watermark-pdf`.
+//! `edit-pdf`, `annotate-pdf`, `sign-pdf`, `redact-pdf`,
+//! `number-pdf-pages`, `pdf-header-footer`, `pdf-bates-numbering`,
+//! `pdf-date-stamp`, `watermark-pdf`.
 
 use crate::common::*;
 use lopdf::{Document, Object, ObjectId};
@@ -33,7 +33,7 @@ static RE_PHONE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?:\+84|84|0)(?:3|5|7|8|9|2\d)[0-9.\-\s]{7,11}\d").expect("phone regex")
 });
 static RE_CCCD: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"\b\d{12}\b|\b0\d{8}\b").expect("cccd regex"));
+    LazyLock::new(|| Regex::new(r"\b\d{12}\b|\b0\d{8}\b").expect("national_id regex"));
 static RE_CARD: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"\b(?:\d[ \-]*?){13,16}\b").expect("card regex"));
 
@@ -122,15 +122,15 @@ impl PageEditBuffer {
 
 pub(crate) fn run_edit(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutput> {
     match slug {
-        "chinh-sua-pdf" => run_editor(input, opts),
-        "chu-thich-pdf" => run_annotator(input, opts),
-        "ky-ten-pdf" => run_signer(input, opts),
-        "che-thong-tin-pdf" => run_redact(input, opts),
-        "danh-so-trang-pdf"
-        | "dau-trang-chan-trang-pdf"
-        | "danh-so-bates-pdf"
-        | "dong-dau-ngay-pdf"
-        | "chen-watermark-pdf" => run_stamps(slug, input, opts),
+        "edit-pdf" => run_editor(input, opts),
+        "annotate-pdf" => run_annotator(input, opts),
+        "sign-pdf" => run_signer(input, opts),
+        "redact-pdf" => run_redact(input, opts),
+        "number-pdf-pages"
+        | "pdf-header-footer"
+        | "pdf-bates-numbering"
+        | "pdf-date-stamp"
+        | "watermark-pdf" => run_stamps(slug, input, opts),
         _ => Err(ToolError::new(ErrorCode::NotFound, "unknown edit slug")),
     }
 }
@@ -1069,7 +1069,7 @@ fn run_signer(input: &Value, opts: &ExecuteOptions) -> Result<ToolOutput> {
 }
 
 // =========================================================================
-// che-thong-tin-pdf (Security-Critical Content-Stream Redaction + PII + Boxes)
+// redact-pdf (Security-Critical Content-Stream Redaction + PII + Boxes)
 // =========================================================================
 
 fn page_has_form_xobject(doc: &Document, page_id: ObjectId) -> bool {
@@ -1108,8 +1108,8 @@ fn collect_pii_matches_on_page(
         for kind in pii_kinds {
             let re: Option<&Regex> = match kind.as_str() {
                 "email" => Some(&*RE_EMAIL),
-                "phone" | "sdt" => Some(&*RE_PHONE),
-                "cccd" | "cmnd" | "id" => Some(&*RE_CCCD),
+                "phone" => Some(&*RE_PHONE),
+                "national_id" | "id" => Some(&*RE_CCCD),
                 "card" | "credit_card" => Some(&*RE_CARD),
                 _ => None,
             };
@@ -1455,7 +1455,7 @@ fn parse_pii_kinds(input: &Value) -> Vec<String> {
         kinds = vec![
             "email".to_owned(),
             "phone".to_owned(),
-            "cccd".to_owned(),
+            "national_id".to_owned(),
             "card".to_owned(),
         ];
     }
@@ -1708,7 +1708,7 @@ fn run_stamps(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOu
     let mut stamped = 0usize;
 
     // Preload optional logo watermark image.
-    let wm_logo_id: Option<(ObjectId, f32, f32)> = if slug == "chen-watermark-pdf" {
+    let wm_logo_id: Option<(ObjectId, f32, f32)> = if slug == "watermark-pdf" {
         if let Some(b64) = str_field(input, &["image_base64", "logo_base64"]) {
             if let Ok(raw) = decode_base64(b64) {
                 if let Ok(img) = ::image::load_from_memory(&raw) {
@@ -1740,7 +1740,7 @@ fn run_stamps(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOu
         let page_num_val = start + idx as u64;
 
         match slug {
-            "danh-so-trang-pdf" => {
+            "number-pdf-pages" => {
                 let size = f64_or(input, "size", 10.0).clamp(6.0, 48.0) as f32;
                 let margin = f64_or(input, "margin", 26.0).clamp(4.0, 200.0) as f32;
                 let pos = str_field(input, &["position"]).unwrap_or("bottom-center");
@@ -1771,7 +1771,7 @@ fn run_stamps(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOu
                     .push_str(&font_ctx.draw_text_ops(&font_res, &full, x, y, &style, align, 0.0));
                 stamped += 1;
             }
-            "dau-trang-chan-trang-pdf" => {
+            "pdf-header-footer" => {
                 let size = f64_or(input, "size", 9.5).clamp(6.0, 36.0) as f32;
                 let mx = f64_or(input, "margin_x", f64_or(input, "margin", 36.0)).clamp(4.0, 200.0)
                     as f32;
@@ -1826,7 +1826,7 @@ fn run_stamps(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOu
                 }
                 stamped += 1;
             }
-            "danh-so-bates-pdf" => {
+            "pdf-bates-numbering" => {
                 let digits = u64_or(input, "digits", 6).clamp(1, 12) as usize;
                 let size = f64_or(input, "size", 10.0).clamp(6.0, 36.0) as f32;
                 let margin = f64_or(input, "margin", 28.0).clamp(4.0, 200.0) as f32;
@@ -1850,7 +1850,7 @@ fn run_stamps(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOu
                     .push_str(&font_ctx.draw_text_ops(&font_res, &text, x, y, &style, align, 0.0));
                 stamped += 1;
             }
-            "dong-dau-ngay-pdf" => {
+            "pdf-date-stamp" => {
                 let size = f64_or(input, "size", 10.0).clamp(6.0, 36.0) as f32;
                 let margin = f64_or(input, "margin", 28.0).clamp(4.0, 200.0) as f32;
                 let pos = str_field(input, &["position"]).unwrap_or("bottom-left");
@@ -1872,7 +1872,7 @@ fn run_stamps(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOu
                 stamped += 1;
             }
             _ => {
-                // chen-watermark-pdf
+                // watermark-pdf
                 let opacity = f64_or(input, "opacity", 0.25).clamp(0.03, 1.0) as f32;
                 let angle = f64_or(input, "angle", f64_or(input, "rotation", 45.0)) as f32;
                 let tile = bool_or(input, "tile", false)

@@ -24,7 +24,7 @@ deadline_ms = 200
 grace_ms = 2000
 
 [read]
-operation = "chia_cidr"
+operation = "cidr_splitter"
 arguments = { input = { parts = 2 } }
 key_var = "cidr"
 keys = ["10.0.0.0/24", "192.168.1.0/24", "172.16.0.0/24", "192.0.2.0/24"]
@@ -32,22 +32,22 @@ failing_key = "not-a-cidr"
 upstream_batch = 32
 
 [slow]
-operation = "chia_cidr"
+operation = "cidr_splitter"
 arguments = { input = { cidr = "__ngc_slow_probe__" } }
 calls = 8
 
 [mutate]
-operation = "tao_uuid"
+operation = "uuid_generator"
 arguments = { input = { version = "v4" } }
 
 [size]
-operation = "chia_cidr"
+operation = "cidr_splitter"
 arguments = { input = { cidr = "10.0.0.0/16", parts = 512 } }
 expected_total_rows = 1
 resumable = false
 
 [errors.invalid_query]
-operation = "chia_cidr"
+operation = "cidr_splitter"
 arguments = { input = { cidr = "not-a-cidr" } }
 "#;
     Profile::from_toml_str(toml_str).expect("valid conformance profile")
@@ -167,7 +167,7 @@ async fn mutate_validates_dry_run_and_detects_idempotency_conflict() {
     let bad_dry = conn
         .mutate(
             MutateRequest {
-                operation: "tao_uuid".to_owned(),
+                operation: "uuid_generator".to_owned(),
                 arguments: Some(json_map_to_prost_struct(&bad_args)),
                 dry_run: true,
                 ..MutateRequest::default()
@@ -190,7 +190,7 @@ async fn mutate_validates_dry_run_and_detects_idempotency_conflict() {
     let first = conn
         .mutate(
             MutateRequest {
-                operation: "tao_uuid".to_owned(),
+                operation: "uuid_generator".to_owned(),
                 arguments: Some(json_map_to_prost_struct(&args_v4)),
                 ctx: ctx.clone(),
                 ..MutateRequest::default()
@@ -205,7 +205,7 @@ async fn mutate_validates_dry_run_and_detects_idempotency_conflict() {
     let replay = conn
         .mutate(
             MutateRequest {
-                operation: "tao_uuid".to_owned(),
+                operation: "uuid_generator".to_owned(),
                 arguments: Some(json_map_to_prost_struct(&args_v4)),
                 ctx: ctx.clone(),
                 ..MutateRequest::default()
@@ -222,7 +222,7 @@ async fn mutate_validates_dry_run_and_detects_idempotency_conflict() {
     let conflict = conn
         .mutate(
             MutateRequest {
-                operation: "tao_uuid".to_owned(),
+                operation: "uuid_generator".to_owned(),
                 arguments: Some(json_map_to_prost_struct(&args_v7)),
                 ctx,
                 ..MutateRequest::default()

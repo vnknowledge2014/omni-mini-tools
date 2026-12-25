@@ -213,7 +213,7 @@ fn should_strip_attr(name: &str) -> bool {
         || name == "data-name"
 }
 
-pub fn run_toi_uu_svg(input: &Value) -> Result<ToolOutput> {
+pub fn run_svg_optimizer(input: &Value) -> Result<ToolOutput> {
     let raw = str_field(input, &["svg", "text", "content"])
         .ok_or_else(|| ToolError::field("svg", "thiếu SVG"))?;
     let precision = u64_or(input, "precision", 2).clamp(0, 6) as usize;
@@ -380,7 +380,7 @@ pub fn run_toi_uu_svg(input: &Value) -> Result<ToolOutput> {
     })))
 }
 
-pub fn run_phan_tich_svg(input: &Value) -> Result<ToolOutput> {
+pub fn run_svg_analyzer(input: &Value) -> Result<ToolOutput> {
     let raw = str_field(input, &["svg", "text", "content"])
         .ok_or_else(|| ToolError::field("svg", "thiếu SVG"))?;
     let mut reader = quick_xml::Reader::from_str(raw);
@@ -601,7 +601,7 @@ fn unpremultiply_pixmap(data: &[u8]) -> Vec<u8> {
     out
 }
 
-pub fn run_chuyen_doi_svg(input: &Value) -> Result<ToolOutput> {
+pub fn run_svg_converter(input: &Value) -> Result<ToolOutput> {
     let raw = str_field(input, &["svg", "text", "content"])
         .ok_or_else(|| ToolError::field("svg", "thiếu SVG"))?;
     let svg_src = if let Some(col_s) = str_field(input, &["replace_color", "recolor", "color"]) {
@@ -718,7 +718,7 @@ fn check_vietnamese_coverage(face: &ttf_parser::Face<'_>) -> (usize, usize, Vec<
     (covered, total, missing)
 }
 
-pub fn run_kiem_tra_font(input: &Value, opts: &ExecuteOptions) -> Result<ToolOutput> {
+pub fn run_font_inspector(input: &Value, opts: &ExecuteOptions) -> Result<ToolOutput> {
     let font_bytes = bytes(input, opts)?;
     let face = ttf_parser::Face::parse(&font_bytes, 0)
         .map_err(|e| ToolError::field("file", format!("font không hợp lệ: {e}")))?;
@@ -1084,7 +1084,7 @@ const FONT_CATALOG: &[FontCatalogEntry] = &[
     },
 ];
 
-pub fn run_phoi_font(input: &Value, opts: &ExecuteOptions) -> Result<ToolOutput> {
+pub fn run_font_pairing(input: &Value, opts: &ExecuteOptions) -> Result<ToolOutput> {
     let has_file = ["file_base64", "data_uri", "base64", "path", "file"]
         .iter()
         .any(|k| input.get(*k).and_then(Value::as_str).is_some());

@@ -9,71 +9,71 @@ use omni_utility_core::{ErrorCode, ExecuteOptions, Result, ToolError, ToolOutput
 use serde_json::Value;
 
 pub const SLUGS: &[&str] = &[
-    "chon-mau",
-    "tao-gradient-css",
-    "tao-bong-do-css",
-    "bong-chu-css",
-    "bo-goc-css",
-    "hieu-ung-kinh-mo",
-    "tao-neumorphism",
-    "phong-cach-neo-brutalism",
-    "tao-blob-svg",
-    "nen-nhieu-hat",
-    "tao-nut-css",
-    "tao-bang-mau",
-    "kiem-tra-tuong-phan",
-    "thang-co-chu",
-    "co-chu-co-gian",
-    "thang-khoang-cach",
-    "tinh-ty-le-khung-hinh",
-    "tinh-dpi-in-an",
-    "toi-uu-svg",
-    "phan-tich-svg",
-    "chuyen-doi-svg",
-    "kiem-tra-font",
-    "phoi-font-chu",
-    "tao-clamp-css",
-    "doi-px-sang-rem",
-    "tinh-luoi-cot",
-    "doi-px-sang-vw",
-    "ty-le-vang",
-    "lam-dep-css",
-    "san-choi-css",
+    "color-picker",
+    "css-gradient-generator",
+    "css-box-shadow-generator",
+    "css-text-shadow-generator",
+    "css-border-radius-generator",
+    "css-glassmorphism-generator",
+    "css-neumorphism-generator",
+    "css-neobrutalism-generator",
+    "svg-blob-generator",
+    "grain-background-generator",
+    "css-button-generator",
+    "color-palette-generator",
+    "color-contrast-checker",
+    "type-scale-calculator",
+    "fluid-typography-calculator",
+    "spacing-scale-calculator",
+    "aspect-ratio-calculator",
+    "print-dpi-calculator",
+    "optimize-svg",
+    "analyze-svg",
+    "svg-converter",
+    "font-inspector",
+    "font-pairing",
+    "css-clamp-generator",
+    "px-to-rem",
+    "css-grid-calculator",
+    "px-to-vw",
+    "golden-ratio-calculator",
+    "format-css",
+    "css-playground",
 ];
 
 /// Run a design tool.
 pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutput> {
     match slug {
-        "chon-mau" => color::run_chon_mau(input),
-        "tao-bang-mau" => color::run_bang_mau(input),
-        "kiem-tra-tuong-phan" => color::run_tuong_phan(input),
-        "tao-gradient-css"
-        | "tao-bong-do-css"
-        | "bong-chu-css"
-        | "bo-goc-css"
-        | "hieu-ung-kinh-mo"
-        | "tao-neumorphism"
-        | "phong-cach-neo-brutalism"
-        | "nen-nhieu-hat"
-        | "tao-nut-css" => css::run_css_tool(slug, input),
-        "lam-dep-css" => css::run_lam_dep_css(input),
-        "san-choi-css" => css::run_san_choi_css(input),
-        "tao-blob-svg" => svg_font::run_blob(input),
-        "toi-uu-svg" => svg_font::run_toi_uu_svg(input),
-        "phan-tich-svg" => svg_font::run_phan_tich_svg(input),
-        "chuyen-doi-svg" => svg_font::run_chuyen_doi_svg(input),
-        "kiem-tra-font" => svg_font::run_kiem_tra_font(input, opts),
-        "phoi-font-chu" => svg_font::run_phoi_font(input, opts),
-        "thang-co-chu" => calc::run_type_scale(input, false),
-        "co-chu-co-gian" => calc::run_type_scale(input, true),
-        "thang-khoang-cach" => calc::run_spacing(input),
-        "tinh-ty-le-khung-hinh" => calc::run_aspect_ratio(input),
-        "tinh-dpi-in-an" => calc::run_dpi(input),
-        "tao-clamp-css" => calc::run_clamp(input),
-        "doi-px-sang-rem" => calc::run_px_rem(input),
-        "tinh-luoi-cot" => calc::run_grid(input),
-        "doi-px-sang-vw" => calc::run_px_vw(input),
-        "ty-le-vang" => calc::run_golden(input),
+        "color-picker" => color::run_color_picker(input),
+        "color-palette-generator" => color::run_color_palette(input),
+        "color-contrast-checker" => color::run_contrast_checker(input),
+        "css-gradient-generator"
+        | "css-box-shadow-generator"
+        | "css-text-shadow-generator"
+        | "css-border-radius-generator"
+        | "css-glassmorphism-generator"
+        | "css-neumorphism-generator"
+        | "css-neobrutalism-generator"
+        | "grain-background-generator"
+        | "css-button-generator" => css::run_css_tool(slug, input),
+        "format-css" => css::run_css_beautifier(input),
+        "css-playground" => css::run_css_playground(input),
+        "svg-blob-generator" => svg_font::run_blob(input),
+        "optimize-svg" => svg_font::run_svg_optimizer(input),
+        "analyze-svg" => svg_font::run_svg_analyzer(input),
+        "svg-converter" => svg_font::run_svg_converter(input),
+        "font-inspector" => svg_font::run_font_inspector(input, opts),
+        "font-pairing" => svg_font::run_font_pairing(input, opts),
+        "type-scale-calculator" => calc::run_type_scale(input, false),
+        "fluid-typography-calculator" => calc::run_type_scale(input, true),
+        "spacing-scale-calculator" => calc::run_spacing(input),
+        "aspect-ratio-calculator" => calc::run_aspect_ratio(input),
+        "print-dpi-calculator" => calc::run_dpi(input),
+        "css-clamp-generator" => calc::run_clamp(input),
+        "px-to-rem" => calc::run_px_rem(input),
+        "css-grid-calculator" => calc::run_grid(input),
+        "px-to-vw" => calc::run_px_vw(input),
+        "golden-ratio-calculator" => calc::run_golden(input),
         _ => Err(ToolError::new(
             ErrorCode::NotFound,
             format!("design handler không có `{slug}`"),
@@ -91,7 +91,7 @@ mod tests {
     #[test]
     fn svg_empty_and_security_and_blob_bezier() {
         let insp = run(
-            "phan-tich-svg",
+            "analyze-svg",
             &json!({"svg": r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M0 0L10 10" fill="#ff0000"/><script>alert(1)</script></svg>"##}),
             &ExecuteOptions::default(),
         )
@@ -100,7 +100,7 @@ mod tests {
         assert_eq!(insp.result["safe"], false);
 
         let blob = run(
-            "tao-blob-svg",
+            "svg-blob-generator",
             &json!({"points": 8, "seed": 5}),
             &ExecuteOptions::default(),
         )
@@ -111,7 +111,7 @@ mod tests {
     #[test]
     fn font_134_vietnamese_and_css_formatter_minifier() {
         let font = run(
-            "kiem-tra-font",
+            "font-inspector",
             &json!({"file_base64": STANDARD.encode(NOTO_SANS_TTF)}),
             &ExecuteOptions::default(),
         )
@@ -121,7 +121,7 @@ mod tests {
         assert_eq!(font.result["vietnamese_supported"], true);
 
         let mini = run(
-            "lam-dep-css",
+            "format-css",
             &json!({"text": "/* drop */ /*! keep */ .a :hover { content: \"a; b\"; color: 0px; }", "mode": "minify"}),
             &ExecuteOptions::default(),
         )
@@ -136,21 +136,21 @@ mod tests {
     #[test]
     fn design_calcs_aspect_clamp_type_scale() {
         let ar = run(
-            "tinh-ty-le-khung-hinh",
+            "aspect-ratio-calculator",
             &json!({"width": 1920, "height": 1080}),
             &ExecuteOptions::default(),
         )
         .unwrap();
         assert_eq!(ar.result["ratio"], "16:9");
         let cl = run(
-            "tao-clamp-css",
+            "css-clamp-generator",
             &json!({"min": 16, "max": 32, "min_vw": 320, "max_vw": 1280}),
             &ExecuteOptions::default(),
         )
         .unwrap();
         assert!(cl.result["clamp"].as_str().unwrap().contains("vw"));
         let ts = run(
-            "thang-co-chu",
+            "type-scale-calculator",
             &json!({"base": 20, "ratio": 1.25}),
             &ExecuteOptions::default(),
         )
@@ -168,11 +168,11 @@ mod tests {
     fn all_30_design_slugs_and_color_css_svg_font() {
         for &slug in SLUGS {
             let input = match slug {
-                "toi-uu-svg" | "phan-tich-svg" | "chuyen-doi-svg" => {
+                "optimize-svg" | "analyze-svg" | "svg-converter" => {
                     json!({"svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\"><text x=\"2\" y=\"16\">Xin chào</text><g></g></svg>"})
                 }
-                "kiem-tra-font" => json!({"file_base64": STANDARD.encode(NOTO_SANS_TTF)}),
-                "lam-dep-css" | "san-choi-css" => json!({"text": ".a{color:red;}"}),
+                "font-inspector" => json!({"file_base64": STANDARD.encode(NOTO_SANS_TTF)}),
+                "format-css" | "css-playground" => json!({"text": ".a{color:red;}"}),
                 _ => json!({}),
             };
             let out = run(slug, &input, &ExecuteOptions::default()).expect(slug);
@@ -180,7 +180,7 @@ mod tests {
         }
 
         let named = run(
-            "chon-mau",
+            "color-picker",
             &json!({"color": "rebeccapurple"}),
             &ExecuteOptions::default(),
         )
@@ -189,7 +189,7 @@ mod tests {
         assert_eq!(named.result["named"], "rebeccapurple");
 
         let pal = run(
-            "tao-bang-mau",
+            "color-palette-generator",
             &json!({"color": "#0f766e", "mode": "triadic"}),
             &ExecuteOptions::default(),
         )
@@ -198,7 +198,7 @@ mod tests {
         assert_eq!(pal.artifacts.len(), 2);
 
         let grad = run(
-            "tao-gradient-css",
+            "css-gradient-generator",
             &json!({"type": "conic", "export_png": true}),
             &ExecuteOptions::default(),
         )
@@ -210,7 +210,7 @@ mod tests {
         assert_eq!(grad.artifacts[0].mime, "image/png");
 
         let glass = run(
-            "hieu-ung-kinh-mo",
+            "css-glassmorphism-generator",
             &json!({"blur": 20, "opacity": 0.3}),
             &ExecuteOptions::default(),
         )
@@ -221,7 +221,7 @@ mod tests {
             .contains("-webkit-backdrop-filter"));
 
         let opt = run(
-            "toi-uu-svg",
+            "optimize-svg",
             &json!({"svg": "<!-- c --><svg><g></g><rect width=\"1.2345\" height=\"1\"/></svg>"}),
             &ExecuteOptions::default(),
         )
@@ -230,14 +230,14 @@ mod tests {
         assert!(opt_s.starts_with("<svg>"));
         assert!(!opt_s.contains("<g>"));
 
-        let conv = run("chuyen-doi-svg", &json!({"svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"24\"><text x=\"2\" y=\"16\">Chào</text></svg>"}), &ExecuteOptions::default()).unwrap();
+        let conv = run("svg-converter", &json!({"svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"24\"><text x=\"2\" y=\"16\">Chào</text></svg>"}), &ExecuteOptions::default()).unwrap();
         assert!(conv.result["tsx"].as_str().unwrap().contains("SVGProps"));
         assert!(conv.artifacts[0]
             .bytes
             .starts_with(&[0x89, b'P', b'N', b'G']));
 
         let fmt = run(
-            "lam-dep-css",
+            "format-css",
             &json!({"text": ".a:hover{color:red;}"}),
             &ExecuteOptions::default(),
         )

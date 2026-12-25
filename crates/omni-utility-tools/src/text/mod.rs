@@ -15,95 +15,95 @@ use serde_json::{json, Value};
 pub use case_style::fold_case;
 
 pub const SLUGS: &[&str] = &[
-    "dem-tu",
-    "doi-kieu-chu",
-    "chu-kieu-dep",
-    "chu-in-dam",
-    "chu-in-nghieng",
-    "chu-viet-tay",
-    "chu-bong-bong",
-    "chu-hoa-nho",
-    "chu-gach-ngang",
-    "chu-lon-nguoc",
-    "chu-kieu-sang-chu-thuong",
-    "xoa-dong-trung-lap",
-    "xoa-dong-trong",
-    "xoa-khoang-trang-thua",
-    "cat-khoang-trang-dau-cuoi",
-    "dao-nguoc-dong",
-    "xao-tron-dong",
-    "sap-xep-dong",
-    "danh-so-dong",
-    "ngoac-kep-cong",
-    "xoa-the-html",
-    "lam-sach-van-ban",
-    "loc-email-tu-van-ban",
-    "loc-link-tu-van-ban",
-    "loc-so-dien-thoai",
-    "loc-hashtag",
-    "loc-mention",
-    "loc-so-tu-van-ban",
-    "loc-link-markdown",
-    "dem-ky-tu",
-    "dem-so-dong",
-    "dem-doan-van",
-    "dem-so-cau",
-    "thoi-gian-doc",
-    "phan-tich-van-ban",
-    "tim-tu-trung-lap",
-    "tim-cum-tu-lap",
-    "so-sanh-van-ban",
-    "so-sanh-markdown",
-    "so-sanh-van-ban-diff",
-    "soan-thao-markdown",
-    "xem-truoc-markdown",
-    "markdown-sang-html",
-    "html-sang-markdown",
-    "tao-muc-luc-markdown",
-    "dinh-dang-markdown",
-    "ma-hoa-van-ban",
-    "giai-ma-van-ban",
-    "tim-va-thay-the",
-    "che-thong-tin-nhay-cam",
-    "soi-ky-tu-unicode",
-    "hien-thi-khoang-trang",
-    "lam-sach-duong-link",
-    "tao-link-utm",
-    "tao-van-ban-mau",
-    "dem-ky-tu-mang-xa-hoi",
-    "dinh-dang-caption",
-    "tao-hashtag",
-    "giu-xuong-dong-instagram",
-    "chia-bai-thanh-thread",
-    "chuyen-chu-hoa",
-    "chuyen-chu-thuong",
-    "viet-hoa-dau-cau",
-    "viet-hoa-chu-cai-dau",
-    "kieu-camel-case",
-    "kieu-pascal-case",
-    "kieu-snake-case",
-    "kieu-constant-case",
-    "kieu-kebab-case",
-    "kieu-dot-case",
-    "kieu-path-case",
-    "tao-slug-url",
-    "ma-hoa-base64",
-    "giai-ma-base64",
-    "ma-hoa-base32",
-    "van-ban-sang-hex",
-    "hex-sang-van-ban",
-    "chuyen-van-ban-nhi-phan",
-    "chuyen-van-ban-bat-phan",
-    "chuyen-ma-ascii",
-    "chuyen-code-point",
-    "thoat-ky-tu-unicode",
-    "ma-hoa-url",
-    "giai-ma-url",
-    "ma-hoa-thuc-the-html",
-    "giai-ma-thuc-the-html",
-    "ma-hoa-rot13",
-    "ma-morse",
-    "thoat-ky-tu-regex",
+    "word-counter",
+    "case-converter",
+    "fancy-text-generator",
+    "bold-unicode-text",
+    "italic-unicode-text",
+    "script-unicode-text",
+    "bubble-unicode-text",
+    "small-caps-text",
+    "strikethrough-text",
+    "upside-down-text",
+    "plain-text-normalizer",
+    "deduplicate-lines",
+    "remove-blank-lines",
+    "collapse-whitespace",
+    "trim-whitespace",
+    "reverse-lines",
+    "shuffle-lines",
+    "sort-lines",
+    "number-lines",
+    "smart-quotes",
+    "strip-html-tags",
+    "clean-text",
+    "extract-emails",
+    "extract-urls",
+    "extract-phone-numbers",
+    "extract-hashtags",
+    "extract-mentions",
+    "extract-numbers",
+    "extract-markdown-links",
+    "character-counter",
+    "line-counter",
+    "paragraph-counter",
+    "sentence-counter",
+    "reading-time-estimator",
+    "text-analyzer",
+    "find-duplicate-words",
+    "find-repeated-phrases",
+    "compare-text",
+    "compare-markdown",
+    "text-diff",
+    "markdown-editor",
+    "markdown-preview",
+    "markdown-to-html",
+    "html-to-markdown",
+    "markdown-toc-generator",
+    "format-markdown",
+    "encrypt-text",
+    "decrypt-text",
+    "find-and-replace",
+    "redact-sensitive-data",
+    "unicode-inspector",
+    "show-whitespace",
+    "clean-url",
+    "utm-link-builder",
+    "lorem-ipsum-generator",
+    "social-character-counter",
+    "caption-formatter",
+    "hashtag-generator",
+    "instagram-line-breaks",
+    "thread-splitter",
+    "to-uppercase",
+    "to-lowercase",
+    "to-sentence-case",
+    "to-title-case",
+    "to-camel-case",
+    "to-pascal-case",
+    "to-snake-case",
+    "to-constant-case",
+    "to-kebab-case",
+    "to-dot-case",
+    "to-path-case",
+    "url-slug-generator",
+    "base64-encode",
+    "base64-decode",
+    "base32-encode",
+    "text-to-hex",
+    "hex-to-text",
+    "text-binary-converter",
+    "text-octal-converter",
+    "ascii-converter",
+    "unicode-codepoint-converter",
+    "unicode-escape",
+    "url-encode",
+    "url-decode",
+    "html-entity-encode",
+    "html-entity-decode",
+    "rot13-cipher",
+    "morse-code",
+    "regex-escape",
 ];
 
 pub fn slug(text: &str) -> String {
@@ -116,63 +116,56 @@ pub fn run(slug_str: &str, input: &Value, _opts: &ExecuteOptions) -> Result<Tool
     }
 
     match slug_str {
-        "so-sanh-van-ban" | "so-sanh-markdown" | "so-sanh-van-ban-diff" => {
+        "compare-text" | "compare-markdown" | "text-diff" => {
             return Ok(ToolOutput::json(stats_diff::diff_tool(slug_str, input)));
         }
-        "lam-sach-duong-link" => {
-            return Ok(ToolOutput::json(social_url_unicode::clean_link(input)?))
+        "clean-url" => return Ok(ToolOutput::json(social_url_unicode::clean_link(input)?)),
+        "utm-link-builder" => {
+            return Ok(ToolOutput::json(social_url_unicode::build_utm_link(input)?))
         }
-        "tao-link-utm" => return Ok(ToolOutput::json(social_url_unicode::build_utm_link(input)?)),
-        "tao-van-ban-mau" => return Ok(ToolOutput::json(social_url_unicode::lorem_tool(input))),
+        "lorem-ipsum-generator" => {
+            return Ok(ToolOutput::json(social_url_unicode::lorem_tool(input)))
+        }
         _ => {}
     }
 
     let t = text(input)?;
     let val = match slug_str {
-        "dem-tu"
-        | "dem-ky-tu"
-        | "dem-ky-tu-mang-xa-hoi"
-        | "dem-so-dong"
-        | "dem-doan-van"
-        | "dem-so-cau"
-        | "thoi-gian-doc"
-        | "phan-tich-van-ban"
-        | "tim-tu-trung-lap"
-        | "tim-cum-tu-lap" => stats_diff::stats_tool(slug_str, input, &t),
+        "word-counter"
+        | "character-counter"
+        | "social-character-counter"
+        | "line-counter"
+        | "paragraph-counter"
+        | "sentence-counter"
+        | "reading-time-estimator"
+        | "text-analyzer"
+        | "find-duplicate-words"
+        | "find-repeated-phrases" => stats_diff::stats_tool(slug_str, input, &t),
 
-        "doi-kieu-chu"
-        | "chuyen-chu-hoa"
-        | "chuyen-chu-thuong"
-        | "viet-hoa-dau-cau"
-        | "viet-hoa-chu-cai-dau"
-        | "kieu-camel-case"
-        | "kieu-pascal-case"
-        | "kieu-snake-case"
-        | "kieu-constant-case"
-        | "kieu-kebab-case"
-        | "kieu-dot-case"
-        | "kieu-path-case" => {
+        "case-converter" | "to-uppercase" | "to-lowercase" | "to-sentence-case"
+        | "to-title-case" | "to-camel-case" | "to-pascal-case" | "to-snake-case"
+        | "to-constant-case" | "to-kebab-case" | "to-dot-case" | "to-path-case" => {
             let kind = match slug_str {
-                "viet-hoa-dau-cau" => "sentence",
-                "doi-kieu-chu" => {
+                "to-sentence-case" => "sentence",
+                "case-converter" => {
                     str_field(input, &["op", "mode", "kind", "calc", "style"]).unwrap_or("sentence")
                 }
-                "chuyen-chu-hoa" => "upper",
-                "chuyen-chu-thuong" => "lower",
-                "viet-hoa-chu-cai-dau" => "title",
-                "kieu-camel-case" => "camel",
-                "kieu-pascal-case" => "pascal",
-                "kieu-snake-case" => "snake",
-                "kieu-constant-case" => "constant",
-                "kieu-kebab-case" => "kebab",
-                "kieu-dot-case" => "dot",
-                "kieu-path-case" => "path",
+                "to-uppercase" => "upper",
+                "to-lowercase" => "lower",
+                "to-title-case" => "title",
+                "to-camel-case" => "camel",
+                "to-pascal-case" => "pascal",
+                "to-snake-case" => "snake",
+                "to-constant-case" => "constant",
+                "to-kebab-case" => "kebab",
+                "to-dot-case" => "dot",
+                "to-path-case" => "path",
                 _ => "sentence",
             };
             json!({ "text": case_style::convert_case(&t, kind) })
         }
 
-        "tao-slug-url" => {
+        "url-slug-generator" => {
             let sep = str_field(input, &["sep"]).unwrap_or("-");
             let mut s = case_style::slugify(&t, sep);
             let max = u64_or(input, "max", 0) as usize;
@@ -182,60 +175,63 @@ pub fn run(slug_str: &str, input: &Value, _opts: &ExecuteOptions) -> Result<Tool
             json!({ "text": s })
         }
 
-        "chu-kieu-dep" | "chu-in-dam" | "chu-in-nghieng" | "chu-viet-tay" | "chu-bong-bong"
-        | "chu-hoa-nho" | "chu-gach-ngang" | "chu-lon-nguoc" => {
-            case_style::fancy_text_tool(slug_str, input, &t)
-        }
+        "fancy-text-generator"
+        | "bold-unicode-text"
+        | "italic-unicode-text"
+        | "script-unicode-text"
+        | "bubble-unicode-text"
+        | "small-caps-text"
+        | "strikethrough-text"
+        | "upside-down-text" => case_style::fancy_text_tool(slug_str, input, &t),
 
-        "chu-kieu-sang-chu-thuong" => json!({ "text": case_style::unstyle(&t) }),
+        "plain-text-normalizer" => json!({ "text": case_style::unstyle(&t) }),
 
-        "ngoac-kep-cong" => {
+        "smart-quotes" => {
             let style = str_field(input, &["style"]).unwrap_or("en");
             let reverse = bool_or(input, "reverse", false);
             json!({ "text": case_style::smart_quotes_opts(&t, style, reverse) })
         }
 
-        "xoa-dong-trung-lap"
-        | "xoa-dong-trong"
-        | "xoa-khoang-trang-thua"
-        | "cat-khoang-trang-dau-cuoi"
-        | "dao-nguoc-dong"
-        | "xao-tron-dong"
-        | "sap-xep-dong"
-        | "danh-so-dong"
-        | "xoa-the-html"
-        | "lam-sach-van-ban" => lines_extract::line_transform(slug_str, input, &t),
+        "deduplicate-lines"
+        | "remove-blank-lines"
+        | "collapse-whitespace"
+        | "trim-whitespace"
+        | "reverse-lines"
+        | "shuffle-lines"
+        | "sort-lines"
+        | "number-lines"
+        | "strip-html-tags"
+        | "clean-text" => lines_extract::line_transform(slug_str, input, &t),
 
-        "loc-email-tu-van-ban"
-        | "loc-link-tu-van-ban"
-        | "loc-so-dien-thoai"
-        | "loc-hashtag"
-        | "loc-mention"
-        | "loc-so-tu-van-ban"
-        | "loc-link-markdown" => lines_extract::extract_tool(slug_str, input, &t),
+        "extract-emails"
+        | "extract-urls"
+        | "extract-phone-numbers"
+        | "extract-hashtags"
+        | "extract-mentions"
+        | "extract-numbers"
+        | "extract-markdown-links" => lines_extract::extract_tool(slug_str, input, &t),
 
-        "soan-thao-markdown"
-        | "xem-truoc-markdown"
-        | "markdown-sang-html"
-        | "html-sang-markdown"
-        | "tao-muc-luc-markdown"
-        | "dinh-dang-markdown" => markdown::markdown_tool(slug_str, input, &t),
+        "markdown-editor"
+        | "markdown-preview"
+        | "markdown-to-html"
+        | "html-to-markdown"
+        | "markdown-toc-generator"
+        | "format-markdown" => markdown::markdown_tool(slug_str, input, &t),
 
-        "ma-hoa-van-ban" | "giai-ma-van-ban" => {
+        "encrypt-text" | "decrypt-text" => {
             return replace_crypto::crypto_tool(slug_str, input, &t);
         }
 
-        "tim-va-thay-the" => replace_crypto::replace_tool(input, &t)?,
+        "find-and-replace" => replace_crypto::replace_tool(input, &t)?,
 
-        "che-thong-tin-nhay-cam" => replace_crypto::redact_tool(input, &t),
+        "redact-sensitive-data" => replace_crypto::redact_tool(input, &t),
 
-        "soi-ky-tu-unicode" => social_url_unicode::inspect_unicode(&t),
-        "hien-thi-khoang-trang" => social_url_unicode::show_whitespace(&t),
+        "unicode-inspector" => social_url_unicode::inspect_unicode(&t),
+        "show-whitespace" => social_url_unicode::show_whitespace(&t),
 
-        "giu-xuong-dong-instagram"
-        | "dinh-dang-caption"
-        | "tao-hashtag"
-        | "chia-bai-thanh-thread" => social_url_unicode::social_tool(slug_str, input, &t),
+        "instagram-line-breaks" | "caption-formatter" | "hashtag-generator" | "thread-splitter" => {
+            social_url_unicode::social_tool(slug_str, input, &t)
+        }
 
         _ => {
             return Err(ToolError::new(
@@ -267,7 +263,7 @@ mod tests {
     }
 
     fn extract_out(slug: &str, data: &Value) -> String {
-        if slug == "soan-thao-markdown" {
+        if slug == "markdown-editor" {
             if let Some(s) = data.get("html").and_then(Value::as_str) {
                 return s.to_owned();
             }
@@ -298,49 +294,49 @@ mod tests {
     fn text_transform_codec_extract_and_markdown_contracts() {
         let opts = ExecuteOptions::default();
 
-        let upper = run("chuyen-chu-hoa", &json!({ "text": "xin chào" }), &opts).unwrap();
-        assert_eq!(extract_out("chuyen-chu-hoa", &upper.result), "XIN CHÀO");
+        let upper = run("to-uppercase", &json!({ "text": "xin chào" }), &opts).unwrap();
+        assert_eq!(extract_out("to-uppercase", &upper.result), "XIN CHÀO");
 
         let slug = run(
-            "tao-slug-url",
+            "url-slug-generator",
             &json!({ "text": "Omni Utility 2026!" }),
             &opts,
         )
         .unwrap();
         assert_eq!(
-            extract_out("tao-slug-url", &slug.result),
+            extract_out("url-slug-generator", &slug.result),
             "omni-utility-2026"
         );
 
         let b64 = run(
-            "ma-hoa-base64",
+            "base64-encode",
             &json!({ "text": "Infinite Agent Labs" }),
             &opts,
         )
         .unwrap();
-        let b64_s = extract_out("ma-hoa-base64", &b64.result);
-        let dec = run("giai-ma-base64", &json!({ "text": b64_s }), &opts).unwrap();
+        let b64_s = extract_out("base64-encode", &b64.result);
+        let dec = run("base64-decode", &json!({ "text": b64_s }), &opts).unwrap();
         assert_eq!(
-            extract_out("giai-ma-base64", &dec.result),
+            extract_out("base64-decode", &dec.result),
             "Infinite Agent Labs"
         );
 
         let emails = run(
-            "loc-email-tu-van-ban",
+            "extract-emails",
             &json!({ "text": "Contact user@example.com or help@example.org" }),
             &opts,
         )
         .unwrap();
-        let email_out = extract_out("loc-email-tu-van-ban", &emails.result);
+        let email_out = extract_out("extract-emails", &emails.result);
         assert!(email_out.contains("user@example.com") && email_out.contains("help@example.org"));
 
         let md = run(
-            "markdown-sang-html",
+            "markdown-to-html",
             &json!({ "text": "# Hello\n\nOmni **Utility**" }),
             &opts,
         )
         .unwrap();
-        let html = norm_html(&extract_out("markdown-sang-html", &md.result));
+        let html = norm_html(&extract_out("markdown-to-html", &md.result));
         assert!(
             html.contains("<h1 id=\"hello\">Hello</h1>")
                 && html.contains("<strong>Utility</strong>")
@@ -353,13 +349,13 @@ mod tests {
 
         // Text encrypt/decrypt OMNIU1. + reject empty password
         assert!(run(
-            "ma-hoa-van-ban",
+            "encrypt-text",
             &json!({"text": "secret", "password": ""}),
             &opts
         )
         .is_err());
         let enc = run(
-            "ma-hoa-van-ban",
+            "encrypt-text",
             &json!({"text": "Xin chào!", "password": "pw"}),
             &opts,
         )
@@ -367,7 +363,7 @@ mod tests {
         let tok = enc.result["text"].as_str().unwrap();
         assert!(tok.starts_with("OMNIU1."));
         let dec = run(
-            "giai-ma-van-ban",
+            "decrypt-text",
             &json!({"text": tok, "password": "pw"}),
             &opts,
         )
@@ -376,7 +372,7 @@ mod tests {
 
         // Vietnamese collation
         let sorted = run(
-            "sap-xep-dong",
+            "sort-lines",
             &json!({"text": "đà\năn\nâm\nao\nbò\ndê"}),
             &opts,
         )
@@ -384,37 +380,32 @@ mod tests {
         assert_eq!(sorted.result["text"], "ao\năn\nâm\nbò\ndê\nđà");
 
         // Instagram U+2800 & thread URL rule
-        let ig = run(
-            "giu-xuong-dong-instagram",
-            &json!({"text": "A\n\nB"}),
-            &opts,
-        )
-        .unwrap();
+        let ig = run("instagram-line-breaks", &json!({"text": "A\n\nB"}), &opts).unwrap();
         assert_eq!(ig.result["text"], "A\n\u{2800}\nB");
 
         // Surrogate decode & ROT47 & HTML5 entities
         let uni = run(
-            "thoat-ky-tu-unicode",
+            "unicode-escape",
             &json!({"text": r"\uD83D\uDE00\u{1F680}", "decode": true}),
             &opts,
         )
         .unwrap();
         assert_eq!(uni.result["result"], "😀🚀");
         let r47 = run(
-            "ma-hoa-rot13",
+            "rot13-cipher",
             &json!({"text": "Hello!", "mode": "rot47"}),
             &opts,
         )
         .unwrap();
         let r47_back = run(
-            "ma-hoa-rot13",
+            "rot13-cipher",
             &json!({"text": r47.result["result"], "mode": "rot47"}),
             &opts,
         )
         .unwrap();
         assert_eq!(r47_back.result["result"], "Hello!");
         let html_e = run(
-            "giai-ma-thuc-the-html",
+            "html-entity-decode",
             &json!({"text": "&euro; &mdash; &agrave;"}),
             &opts,
         )
@@ -422,11 +413,11 @@ mod tests {
         assert_eq!(html_e.result["result"], "€ — à");
 
         // Diacritic-insensitive find/replace + Luhn PII redaction
-        let rep = run("tim-va-thay-the", &json!({"text": "Hà Nội và Ha Noi", "find": "ha noi", "replace": "HN", "diacritic_insensitive": true, "case_sensitive": false}), &opts).unwrap();
+        let rep = run("find-and-replace", &json!({"text": "Hà Nội và Ha Noi", "find": "ha noi", "replace": "HN", "diacritic_insensitive": true, "case_sensitive": false}), &opts).unwrap();
         assert_eq!(rep.result["text"], "HN và HN");
-        let rep_case = run("tim-va-thay-the", &json!({"text": "Hà Nội và hà nội", "find": "Ha Noi", "replace": "HN", "diacritic_insensitive": true}), &opts).unwrap();
+        let rep_case = run("find-and-replace", &json!({"text": "Hà Nội và hà nội", "find": "Ha Noi", "replace": "HN", "diacritic_insensitive": true}), &opts).unwrap();
         assert_eq!(rep_case.result["text"], "HN và hà nội");
-        let red = run("che-thong-tin-nhay-cam", &json!({"text": "Email a@b.com phone 0912345678 CCCD 012345678901 thẻ 4111 1111 1111 1111 fake 1234 5678 9012 3456 IP 1.2.3.4"}), &opts).unwrap();
+        let red = run("redact-sensitive-data", &json!({"text": "Email a@b.com phone 0912345678 CCCD 012345678901 thẻ 4111 1111 1111 1111 fake 1234 5678 9012 3456 IP 1.2.3.4"}), &opts).unwrap();
         let rs = red.result["text"].as_str().unwrap();
         assert!(
             rs.contains("[EMAIL]")

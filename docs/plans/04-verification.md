@@ -42,7 +42,7 @@ meta.json                    # mô tả case, ngày tạo, ghi chú dung sai
 
 - So sánh byte-for-byte sau khi chuẩn hoá newline theo policy của tool.
 - Unicode: giữ nguyên NFC/NFD như input; test riêng tiếng Việt có dấu, emoji, combining marks.
-- JSON: so sánh canonical (sắp xếp key) nếu tool không cam kết thứ tự; tool `dinh-dang-json` cam kết thứ tự → byte.
+- JSON: so sánh canonical (sắp xếp key) nếu tool không cam kết thứ tự; tool `format-json` cam kết thứ tự → byte.
 
 ### Ảnh
 

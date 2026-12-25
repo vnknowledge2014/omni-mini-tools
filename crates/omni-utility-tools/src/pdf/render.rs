@@ -182,12 +182,12 @@ fn bundle_artifacts_zip(artifacts: &[Artifact]) -> Result<Vec<u8>> {
 
 pub(crate) fn run_render(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutput> {
     match slug {
-        "pdf-sang-jpg" | "pdf-sang-png" | "pdf-sang-webp" | "chup-trang-pdf" | "pdf-thanh-anh" => {
+        "pdf-to-jpg" | "pdf-to-png" | "pdf-to-webp" | "snapshot-pdf-page" | "pdf-to-images" => {
             let (mut doc, data, was_enc) = load_doc(input, opts)?;
             let all_pages: Vec<u32> = doc.get_pages().keys().copied().collect();
             let pages: Vec<u32> = if input.get("pages").is_some() || input.get("range").is_some() {
                 page_numbers(input)?
-            } else if slug == "chup-trang-pdf" {
+            } else if slug == "snapshot-pdf-page" {
                 vec![u64_or(input, "page", 1) as u32]
             } else {
                 all_pages
@@ -195,9 +195,9 @@ pub(crate) fn run_render(slug: &str, input: &Value, opts: &ExecuteOptions) -> Re
             let cleaned = if was_enc { save(&mut doc)? } else { data };
 
             let fmt = match slug {
-                "pdf-sang-jpg" => "jpg",
-                "pdf-sang-webp" => "webp",
-                "pdf-thanh-anh" | "chup-trang-pdf" => {
+                "pdf-to-jpg" => "jpg",
+                "pdf-to-webp" => "webp",
+                "pdf-to-images" | "snapshot-pdf-page" => {
                     match str_field(input, &["format"])
                         .unwrap_or("png")
                         .to_ascii_lowercase()
@@ -210,12 +210,16 @@ pub(crate) fn run_render(slug: &str, input: &Value, opts: &ExecuteOptions) -> Re
                 }
                 _ => "png",
             };
-            let default_dpi = if slug == "chup-trang-pdf" { 200 } else { 150 };
+            let default_dpi = if slug == "snapshot-pdf-page" {
+                200
+            } else {
+                150
+            };
             let dpi = u64_or(input, "dpi", default_dpi).clamp(36, MAX_DPI) as u16;
             let quality = u64_or(input, "quality", 85).clamp(1, 100) as u8;
             let transparent = bool_or(input, "transparent", false);
 
-            let crop = if slug == "chup-trang-pdf" {
+            let crop = if slug == "snapshot-pdf-page" {
                 if let Some(c) = input.get("crop").filter(|v| v.is_object()) {
                     Some(CropRegion {
                         x: f64_or(c, "x", 0.0) as f32,
@@ -261,12 +265,12 @@ pub(crate) fn run_render(slug: &str, input: &Value, opts: &ExecuteOptions) -> Re
                 warnings: vec![],
             })
         }
-        "trich-anh-tu-pdf" => extract_images_from_pdf(input, opts),
-        "pdf-sang-van-ban" | "dem-tu-pdf" | "pdf-sang-html" => {
+        "extract-pdf-images" => extract_images_from_pdf(input, opts),
+        "pdf-to-text" | "count-pdf-words" | "pdf-to-html" => {
             let (mut doc, data, was_enc) = load_doc(input, opts)?;
             let cleaned = if was_enc { save(&mut doc)? } else { data };
 
-            if slug == "dem-tu-pdf" {
+            if slug == "count-pdf-words" {
                 let pages = extract_text_per_page(&cleaned)?;
                 let mut per_page = Vec::with_capacity(pages.len());
                 let mut total_words = 0usize;
@@ -308,7 +312,7 @@ pub(crate) fn run_render(slug: &str, input: &Value, opts: &ExecuteOptions) -> Re
                 })));
             }
 
-            if slug == "pdf-sang-html" {
+            if slug == "pdf-to-html" {
                 let pages = extract_text_per_page(&cleaned)?;
                 let embed_images = bool_or(input, "embed_images", false);
                 let page_imgs: BTreeMap<usize, String> = if embed_images {
@@ -359,7 +363,7 @@ pub(crate) fn run_render(slug: &str, input: &Value, opts: &ExecuteOptions) -> Re
                 });
             }
 
-            // pdf-sang-van-ban
+            // pdf-to-text
             let include_headers = bool_or(input, "page_numbers", false)
                 || bool_or(input, "include_page_headers", false);
             let pages = extract_text_per_page(&cleaned)

@@ -11,8 +11,8 @@ struct PitRegime {
     name: &'static str,
     personal: f64,
     dependent: f64,
-    bhxh_bhyt_cap: f64,
-    bhtn_caps: [f64; 4],
+    social_health_insurance_cap: f64,
+    unemployment_insurance_caps: [f64; 4],
     brackets: &'static [(f64, f64, &'static str)],
 }
 
@@ -20,9 +20,9 @@ const REGIME_2026: PitRegime = PitRegime {
     name: "2026",
     personal: 15_500_000.0,
     dependent: 6_200_000.0,
-    bhxh_bhyt_cap: 46_800_000.0,
+    social_health_insurance_cap: 46_800_000.0,
     // 20 * 2026 regional min wages [5.31M, 4.73M, 4.14M, 3.70M]
-    bhtn_caps: [106_200_000.0, 94_600_000.0, 82_800_000.0, 74_000_000.0],
+    unemployment_insurance_caps: [106_200_000.0, 94_600_000.0, 82_800_000.0, 74_000_000.0],
     brackets: &[
         (10_000_000.0, 0.05, "Bậc 1 (đến 10tr)"),
         (20_000_000.0, 0.10, "Bậc 2 (10tr – 30tr)"),
@@ -36,8 +36,8 @@ const REGIME_2025: PitRegime = PitRegime {
     name: "2025",
     personal: 11_000_000.0,
     dependent: 4_400_000.0,
-    bhxh_bhyt_cap: 46_800_000.0,
-    bhtn_caps: [99_200_000.0, 88_200_000.0, 77_200_000.0, 69_000_000.0],
+    social_health_insurance_cap: 46_800_000.0,
+    unemployment_insurance_caps: [99_200_000.0, 88_200_000.0, 77_200_000.0, 69_000_000.0],
     brackets: &[
         (5_000_000.0, 0.05, "Bậc 1 (đến 5tr)"),
         (5_000_000.0, 0.10, "Bậc 2 (5tr – 10tr)"),
@@ -51,35 +51,35 @@ const REGIME_2025: PitRegime = PitRegime {
 
 struct SalaryBreakdown {
     gross: f64,
-    bhxh: f64,
-    bhyt: f64,
-    bhtn: f64,
+    social_insurance: f64,
+    health_insurance: f64,
+    unemployment_insurance: f64,
     insurance: f64,
     taxable: f64,
     pit: f64,
     net: f64,
     bracket_rows: Vec<Value>,
-    emp_bhxh: f64,
-    emp_bhyt: f64,
-    emp_bhtn: f64,
-    emp_total_ins: f64,
+    employer_social_insurance: f64,
+    employer_health_insurance: f64,
+    employer_unemployment_insurance: f64,
+    employer_total_insurance: f64,
 }
 
 fn eval_salary(
     gross: f64,
     dependents: f64,
     ins_salary_override: Option<f64>,
-    bhxh_bhyt_cap: f64,
-    bhtn_cap: f64,
+    social_health_insurance_cap: f64,
+    unemployment_insurance_cap: f64,
     regime: PitRegime,
 ) -> SalaryBreakdown {
     let ins_base = ins_salary_override.unwrap_or(gross).max(0.0);
-    let bhxh_base = ins_base.min(bhxh_bhyt_cap);
-    let bhtn_base = ins_base.min(bhtn_cap);
-    let bhxh = bhxh_base * 0.08;
-    let bhyt = bhxh_base * 0.015;
-    let bhtn = bhtn_base * 0.01;
-    let insurance = bhxh + bhyt + bhtn;
+    let social_insurance_base = ins_base.min(social_health_insurance_cap);
+    let unemployment_insurance_base = ins_base.min(unemployment_insurance_cap);
+    let social_insurance = social_insurance_base * 0.08;
+    let health_insurance = social_insurance_base * 0.015;
+    let unemployment_insurance = unemployment_insurance_base * 0.01;
+    let insurance = social_insurance + health_insurance + unemployment_insurance;
 
     let taxable = (gross - insurance - regime.personal - dependents * regime.dependent).max(0.0);
     let mut pit = 0.0;
@@ -98,25 +98,26 @@ fn eval_salary(
         }));
     }
 
-    let emp_bhxh = bhxh_base * 0.175;
-    let emp_bhyt = bhxh_base * 0.03;
-    let emp_bhtn = bhtn_base * 0.01;
-    let emp_total_ins = emp_bhxh + emp_bhyt + emp_bhtn;
+    let employer_social_insurance = social_insurance_base * 0.175;
+    let employer_health_insurance = social_insurance_base * 0.03;
+    let employer_unemployment_insurance = unemployment_insurance_base * 0.01;
+    let employer_total_insurance =
+        employer_social_insurance + employer_health_insurance + employer_unemployment_insurance;
 
     SalaryBreakdown {
         gross,
-        bhxh,
-        bhyt,
-        bhtn,
+        social_insurance,
+        health_insurance,
+        unemployment_insurance,
         insurance,
         taxable,
         pit,
         net: gross - insurance - pit,
         bracket_rows,
-        emp_bhxh,
-        emp_bhyt,
-        emp_bhtn,
-        emp_total_ins,
+        employer_social_insurance,
+        employer_health_insurance,
+        employer_unemployment_insurance,
+        employer_total_insurance,
     }
 }
 
@@ -132,13 +133,18 @@ pub fn run_salary(input: &Value) -> Result<ToolOutput> {
     };
     let dependents = num(input, &["dependents"], 0.0).max(0.0);
     let region = u64_or(input, "region", 1).clamp(1, 4) as usize;
-    let default_bhtn_cap = regime.bhtn_caps[region - 1];
-    let insurance_cap = num(input, &["insurance_cap"], regime.bhxh_bhyt_cap).max(0.0);
-    let bhtn_cap = num(
+    let default_unemployment_insurance_cap = regime.unemployment_insurance_caps[region - 1];
+    let insurance_cap = num(
         input,
-        &["bhtn_cap"],
+        &["insurance_cap"],
+        regime.social_health_insurance_cap,
+    )
+    .max(0.0);
+    let unemployment_insurance_cap = num(
+        input,
+        &["unemployment_insurance_cap"],
         if input.get("region").is_some() || input.get("insurance_cap").is_none() {
-            default_bhtn_cap
+            default_unemployment_insurance_cap
         } else {
             insurance_cap
         },
@@ -170,7 +176,7 @@ pub fn run_salary(input: &Value) -> Result<ToolOutput> {
             dependents,
             ins_override,
             insurance_cap,
-            bhtn_cap,
+            unemployment_insurance_cap,
             regime,
         )
         .net < target_net
@@ -187,7 +193,7 @@ pub fn run_salary(input: &Value) -> Result<ToolOutput> {
                 dependents,
                 ins_override,
                 insurance_cap,
-                bhtn_cap,
+                unemployment_insurance_cap,
                 regime,
             );
             if sim.net < target_net {
@@ -197,10 +203,24 @@ pub fn run_salary(input: &Value) -> Result<ToolOutput> {
             }
         }
         let g = 0.5 * (lo + hi);
-        eval_salary(g, dependents, ins_override, insurance_cap, bhtn_cap, regime)
+        eval_salary(
+            g,
+            dependents,
+            ins_override,
+            insurance_cap,
+            unemployment_insurance_cap,
+            regime,
+        )
     } else {
         let g = num(input, &["gross", "salary", "amount"], 0.0).max(0.0);
-        eval_salary(g, dependents, ins_override, insurance_cap, bhtn_cap, regime)
+        eval_salary(
+            g,
+            dependents,
+            ins_override,
+            insurance_cap,
+            unemployment_insurance_cap,
+            regime,
+        )
     };
 
     Ok(ToolOutput::json(json!({
@@ -208,9 +228,9 @@ pub fn run_salary(input: &Value) -> Result<ToolOutput> {
         "mode": mode,
         "region": region,
         "gross": round2(bd.gross),
-        "bhxh": round2(bd.bhxh),
-        "bhyt": round2(bd.bhyt),
-        "bhtn": round2(bd.bhtn),
+        "social_insurance": round2(bd.social_insurance),
+        "health_insurance": round2(bd.health_insurance),
+        "unemployment_insurance": round2(bd.unemployment_insurance),
         "insurance": round2(bd.insurance),
         "deductions": {
             "personal": regime.personal,
@@ -223,11 +243,11 @@ pub fn run_salary(input: &Value) -> Result<ToolOutput> {
         "net": round2(bd.net),
         "dependents": dependents,
         "employer": {
-            "bhxh": round2(bd.emp_bhxh),
-            "bhyt": round2(bd.emp_bhyt),
-            "bhtn": round2(bd.emp_bhtn),
-            "total_insurance": round2(bd.emp_total_ins),
-            "total_cost": round2(bd.gross + bd.emp_total_ins)
+            "social_insurance": round2(bd.employer_social_insurance),
+            "health_insurance": round2(bd.employer_health_insurance),
+            "unemployment_insurance": round2(bd.employer_unemployment_insurance),
+            "total_insurance": round2(bd.employer_total_insurance),
+            "total_cost": round2(bd.gross + bd.employer_total_insurance)
         }
     })))
 }

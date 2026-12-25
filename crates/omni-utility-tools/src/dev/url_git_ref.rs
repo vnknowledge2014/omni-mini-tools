@@ -329,7 +329,7 @@ fn parse_git_url(raw: &str) -> Result<Value> {
 
 pub(super) fn url_tools(slug: &str, input: &Value) -> Result<Value> {
     match slug {
-        "doc-query-string" => {
+        "query-string-parser" => {
             let raw = str_field(input, &["query", "url", "text"])
                 .ok_or_else(|| ToolError::field("query", "thiếu query string hoặc URL"))?;
             let q_part = if let Some((_, after_q)) = raw.split_once('?') {
@@ -339,7 +339,7 @@ pub(super) fn url_tools(slug: &str, input: &Value) -> Result<Value> {
             };
             Ok(decode_query_string_raw(q_part))
         }
-        "tao-query-string" => {
+        "query-string-builder" => {
             let params = input
                 .get("params")
                 .and_then(Value::as_object)
@@ -411,7 +411,7 @@ pub(super) fn url_tools(slug: &str, input: &Value) -> Result<Value> {
                 }))
             }
         }
-        "xoa-tham-so-utm" => {
+        "strip-utm-params" => {
             let extra: Vec<String> = input
                 .get("extra_params")
                 .and_then(Value::as_array)
@@ -471,13 +471,13 @@ pub(super) fn url_tools(slug: &str, input: &Value) -> Result<Value> {
                 "removed_count": removed.len()
             }))
         }
-        "phan-tich-link-github" => {
+        "github-url-parser" => {
             let raw = str_field(input, &["url", "text"])
                 .ok_or_else(|| ToolError::field("url", "thiếu URL Git/GitHub"))?;
             parse_git_url(raw)
         }
         _ => {
-            // phan-tich-url
+            // url-parser
             let raw = str_field(input, &["url", "text"])
                 .ok_or_else(|| ToolError::field("url", "thiếu URL"))?;
             let u = parse_url_tolerant(raw)?;
@@ -2655,7 +2655,7 @@ fn parse_ua_details(ua: &str) -> Value {
 }
 
 pub(super) fn ua_tools(slug: &str, input: &Value) -> Result<Value> {
-    if slug == "thong-tin-trinh-duyet" {
+    if slug == "browser-info" {
         let ua = str_field(input, &["ua", "user_agent", "text"])
             .map(str::trim)
             .filter(|s| !s.is_empty())

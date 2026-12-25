@@ -516,7 +516,7 @@ pub(super) fn lorem_tool(input: &Value) -> Value {
 
 pub(super) fn social_tool(slug: &str, input: &Value, t: &str) -> Value {
     match slug {
-        "giu-xuong-dong-instagram" => {
+        "instagram-line-breaks" => {
             // Preserve blank lines on Instagram using Braille Pattern Blank U+2800!
             let normalized = t.replace("\r\n", "\n");
             let mut out_lines = Vec::new();
@@ -530,7 +530,7 @@ pub(super) fn social_tool(slug: &str, input: &Value, t: &str) -> Value {
             let out = out_lines.join("\n");
             json!({"text": out, "spacer": "\u{2800}"})
         }
-        "dinh-dang-caption" => {
+        "caption-formatter" => {
             let limit = u64_or(input, "limit", 2200) as usize;
             let apply_styles = bool_or(input, "format_markdown", true);
             let normalized = t.replace("\r\n", "\n");
@@ -577,7 +577,7 @@ pub(super) fn social_tool(slug: &str, input: &Value, t: &str) -> Value {
                 "truncated": count_total > limit
             })
         }
-        "tao-hashtag" => {
+        "hashtag-generator" => {
             let n = u64_or(input, "count", 15).clamp(1, 50) as usize;
             let case_mode = str_field(input, &["case"])
                 .unwrap_or("camel")
@@ -643,7 +643,7 @@ pub(super) fn social_tool(slug: &str, input: &Value, t: &str) -> Value {
             json!({"tags": tags, "text": tags.join(" "), "count": tags.len()})
         }
         _ => {
-            // chia-bai-thanh-thread
+            // thread-splitter
             let platform = str_field(input, &["platform"])
                 .unwrap_or("x")
                 .to_ascii_lowercase();

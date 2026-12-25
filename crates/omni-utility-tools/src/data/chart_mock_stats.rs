@@ -8,7 +8,7 @@ use serde_json::{json, Map, Value};
 use std::collections::BTreeMap;
 
 // ---------------------------------------------------------------------------
-// Charts (`ve-bieu-do-tu-csv`) -> SVG (`artifacts[0]`) + PNG (`artifacts[1]`)
+// Charts (`csv-chart-generator`) -> SVG (`artifacts[0]`) + PNG (`artifacts[1]`)
 // ---------------------------------------------------------------------------
 
 const CHART_PALETTE: &[&str] = &[
@@ -629,7 +629,7 @@ pub(super) fn stats_tool(slug: &str, input: &Value) -> Result<Value> {
         "harmonic_mean": harmonic
     });
 
-    if slug == "tinh-thong-ke-mo-ta" {
+    if slug == "descriptive-statistics" {
         let mut freq: BTreeMap<String, (f64, usize)> = BTreeMap::new();
         for &v in &nums {
             let key = format!("{v}");
@@ -667,7 +667,7 @@ pub(super) fn stats_tool(slug: &str, input: &Value) -> Result<Value> {
         base["mode"] = json!(modes);
         base["mode_frequency"] = json!(max_freq);
         base["histogram"] = json!(histogram);
-    } else if slug == "tinh-phan-vi" {
+    } else if slug == "percentile-calculator" {
         let p = f64_or(input, "p", 50.0).clamp(0.0, 100.0);
         let method = str_field(input, &["method"])
             .unwrap_or("inclusive")
@@ -689,7 +689,7 @@ pub(super) fn stats_tool(slug: &str, input: &Value) -> Result<Value> {
             base["percentile_rank"] = json!(le_count as f64 / n * 100.0);
             base["value"] = json!(target_v);
         }
-    } else if slug == "tinh-do-lech-chuan" {
+    } else if slug == "standard-deviation-calculator" {
         let z_scores: Vec<Value> = orig_nums
             .iter()
             .map(|&x| {
@@ -884,14 +884,14 @@ fn mock_field_val(kind: &str, i: usize, rng: &mut ChaCha8Rng) -> Value {
                 ["gmail.com", "example.com", "outlook.com", "example.com"][rng.random_range(0..4)];
             json!(format!("{l}.{f}{}@{dom}", i + 1))
         }
-        "phone" | "sdt" => {
+        "phone" => {
             let prefixes = [
                 "090", "091", "093", "096", "097", "098", "032", "035", "070", "083", "088",
             ];
             let p = prefixes[rng.random_range(0..prefixes.len())];
             json!(format!("{p}{:07}", rng.random_range(0..10_000_000u32)))
         }
-        "cccd" => {
+        "national_id" => {
             let prov = ["001", "079", "048", "031", "092"][rng.random_range(0..5)];
             let gender_century = rng.random_range(0..4);
             let yr = rng.random_range(75..99);
@@ -900,7 +900,7 @@ fn mock_field_val(kind: &str, i: usize, rng: &mut ChaCha8Rng) -> Value {
                 rng.random_range(100000..999999u32)
             ))
         }
-        "tax_code" | "mst" => json!(format!(
+        "tax_code" => json!(format!(
             "{:010}",
             rng.random_range(1000000000u64..9999999999u64)
         )),
@@ -909,7 +909,7 @@ fn mock_field_val(kind: &str, i: usize, rng: &mut ChaCha8Rng) -> Value {
             "{:012}",
             rng.random_range(100000000000u64..999999999999u64)
         )),
-        "address" | "dia_chi" => {
+        "address" => {
             let num = rng.random_range(1..350);
             let st = VN_STREETS[rng.random_range(0..VN_STREETS.len())];
             let w = VN_WARDS[rng.random_range(0..VN_WARDS.len())];
@@ -1029,7 +1029,7 @@ pub(super) fn mock_data_tool(slug: &str, input: &Value) -> Result<Value> {
             "vietnam_kyc" | "kyc" => vec![
                 "id".into(),
                 "name".into(),
-                "cccd".into(),
+                "national_id".into(),
                 "phone".into(),
                 "address".into(),
                 "bank".into(),
@@ -1061,7 +1061,7 @@ pub(super) fn mock_data_tool(slug: &str, input: &Value) -> Result<Value> {
 
     let arr = Value::Array(rows);
     let fmt = str_field(input, &["format"])
-        .unwrap_or(if slug == "tao-csv-gia-lap" {
+        .unwrap_or(if slug == "mock-csv-generator" {
             "csv"
         } else {
             "json"
@@ -1092,7 +1092,7 @@ pub(super) fn mock_data_tool(slug: &str, input: &Value) -> Result<Value> {
             "count": count
         })),
         _ => {
-            if slug == "tao-csv-gia-lap" {
+            if slug == "mock-csv-generator" {
                 Ok(
                     json!({"csv": super::json_tools::json_to_csv_opts(&arr, b',', false)?, "count": count}),
                 )

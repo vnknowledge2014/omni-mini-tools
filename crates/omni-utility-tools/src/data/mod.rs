@@ -10,51 +10,51 @@ use omni_utility_core::{ErrorCode, ExecuteOptions, Result, ToolError, ToolOutput
 use serde_json::{json, Map, Value};
 
 pub const SLUGS: &[&str] = &[
-    "dinh-dang-json",
-    "xem-csv",
-    "csv-sang-json",
-    "csv-sang-tsv",
-    "tsv-sang-csv",
-    "doi-dau-phan-cach-csv",
-    "dinh-dang-csv",
-    "csv-sang-sql",
-    "lam-sach-csv",
-    "xoa-dong-trung-csv",
-    "gop-cot-csv",
-    "tach-cot-csv",
-    "xu-ly-o-trong-csv",
-    "phan-tich-csv",
-    "kiem-tra-csv",
-    "ve-bieu-do-tu-csv",
-    "trinh-sua-csv",
-    "kiem-tra-json",
-    "thu-gon-json",
-    "escape-chuoi-json",
-    "unescape-chuoi-json",
-    "sap-xep-khoa-json",
-    "lam-phang-json",
-    "khoi-phuc-json-long-nhau",
-    "chuyen-yaml-json",
-    "json-sang-csv",
-    "json-sang-sql",
-    "json-sang-typescript",
-    "tao-kiem-tra-json-schema",
-    "so-sanh-json",
-    "truy-van-jsonpath",
-    "xem-json-dang-cay",
-    "studio-json",
-    "tinh-thong-ke-mo-ta",
-    "tinh-phan-vi",
-    "tinh-do-lech-chuan",
-    "tao-du-lieu-gia-lap",
-    "tao-csv-gia-lap",
-    "tao-json-gia-lap",
+    "format-json",
+    "csv-viewer",
+    "csv-to-json",
+    "csv-to-tsv",
+    "tsv-to-csv",
+    "csv-delimiter-converter",
+    "format-csv",
+    "csv-to-sql",
+    "clean-csv",
+    "deduplicate-csv-rows",
+    "merge-csv-columns",
+    "split-csv-column",
+    "handle-empty-csv-cells",
+    "analyze-csv",
+    "validate-csv",
+    "csv-chart-generator",
+    "csv-editor",
+    "validate-json",
+    "minify-json",
+    "escape-json-string",
+    "unescape-json-string",
+    "sort-json-keys",
+    "flatten-json",
+    "unflatten-json",
+    "yaml-json-converter",
+    "json-to-csv",
+    "json-to-sql",
+    "json-to-typescript",
+    "json-schema-validator",
+    "compare-json",
+    "jsonpath-query",
+    "json-tree-viewer",
+    "json-studio",
+    "descriptive-statistics",
+    "percentile-calculator",
+    "standard-deviation-calculator",
+    "mock-data-generator",
+    "mock-csv-generator",
+    "mock-json-generator",
 ];
 
 /// Run a data tool.
 pub fn run(slug: &str, input: &Value, _opts: &ExecuteOptions) -> Result<ToolOutput> {
     let out: Value = match slug {
-        "dinh-dang-json" => {
+        "format-json" => {
             let v = json_tools::parse_json(input)?;
             let indent = (u64_or(input, "indent", 2) as usize).min(16);
             let sorted = bool_or(input, "sort_keys", false);
@@ -79,7 +79,7 @@ pub fn run(slug: &str, input: &Value, _opts: &ExecuteOptions) -> Result<ToolOutp
             }
             json!({"text": s})
         }
-        "thu-gon-json" => {
+        "minify-json" => {
             let raw = json_tools::json_text(input)?;
             if bool_or(input, "validate", false) {
                 let _ = json_tools::parse_json_str(&raw)?;
@@ -111,7 +111,7 @@ pub fn run(slug: &str, input: &Value, _opts: &ExecuteOptions) -> Result<ToolOutp
                 "saved_bytes": raw.len().saturating_sub(out.len())
             })
         }
-        "escape-chuoi-json" => {
+        "escape-json-string" => {
             let raw = json_tools::json_text(input)?;
             let escape_unicode = bool_or(input, "escape_unicode", false);
             let wrap_quotes = bool_or(input, "wrap_quotes", false);
@@ -146,8 +146,8 @@ pub fn run(slug: &str, input: &Value, _opts: &ExecuteOptions) -> Result<ToolOutp
                 json!({"text": out})
             }
         }
-        "unescape-chuoi-json" => json_tools::unescape_json_str(input)?,
-        "sap-xep-khoa-json" => {
+        "unescape-json-string" => json_tools::unescape_json_str(input)?,
+        "sort-json-keys" => {
             let v = json_tools::parse_json(input)?;
             let desc = bool_or(input, "descending", false);
             let recursive = bool_or(input, "recursive", true);
@@ -155,7 +155,7 @@ pub fn run(slug: &str, input: &Value, _opts: &ExecuteOptions) -> Result<ToolOutp
             let sorted = json_tools::sort_keys(&v, desc, recursive, sort_arrays);
             json!({"text": serde_json::to_string_pretty(&sorted).unwrap_or_default()})
         }
-        "lam-phang-json" => {
+        "flatten-json" => {
             let v = json_tools::parse_json(input)?;
             let delim = str_field(input, &["delimiter", "sep"]).unwrap_or(".");
             let bracket_arrays = bool_or(input, "bracket_arrays", false);
@@ -164,7 +164,7 @@ pub fn run(slug: &str, input: &Value, _opts: &ExecuteOptions) -> Result<ToolOutp
             json_tools::flatten_json(&v, "", delim, bracket_arrays, 0, max_depth, &mut m);
             json!({"json": Value::Object(m)})
         }
-        "khoi-phuc-json-long-nhau" => {
+        "unflatten-json" => {
             let v = json_tools::parse_json(input)?;
             let m = v
                 .as_object()
@@ -173,8 +173,8 @@ pub fn run(slug: &str, input: &Value, _opts: &ExecuteOptions) -> Result<ToolOutp
             let num_arr = bool_or(input, "numeric_keys_as_array", true);
             json!({"json": json_tools::unflatten_json(m, delim, num_arr)?})
         }
-        "chuyen-yaml-json" => json_tools::yaml_json_convert(input)?,
-        "kiem-tra-json" => match serde_json::from_str::<Value>(&json_tools::json_text(input)?) {
+        "yaml-json-converter" => json_tools::yaml_json_convert(input)?,
+        "validate-json" => match serde_json::from_str::<Value>(&json_tools::json_text(input)?) {
             Ok(v) => json!({
                 "text": serde_json::to_string_pretty(&v).unwrap_or_default(),
                 "valid": true,
@@ -194,7 +194,7 @@ pub fn run(slug: &str, input: &Value, _opts: &ExecuteOptions) -> Result<ToolOutp
                 "column": e.column()
             }),
         },
-        "json-sang-csv" => {
+        "json-to-csv" => {
             let v = json_tools::parse_json(input)?;
             let delim = csv_tools::csv_delim(input);
             let flatten_nested = bool_or(input, "flatten", true);
@@ -210,43 +210,43 @@ pub fn run(slug: &str, input: &Value, _opts: &ExecuteOptions) -> Result<ToolOutp
             }
             json!({"csv": out_csv})
         }
-        "json-sang-sql" => json_tools::json_to_sql_opts(input)?,
-        "json-sang-typescript" => {
+        "json-to-sql" => json_tools::json_to_sql_opts(input)?,
+        "json-to-typescript" => {
             let v = json_tools::parse_json(input)?;
             let root = str_field(input, &["root_name", "rootName"]).unwrap_or("Root");
             let use_type = bool_or(input, "use_type", false);
             let readonly = bool_or(input, "readonly", false);
             json!({"typescript": json_tools::json_to_typescript_opts(&v, root, use_type, readonly)})
         }
-        "tao-kiem-tra-json-schema" => json_tools::json_schema_tool(input)?,
-        "so-sanh-json" => json_tools::compare_json(input)?,
-        "truy-van-jsonpath" => {
+        "json-schema-validator" => json_tools::json_schema_tool(input)?,
+        "compare-json" => json_tools::compare_json(input)?,
+        "jsonpath-query" => {
             let v = json_tools::parse_json(input)?;
             let path = str_field(input, &["path", "query"]).unwrap_or("$");
             let (items, paths) = jsonpath::query_jsonpath(&v, path)?;
             json!({"items": items, "paths": paths, "count": items.len()})
         }
-        "xem-json-dang-cay" | "studio-json" => json_tools::tree_or_studio(slug, input)?,
-        "xem-csv"
-        | "trinh-sua-csv"
-        | "csv-sang-json"
-        | "csv-sang-tsv"
-        | "tsv-sang-csv"
-        | "doi-dau-phan-cach-csv"
-        | "dinh-dang-csv"
-        | "csv-sang-sql"
-        | "lam-sach-csv"
-        | "xoa-dong-trung-csv"
-        | "gop-cot-csv"
-        | "tach-cot-csv"
-        | "xu-ly-o-trong-csv"
-        | "phan-tich-csv"
-        | "kiem-tra-csv" => csv_tools::run_csv_tool(slug, input)?,
-        "ve-bieu-do-tu-csv" => return chart_mock_stats::csv_chart(input),
-        "tinh-thong-ke-mo-ta" | "tinh-phan-vi" | "tinh-do-lech-chuan" => {
+        "json-tree-viewer" | "json-studio" => json_tools::tree_or_studio(slug, input)?,
+        "csv-viewer"
+        | "csv-editor"
+        | "csv-to-json"
+        | "csv-to-tsv"
+        | "tsv-to-csv"
+        | "csv-delimiter-converter"
+        | "format-csv"
+        | "csv-to-sql"
+        | "clean-csv"
+        | "deduplicate-csv-rows"
+        | "merge-csv-columns"
+        | "split-csv-column"
+        | "handle-empty-csv-cells"
+        | "analyze-csv"
+        | "validate-csv" => csv_tools::run_csv_tool(slug, input)?,
+        "csv-chart-generator" => return chart_mock_stats::csv_chart(input),
+        "descriptive-statistics" | "percentile-calculator" | "standard-deviation-calculator" => {
             chart_mock_stats::stats_tool(slug, input)?
         }
-        "tao-du-lieu-gia-lap" | "tao-csv-gia-lap" | "tao-json-gia-lap" => {
+        "mock-data-generator" | "mock-csv-generator" | "mock-json-generator" => {
             chart_mock_stats::mock_data_tool(slug, input)?
         }
         _ => {
@@ -291,54 +291,54 @@ mod tests {
         let opts = ExecuteOptions::default();
 
         let csv_to_json = run(
-            "csv-sang-json",
+            "csv-to-json",
             &json!({ "text": "id,name\n1,Alpha\n2,Beta" }),
             &opts,
         )
-        .expect("csv-sang-json");
+        .expect("csv-to-json");
         let json_str = extract_out(&csv_to_json.result);
         assert!(json_str.contains("Alpha") && json_str.contains("Beta"));
 
         let json_to_csv =
-            run("json-sang-csv", &json!({ "text": json_str }), &opts).expect("json-sang-csv");
+            run("json-to-csv", &json!({ "text": json_str }), &opts).expect("json-to-csv");
         let csv_out = extract_out(&json_to_csv.result);
         assert!(csv_out.contains("id") && csv_out.contains("Alpha"));
 
         let fmt_json = run(
-            "dinh-dang-json",
+            "format-json",
             &json!({ "text": r#"{"app":"omni-utility","count":2}"# }),
             &opts,
         )
-        .expect("dinh-dang-json");
+        .expect("format-json");
         let fmt_out = extract_out(&fmt_json.result);
         assert!(fmt_out.contains('\n') && fmt_out.contains("omni-utility"));
 
         let min_json = run(
-            "thu-gon-json",
+            "minify-json",
             &json!({ "text": "{\n  \"app\": \"omni-utility\",\n  \"count\": 2\n}" }),
             &opts,
         )
-        .expect("thu-gon-json");
+        .expect("minify-json");
         assert_eq!(
             extract_out(&min_json.result),
             r#"{"app":"omni-utility","count":2}"#
         );
 
         let json_to_yaml = run(
-            "chuyen-yaml-json",
+            "yaml-json-converter",
             &json!({ "text": r#"{"app":"omni-utility","count":2}"#, "to": "yaml" }),
             &opts,
         )
-        .expect("chuyen-yaml-json to yaml");
+        .expect("yaml-json-converter to yaml");
         let yaml_out = json_to_yaml.result["yaml"].as_str().unwrap();
         assert!(yaml_out.contains("omni-utility"));
 
         let yaml_to_json = run(
-            "chuyen-yaml-json",
+            "yaml-json-converter",
             &json!({ "text": yaml_out, "to": "json" }),
             &opts,
         )
-        .expect("chuyen-yaml-json to json");
+        .expect("yaml-json-converter to json");
         assert_eq!(yaml_to_json.result["json"]["app"], "omni-utility");
         assert_eq!(yaml_to_json.result["json"]["count"], 2);
     }
@@ -349,14 +349,14 @@ mod tests {
 
         // JSON Schema validate + generate
         let schema_gen = run(
-            "tao-kiem-tra-json-schema",
+            "json-schema-validator",
             &json!({"mode": "generate", "json": [{"id": 1, "email": "a@b.com", "tags": ["x"]}]}),
             &opts,
         )
         .unwrap();
         assert_eq!(schema_gen.result["schema"]["type"], "array");
         let schema_bad = run(
-            "tao-kiem-tra-json-schema",
+            "json-schema-validator",
             &json!({"json": {"age": "nope"}, "schema": {"type": "object", "properties": {"age": {"type": "integer"}}, "required": ["age"]}}),
             &opts,
         )
@@ -366,7 +366,7 @@ mod tests {
 
         // JSONPath recursive descent, slice, filter, negative index
         let jp = run(
-            "truy-van-jsonpath",
+            "jsonpath-query",
             &json!({"json": {"users": [{"name": "An", "age": 20}, {"name": "Bình", "age": 15}]}, "path": "$.users[?(@.age >= 18)].name"}),
             &opts,
         )
@@ -375,7 +375,7 @@ mod tests {
 
         // CSV editor + cleaner + stats
         let ed = run(
-            "trinh-sua-csv",
+            "csv-editor",
             &json!({"csv": "name,age\nAn,30\nAn,30\nBình,\n", "op": "dedup"}),
             &opts,
         )
@@ -384,14 +384,14 @@ mod tests {
 
         // Percentiles + std dev
         let pct = run(
-            "tinh-phan-vi",
+            "percentile-calculator",
             &json!({"numbers": [10, 20, 30, 40, 50], "p": 90}),
             &opts,
         )
         .unwrap();
         assert!(pct.result["custom_percentile"].as_f64().is_some());
         let sd = run(
-            "tinh-do-lech-chuan",
+            "standard-deviation-calculator",
             &json!({"numbers": [2, 4, 4, 4, 5, 5, 7, 9]}),
             &opts,
         )
@@ -400,7 +400,7 @@ mod tests {
 
         // Chart SVG + PNG (with negative values!)
         let ch = run(
-            "ve-bieu-do-tu-csv",
+            "csv-chart-generator",
             &json!({"csv": "label,val\nA,-10\nB,20", "type": "bar"}),
             &opts,
         )
@@ -412,7 +412,7 @@ mod tests {
 
         // Mock data
         let mk = run(
-            "tao-du-lieu-gia-lap",
+            "mock-data-generator",
             &json!({"rows": 5, "fields": ["vn_name", "vn_phone", "email", "uuid"]}),
             &opts,
         )
@@ -421,7 +421,7 @@ mod tests {
 
         // Unflatten sparse huge index guard
         let huge = run(
-            "khoi-phuc-json-long-nhau",
+            "unflatten-json",
             &json!({"json": {"a.999999999": 1}}),
             &opts,
         )

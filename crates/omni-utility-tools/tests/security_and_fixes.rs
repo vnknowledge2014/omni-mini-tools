@@ -67,26 +67,33 @@ fn dispatch_metadata_and_byte_limits() {
         .map(|m| omni_utility_tools::slugs_for_module(m).len())
         .sum();
     assert_eq!(total_slugs, 522);
-    assert_eq!(omni_utility_tools::module_for_slug("dem-tu"), Some("text"));
     assert_eq!(
-        omni_utility_tools::module_for_slug("gui-yeu-cau-http"),
+        omni_utility_tools::module_for_slug("word-counter"),
+        Some("text")
+    );
+    assert_eq!(
+        omni_utility_tools::module_for_slug("http-request"),
         Some("dev")
     );
-    assert!(omni_utility_tools::is_network_slug("gui-yeu-cau-http"));
-    assert!(!omni_utility_tools::is_network_slug("dem-tu"));
-    assert!(omni_utility_tools::is_nondeterministic_slug("tao-uuid"));
+    assert!(omni_utility_tools::is_network_slug("http-request"));
+    assert!(!omni_utility_tools::is_network_slug("word-counter"));
     assert!(omni_utility_tools::is_nondeterministic_slug(
-        "tao-cum-mat-khau"
+        "uuid-generator"
     ));
     assert!(omni_utility_tools::is_nondeterministic_slug(
-        "tao-so-ngau-nhien"
+        "passphrase-generator"
     ));
     assert!(omni_utility_tools::is_nondeterministic_slug(
-        "unix-timestamp-hien-tai"
+        "random-number-generator"
     ));
-    assert!(!omni_utility_tools::is_nondeterministic_slug("dem-tu"));
+    assert!(omni_utility_tools::is_nondeterministic_slug(
+        "current-unix-timestamp"
+    ));
     assert!(!omni_utility_tools::is_nondeterministic_slug(
-        "tinh-lai-vay"
+        "word-counter"
+    ));
+    assert!(!omni_utility_tools::is_nondeterministic_slug(
+        "loan-interest-calculator"
     ));
 
     let tiny_json_limit = ExecuteOptions {
@@ -94,7 +101,7 @@ fn dispatch_metadata_and_byte_limits() {
         ..ExecuteOptions::default()
     };
     let err = run_err(
-        "dem-tu",
+        "word-counter",
         json!({"text": "xin chào thế giới"}),
         &tiny_json_limit,
     );
@@ -105,7 +112,7 @@ fn dispatch_metadata_and_byte_limits() {
         ..ExecuteOptions::default()
     };
     let err = run_err(
-        "ma-qr",
+        "qr-generator",
         json!({"text": "https://example.com", "size": 256}),
         &tiny_artifact_limit,
     );
@@ -118,23 +125,20 @@ fn sec_c1_allow_fs_gating_and_pre_read_size_cap() {
     assert!(!denied_opts.allow_fs);
 
     let fs_probes = [
-        ("pdf-sang-van-ban", json!({"path": "/etc/passwd"})),
-        ("anh-sang-base64", json!({"path": "/etc/passwd"})),
-        ("xem-noi-dung-zip", json!({"file": "/etc/passwd"})),
+        ("pdf-to-text", json!({"path": "/etc/passwd"})),
+        ("image-to-base64", json!({"path": "/etc/passwd"})),
+        ("list-zip-contents", json!({"file": "/etc/passwd"})),
         (
-            "so-sanh-hai-tep",
+            "compare-files",
             json!({"left_path": "/etc/passwd", "right": STANDARD.encode(b"a")}),
         ),
         (
-            "so-sanh-hai-anh",
+            "compare-images",
             json!({"left_path": "/etc/passwd", "right": STANDARD.encode(tiny_png_rgba(255, 0, 0, 255, 2, 2))}),
         ),
-        (
-            "ghep-nhieu-anh",
-            json!({"files": [{"path": "/etc/passwd"}]}),
-        ),
-        ("pho-tan-so-am-thanh", json!({"path": "/etc/passwd"})),
-        ("chup-anh-webcam", json!({"path": "/etc/passwd"})),
+        ("merge-images", json!({"files": [{"path": "/etc/passwd"}]})),
+        ("audio-spectrogram", json!({"path": "/etc/passwd"})),
+        ("webcam-capture", json!({"path": "/etc/passwd"})),
     ];
     for (slug, payload) in fs_probes {
         let err = run_err(slug, payload, &denied_opts);
@@ -154,7 +158,7 @@ fn sec_c1_allow_fs_gating_and_pre_read_size_cap() {
 
     let local_ok = ExecuteOptions::local_cli();
     let res = omni_utility_tools::execute(
-        "anh-sang-base64",
+        "image-to-base64",
         &json!({"path": tmp_path.to_string_lossy()}),
         &local_ok,
     )
@@ -169,7 +173,7 @@ fn sec_c1_allow_fs_gating_and_pre_read_size_cap() {
         ..ExecuteOptions::local_cli()
     };
     let err = run_err(
-        "anh-sang-base64",
+        "image-to-base64",
         json!({"path": tmp_path.to_string_lossy()}),
         &local_tiny,
     );
@@ -194,7 +198,7 @@ fn sec_c2_ssrf_blocks_private_and_ignores_allow_private_and_dev_fixes() {
         "http://10.0.0.1/",
     ] {
         let err = run_err(
-            "gui-yeu-cau-http",
+            "http-request",
             json!({"url": url, "allow_private": true}),
             &opts,
         );
@@ -205,12 +209,12 @@ fn sec_c2_ssrf_blocks_private_and_ignores_allow_private_and_dev_fixes() {
         );
     }
 
-    let html_comment = run_ok("lam-dep-html", json!({"text": "<!-- hi --><p>ok</p>"}));
+    let html_comment = run_ok("format-html", json!({"text": "<!-- hi --><p>ok</p>"}));
     assert_eq!(
         html_comment.result["text"].as_str().unwrap_or(""),
         "<p>ok</p>\n"
     );
-    let unclosed_comment = run_ok("lam-dep-html", json!({"text": "<p>a</p><!-- unclosed"}));
+    let unclosed_comment = run_ok("format-html", json!({"text": "<p>a</p><!-- unclosed"}));
     assert_eq!(
         unclosed_comment.result["text"].as_str().unwrap_or(""),
         "<p>a</p>\n"
@@ -218,7 +222,7 @@ fn sec_c2_ssrf_blocks_private_and_ignores_allow_private_and_dev_fixes() {
 
     assert_eq!(
         run_err(
-            "tao-ma-totp",
+            "totp-generator",
             json!({"secret": "JBSWY3DPEHPK3PXP", "period": 0}),
             &opts
         )
@@ -227,7 +231,7 @@ fn sec_c2_ssrf_blocks_private_and_ignores_allow_private_and_dev_fixes() {
     );
     assert_eq!(
         run_err(
-            "tao-ma-totp",
+            "totp-generator",
             json!({"secret": "JBSWY3DPEHPK3PXP", "digits": 20}),
             &opts
         )
@@ -235,20 +239,20 @@ fn sec_c2_ssrf_blocks_private_and_ignores_allow_private_and_dev_fixes() {
         ErrorCode::InvalidArgument
     );
 
-    let v4_zero = run_ok("tinh-subnet", json!({"cidr": "192.168.1.1/0"}));
+    let v4_zero = run_ok("ipv4-subnet-calculator", json!({"cidr": "192.168.1.1/0"}));
     assert_eq!(v4_zero.result["netmask"], "0.0.0.0");
-    let v6_64 = run_ok("tinh-ipv6", json!({"cidr": "2001:db8::1/64"}));
+    let v6_64 = run_ok("ipv6-calculator", json!({"cidr": "2001:db8::1/64"}));
     assert_eq!(v6_64.result["netmask"], "ffff:ffff:ffff:ffff::");
-    let v6_zero = run_ok("tinh-ipv6", json!({"cidr": "2001:db8::1/0"}));
+    let v6_zero = run_ok("ipv6-calculator", json!({"cidr": "2001:db8::1/0"}));
     assert_eq!(v6_zero.result["netmask"], "::");
 
-    let chmod = run_ok("tinh-quyen-chmod", json!({"mode": "755"}));
+    let chmod = run_ok("chmod-calculator", json!({"mode": "755"}));
     assert_eq!(chmod.result["symbolic"], "rwxr-xr-x");
-    let chmod_suid = run_ok("tinh-quyen-chmod", json!({"mode": "4755"}));
+    let chmod_suid = run_ok("chmod-calculator", json!({"mode": "4755"}));
     assert_eq!(chmod_suid.result["symbolic"], "rwsr-xr-x");
 
     let js = run_ok(
-        "chay-javascript",
+        "javascript-runner",
         json!({"text": "if (a < b && c > d) { return '</script>'; }"}),
     );
     let js_html = String::from_utf8_lossy(&js.artifacts[0].bytes);
@@ -256,11 +260,11 @@ fn sec_c2_ssrf_blocks_private_and_ignores_allow_private_and_dev_fixes() {
     assert!(js_html.contains("<\\/script>"));
 
     let jwt = run_ok(
-        "tao-jwt",
+        "jwt-generator",
         json!({"payload": {"sub": "u1"}, "secret": "s3cr3t", "alg": "HS256"}),
     );
     let token = jwt.result["token"].as_str().expect("token");
-    let dec = run_ok("giai-ma-jwt", json!({"token": token, "secret": "s3cr3t"}));
+    let dec = run_ok("jwt-decode", json!({"token": token, "secret": "s3cr3t"}));
     assert_eq!(dec.result["signature_valid"], true);
 
     let none_jwt = format!(
@@ -268,24 +272,24 @@ fn sec_c2_ssrf_blocks_private_and_ignores_allow_private_and_dev_fixes() {
         base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(r#"{"alg":"NoNe","typ":"JWT"}"#),
         base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(r#"{"sub":"admin"}"#),
     );
-    let dec_none = run_ok(
-        "giai-ma-jwt",
-        json!({"token": none_jwt, "secret": "s3cr3t"}),
-    );
+    let dec_none = run_ok("jwt-decode", json!({"token": none_jwt, "secret": "s3cr3t"}));
     assert_eq!(dec_none.result["signature_valid"], false);
-    let audit_none = run_ok("kiem-tra-an-toan-jwt", json!({"token": none_jwt}));
+    let audit_none = run_ok("jwt-security-checker", json!({"token": none_jwt}));
     assert!(audit_none.result["issues"]
         .as_array()
         .is_some_and(|a| !a.is_empty()));
 
-    let rsa_min = run_ok("tao-khoa-rsa", json!({"bits": 512}));
+    let rsa_min = run_ok("rsa-key-generator", json!({"bits": 512}));
     assert_eq!(rsa_min.result["bits"], 1024);
 
-    let b36 = run_ok("doi-he-co-so", json!({"value": "-255", "from": 10}));
+    let b36 = run_ok(
+        "number-base-converter",
+        json!({"value": "-255", "from": 10}),
+    );
     assert_eq!(b36.result["decimal"], -255);
 
     let sql_ins = run_ok(
-        "tao-lenh-sql-insert",
+        "sql-insert-generator",
         json!({"table": "my\"tbl", "rows": [{"a": 1}]}),
     );
     assert!(sql_ins.result["sql"]
@@ -297,26 +301,26 @@ fn sec_c2_ssrf_blocks_private_and_ignores_allow_private_and_dev_fixes() {
         now: Some("2023-11-14T22:13:20Z".to_owned()),
         ..ExecuteOptions::default()
     };
-    let ts = omni_utility_tools::execute("unix-timestamp-hien-tai", &json!({}), &fixed_clock)
+    let ts = omni_utility_tools::execute("current-unix-timestamp", &json!({}), &fixed_clock)
         .expect("ts");
     assert_eq!(ts.result["unix"], 1_700_000_000);
 
     assert_eq!(
-        run_err("thong-tin-trinh-duyet", json!({}), &opts).code,
+        run_err("browser-info", json!({}), &opts).code,
         ErrorCode::UnsupportedFormat
     );
     let ua = run_ok(
-        "thong-tin-trinh-duyet",
+        "browser-info",
         json!({"user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X) Chrome/120.0.0.0"}),
     );
     assert_eq!(ua.result["browser"], "Chrome");
     assert_eq!(ua.result["os"], "macOS");
 
     assert_eq!(
-        run_err("kiem-tra-ban-phim", json!({}), &opts).code,
+        run_err("keyboard-tester", json!({}), &opts).code,
         ErrorCode::UnsupportedFormat
     );
-    let kb = run_ok("kiem-tra-ban-phim", json!({"key": "Enter", "ctrl": true}));
+    let kb = run_ok("keyboard-tester", json!({"key": "Enter", "ctrl": true}));
     assert_eq!(kb.result["category"], "control");
     assert_eq!(kb.result["ctrl"], true);
 }
@@ -324,20 +328,17 @@ fn sec_c2_ssrf_blocks_private_and_ignores_allow_private_and_dev_fixes() {
 #[test]
 fn crypto_envelope_rejects_malformed_segments() {
     let enc = run_ok(
-        "ma-hoa-van-ban",
+        "encrypt-text",
         json!({"text": "secret note", "password": "pw"}),
     );
     let payload = enc.result["text"].as_str().expect("payload").to_owned();
-    let dec = run_ok(
-        "giai-ma-van-ban",
-        json!({"text": payload, "password": "pw"}),
-    );
+    let dec = run_ok("decrypt-text", json!({"text": payload, "password": "pw"}));
     assert_eq!(dec.result["text"], "secret note");
 
     let tampered_extra = format!("{payload}.extra");
     assert_eq!(
         run_err(
-            "giai-ma-van-ban",
+            "decrypt-text",
             json!({"text": tampered_extra, "password": "pw"}),
             &ExecuteOptions::default()
         )
@@ -351,7 +352,7 @@ fn crypto_envelope_rejects_malformed_segments() {
     );
     assert_eq!(
         run_err(
-            "giai-ma-van-ban",
+            "decrypt-text",
             json!({"text": short_salt, "password": "pw"}),
             &ExecuteOptions::default()
         )
@@ -363,7 +364,7 @@ fn crypto_envelope_rejects_malformed_segments() {
 #[test]
 fn sec_c4_pdf_redaction_and_pdf_fixes() {
     let created = run_ok(
-        "van-ban-sang-pdf",
+        "text-to-pdf",
         json!({"text": "Line 1 public\nSECRET-TOKEN-123\nLine 3 footer"}),
     );
     let pdf_bytes = created.artifacts[0].bytes.clone();
@@ -371,12 +372,12 @@ fn sec_c4_pdf_redaction_and_pdf_fixes() {
 
     // SEC-C4: genuine content-stream redaction removes text completely
     let redacted = run_ok(
-        "che-thong-tin-pdf",
+        "redact-pdf",
         json!({"file_base64": pdf_b64, "redact": "SECRET-TOKEN-123"}),
     );
     assert!(redacted.result["redactions"].as_u64().unwrap_or(0) >= 1);
     let red_b64 = STANDARD.encode(&redacted.artifacts[0].bytes);
-    let extracted = run_ok("pdf-sang-van-ban", json!({"file_base64": red_b64}));
+    let extracted = run_ok("pdf-to-text", json!({"file_base64": red_b64}));
     let ext_text = extracted.result["text"].as_str().unwrap_or("");
     assert!(
         !ext_text.contains("SECRET-TOKEN-123"),
@@ -386,13 +387,13 @@ fn sec_c4_pdf_redaction_and_pdf_fixes() {
 
     // Encrypted PDF cannot be redacted without password
     let enc = run_ok(
-        "dat-mat-khau-pdf",
+        "protect-pdf",
         json!({"file_base64": pdf_b64, "password": "pass"}),
     );
     let enc_b64 = STANDARD.encode(&enc.artifacts[0].bytes);
     assert_eq!(
         run_err(
-            "che-thong-tin-pdf",
+            "redact-pdf",
             json!({"file_base64": enc_b64, "redact": "Line"}),
             &ExecuteOptions::default()
         )
@@ -430,16 +431,16 @@ fn sec_c4_pdf_redaction_and_pdf_fixes() {
     let mut xobj_bytes = Vec::new();
     xobj_doc.save_to(&mut xobj_bytes).expect("save xobj pdf");
     let xobj_err = run_err(
-        "che-thong-tin-pdf",
+        "redact-pdf",
         json!({"file_base64": STANDARD.encode(&xobj_bytes), "redact": "SECRET-XOBJ"}),
         &ExecuteOptions::default(),
     );
     assert_eq!(xobj_err.code, ErrorCode::UnsupportedFormat);
 
     // Merge 2 PDFs (verifying per-file ID remapping)
-    let p2 = run_ok("van-ban-sang-pdf", json!({"text": "Second PDF"}));
+    let p2 = run_ok("text-to-pdf", json!({"text": "Second PDF"}));
     let merged = run_ok(
-        "gop-pdf",
+        "merge-pdf",
         json!({"files": [
             {"file_base64": pdf_b64},
             {"file_base64": STANDARD.encode(&p2.artifacts[0].bytes)}
@@ -447,25 +448,25 @@ fn sec_c4_pdf_redaction_and_pdf_fixes() {
     );
     assert_eq!(merged.result["pages"], 2);
     let merged_count = run_ok(
-        "dem-trang-pdf",
+        "count-pdf-pages",
         json!({"file_base64": STANDARD.encode(&merged.artifacts[0].bytes)}),
     );
     assert_eq!(merged_count.result["pages"], 2);
 
     // Change PDF password (old_password -> new_password)
     let rekeyed = run_ok(
-        "doi-mat-khau-pdf",
+        "change-pdf-password",
         json!({"file_base64": enc_b64, "old_password": "pass", "new_password": "newpass"}),
     );
     let rk_b64 = STANDARD.encode(&rekeyed.artifacts[0].bytes);
     assert!(omni_utility_tools::execute(
-        "pdf-sang-van-ban",
+        "pdf-to-text",
         &json!({"file_base64": rk_b64, "password": "newpass"}),
         &ExecuteOptions::default(),
     )
     .is_ok());
     assert!(omni_utility_tools::execute(
-        "pdf-sang-van-ban",
+        "pdf-to-text",
         &json!({"file_base64": rk_b64, "password": "pass"}),
         &ExecuteOptions::default(),
     )
@@ -473,11 +474,11 @@ fn sec_c4_pdf_redaction_and_pdf_fixes() {
 
     // Margins & inspection tools
     let margined = run_ok(
-        "them-le-pdf",
+        "add-pdf-margins",
         json!({"file_base64": pdf_b64, "margin": 36.0}),
     );
     let info = run_ok(
-        "bo-cong-cu-pdf",
+        "pdf-toolkit",
         json!({"file_base64": STANDARD.encode(&margined.artifacts[0].bytes)}),
     );
     assert_eq!(info.result["pages"], 1);
@@ -486,7 +487,7 @@ fn sec_c4_pdf_redaction_and_pdf_fixes() {
         .unwrap_or(0.0);
     assert!(w > 600.0, "expected widened MediaBox width, got {w}");
 
-    // kiem-tra-mau-pdf inspects color space rather than fonts
+    // pdf-color-inspector inspects color space rather than fonts
     let mut color_doc = Document::load_mem(&pdf_bytes).expect("load");
     let pid = *color_doc.get_pages().values().next().expect("page");
     let color_ops = Content {
@@ -504,21 +505,21 @@ fn sec_c4_pdf_redaction_and_pdf_fixes() {
     let mut color_bytes = Vec::new();
     color_doc.save_to(&mut color_bytes).expect("save");
     let colors = run_ok(
-        "kiem-tra-mau-pdf",
+        "pdf-color-inspector",
         json!({"file_base64": STANDARD.encode(&color_bytes)}),
     );
     assert!(colors.result["color_spaces"]
         .as_array()
         .is_some_and(|a| a.iter().any(|v| v == "DeviceRGB")));
 
-    // trinh-chieu-pdf reports real page count & slides
-    let slides = run_ok("trinh-chieu-pdf", json!({"file_base64": pdf_b64}));
+    // pdf-presenter reports real page count & slides
+    let slides = run_ok("pdf-presenter", json!({"file_base64": pdf_b64}));
     assert_eq!(slides.result["pages"], 1);
     assert_eq!(slides.result["slides"].as_array().map(Vec::len), Some(1));
 
-    // xen-ke-trang-pdf interleaves multi-page PDFs safely
+    // interleave-pdf-pages interleaves multi-page PDFs safely
     let inter = run_ok(
-        "xen-ke-trang-pdf",
+        "interleave-pdf-pages",
         json!({"files": [
             {"file_base64": pdf_b64},
             {"file_base64": STANDARD.encode(&p2.artifacts[0].bytes)}
@@ -526,9 +527,9 @@ fn sec_c4_pdf_redaction_and_pdf_fixes() {
     );
     assert_eq!(inter.result["pages"], 2);
 
-    // pdf-sang-webp encodes real WebP (RIFF....WEBP) when pdfium is loadable on this host
+    // pdf-to-webp encodes real WebP (RIFF....WEBP) when pdfium is loadable on this host
     match omni_utility_tools::execute(
-        "pdf-sang-webp",
+        "pdf-to-webp",
         &json!({"file_base64": pdf_b64}),
         &ExecuteOptions::default(),
     ) {
@@ -540,7 +541,7 @@ fn sec_c4_pdf_redaction_and_pdf_fixes() {
         Err(e) if e.code == ErrorCode::UnsupportedCodec => {
             // Host lacks compatible native libpdfium (e.g. x86_64 dylib on ARM64 macOS)
         }
-        Err(e) => panic!("unexpected pdf-sang-webp error: {e:?}"),
+        Err(e) => panic!("unexpected pdf-to-webp error: {e:?}"),
     }
 
     // Markdown -> PDF heading & multi-page pagination
@@ -549,7 +550,7 @@ fn sec_c4_pdf_redaction_and_pdf_fixes() {
         .collect::<Vec<_>>()
         .join("\n");
     let md_pdf = run_ok(
-        "markdown-sang-pdf",
+        "markdown-to-pdf",
         json!({"text": format!("# Heading\n{long_md}")}),
     );
     assert!(md_pdf.result["pages"].as_u64().unwrap_or(0) >= 2);
@@ -557,7 +558,7 @@ fn sec_c4_pdf_redaction_and_pdf_fixes() {
     // Bounded page range (<= 10_000)
     assert_eq!(
         run_err(
-            "tach-pdf",
+            "split-pdf",
             json!({"file_base64": pdf_b64, "pages": "1-999999"}),
             &ExecuteOptions::default()
         )
@@ -600,7 +601,7 @@ fn sec_c4_pdf_redaction_and_pdf_fixes() {
     let et_b64 = STANDARD.encode(&et_bytes);
 
     let et_redacted = run_ok(
-        "che-thong-tin-pdf",
+        "redact-pdf",
         json!({"file_base64": et_b64, "text": "NoMatch", "x": 0, "y": 0, "width": 64, "height": 48}),
     );
     let et_out_doc = Document::load_mem(&et_redacted.artifacts[0].bytes).expect("load et redacted");
@@ -617,7 +618,7 @@ fn sec_c4_pdf_redaction_and_pdf_fixes() {
     assert!(et_ops.operations.iter().any(|op| op.operator == "Q"));
 
     let stamped = run_ok(
-        "dong-dau-ngay-pdf",
+        "pdf-date-stamp",
         json!({"file_base64": et_b64, "date": "2026-12-15"}),
     );
     let stamped_doc = Document::load_mem(&stamped.artifacts[0].bytes).expect("load stamped");
@@ -627,7 +628,7 @@ fn sec_c4_pdf_redaction_and_pdf_fixes() {
         .expect("decode stamped");
     assert!(!stamped_ops.operations.iter().any(|op| op.operator == "ETq"));
     let stamped_text = run_ok(
-        "pdf-sang-van-ban",
+        "pdf-to-text",
         json!({"file_base64": STANDARD.encode(&stamped.artifacts[0].bytes)}),
     );
     let st = stamped_text.result["text"].as_str().unwrap_or("");
@@ -639,7 +640,7 @@ fn sec_c4_pdf_redaction_and_pdf_fixes() {
 fn sec_h3_file_qr_zip_vietqr_and_passphrase_fixes() {
     // Non-colliding QR artifacts + in-memory QR decoding
     let qr = run_ok(
-        "ma-qr",
+        "qr-generator",
         json!({"text": "omni-utility-qr-in-memory", "size": 256, "filename": "badge"}),
     );
     assert_eq!(qr.artifacts.len(), 2);
@@ -647,7 +648,7 @@ fn sec_h3_file_qr_zip_vietqr_and_passphrase_fixes() {
     assert_eq!(qr.artifacts[1].filename, "badge.svg");
 
     let decoded = run_ok(
-        "quet-ma-qr",
+        "qr-barcode-scanner",
         json!({"file_base64": STANDARD.encode(&qr.artifacts[0].bytes)}),
     );
     assert_eq!(decoded.result["text"], "omni-utility-qr-in-memory");
@@ -656,7 +657,7 @@ fn sec_h3_file_qr_zip_vietqr_and_passphrase_fixes() {
     let evil_zip = make_zip(&[("..\\..\\evil.txt", b"bad"), ("safe/ok.txt", b"good")]);
     assert_eq!(
         run_err(
-            "giai-nen-zip",
+            "extract-zip",
             json!({"file_base64": STANDARD.encode(&evil_zip)}),
             &ExecuteOptions::default()
         )
@@ -666,7 +667,7 @@ fn sec_h3_file_qr_zip_vietqr_and_passphrase_fixes() {
     let drive_zip = make_zip(&[("C:drive.txt", b"bad2")]);
     assert_eq!(
         run_err(
-            "giai-nen-zip",
+            "extract-zip",
             json!({"file_base64": STANDARD.encode(&drive_zip)}),
             &ExecuteOptions::default()
         )
@@ -675,7 +676,7 @@ fn sec_h3_file_qr_zip_vietqr_and_passphrase_fixes() {
     );
     let safe_zip = make_zip(&[("safe/ok.txt", b"good")]);
     let ext = run_ok(
-        "giai-nen-zip",
+        "extract-zip",
         json!({"file_base64": STANDARD.encode(&safe_zip)}),
     );
     assert_eq!(ext.result["count"], 1);
@@ -689,7 +690,7 @@ fn sec_h3_file_qr_zip_vietqr_and_passphrase_fixes() {
         ..ExecuteOptions::default()
     };
     let bomb_err = run_err(
-        "giai-nen-zip",
+        "extract-zip",
         json!({"file_base64": STANDARD.encode(&bomb_zip)}),
         &tiny_zip_opts,
     );
@@ -726,14 +727,14 @@ fn sec_h3_file_qr_zip_vietqr_and_passphrase_fixes() {
         .contains("010211"));
 
     // Passphrase uses >=1024 words & OS RNG
-    let pp1 = run_ok("tao-cum-mat-khau", json!({"words": 6}));
-    let pp2 = run_ok("tao-cum-mat-khau", json!({"words": 6}));
+    let pp1 = run_ok("passphrase-generator", json!({"words": 6}));
+    let pp2 = run_ok("passphrase-generator", json!({"words": 6}));
     assert_ne!(pp1.result["passphrase"], pp2.result["passphrase"]);
 
     // Exif strip MIME + batch compare/rename
     let png = tiny_png_rgba(10, 20, 30, 255, 4, 4);
     let stripped = run_ok(
-        "xoa-exif-anh",
+        "remove-image-exif",
         json!({"file_base64": STANDARD.encode(&png)}),
     );
     assert_eq!(stripped.artifacts[0].mime, "image/png");
@@ -741,7 +742,7 @@ fn sec_h3_file_qr_zip_vietqr_and_passphrase_fixes() {
 
     assert_eq!(
         run_err(
-            "so-sanh-hai-tep",
+            "compare-files",
             json!({"left": STANDARD.encode(b"abc")}),
             &ExecuteOptions::default()
         )
@@ -749,7 +750,7 @@ fn sec_h3_file_qr_zip_vietqr_and_passphrase_fixes() {
         ErrorCode::InvalidArgument
     );
     let renamed = run_ok(
-        "doi-ten-tep-hang-loat",
+        "batch-rename-files",
         json!({"names": ["a.txt", "b.txt"], "pattern": "{index}_{name}.{ext}"}),
     );
     assert_eq!(renamed.result["mapping"][0]["to"], "1_a.txt");
@@ -764,25 +765,25 @@ fn image_media_calc_data_text_design_business_fixes() {
     let png_b64 = STANDARD.encode(&png);
 
     // Image fixes
-    let ig_story = run_ok("anh-story-instagram", json!({"text": "Hello"}));
+    let ig_story = run_ok("instagram-story-image", json!({"text": "Hello"}));
     assert_eq!(ig_story.result["width"], 1080);
     assert_eq!(ig_story.result["height"], 1920);
 
-    let yt = run_ok("thumbnail-youtube", json!({"text": "Title"}));
+    let yt = run_ok("youtube-thumbnail", json!({"text": "Title"}));
     assert_eq!(yt.result["width"], 1280);
     assert_eq!(yt.result["height"], 720);
 
-    let cb = run_ok("mo-phong-mu-mau", json!({"file_base64": png_b64}));
+    let cb = run_ok("colorblindness-simulator", json!({"file_base64": png_b64}));
     assert_eq!(cb.result["op"], "colorblind");
 
     let sheet = run_ok(
-        "tao-contact-sheet",
+        "contact-sheet-generator",
         json!({"files": [{"file_base64": png_b64}, {"file_base64": png_b64}], "columns": 2, "cell": 16}),
     );
     assert_eq!(sheet.result["cells"], 2);
 
     let cropped = run_ok(
-        "cat-anh-hang-loat",
+        "batch-crop-images",
         json!({"files": [{"file_base64": png_b64}], "x": 1, "y": 1, "width": 4, "height": 3}),
     );
     let cropped_img = image::load_from_memory(&cropped.artifacts[0].bytes).expect("img");
@@ -790,79 +791,76 @@ fn image_media_calc_data_text_design_business_fixes() {
     assert_eq!(cropped_img.height(), 3);
 
     let picked = run_ok(
-        "hut-mau-tu-anh",
+        "image-color-picker",
         json!({"file_base64": png_b64, "x": 2, "y": 2}),
     );
     assert_eq!(picked.result["hex"], "#ff0000");
 
     let svg_xss = run_ok(
-        "tao-hoa-tiet-svg",
+        "svg-pattern-generator",
         json!({"color": "#000\" onload=\"alert(1)"}),
     );
     let svg_s = String::from_utf8_lossy(&svg_xss.artifacts[0].bytes);
     assert!(!svg_s.contains("onload=\"alert(1)\""));
 
     // Media fixes: binaural stereo & short spectrum
-    let bin = run_ok("song-binaural", json!({"duration": 0.1}));
+    let bin = run_ok("binaural-beats", json!({"duration": 0.1}));
     let reader = hound::WavReader::new(Cursor::new(&bin.artifacts[0].bytes)).expect("wav");
     assert_eq!(reader.spec().channels, 2);
 
     let short_wav = sample_wav_mono(&[1000], 8000);
     let spec = run_ok(
-        "pho-tan-so-am-thanh",
+        "audio-spectrogram",
         json!({"file_base64": STANDARD.encode(&short_wav)}),
     );
     assert!(spec.artifacts[0].mime == "image/svg+xml");
 
     // Calc fixes: safe evaluator, vn_words, Miller-Rabin, O(1) weekdays, gross/net
     let expr = run_ok(
-        "may-tinh-khoa-hoc",
+        "scientific-calculator",
         json!({"expression": "2 + 3 * 4^2 - sqrt(16)"}),
     );
     assert_eq!(expr.result["value"], 46.0);
 
-    let words_1005 = run_ok("doc-so-tien-bang-chu", json!({"amount": 1005}));
+    let words_1005 = run_ok("amount-to-words", json!({"amount": 1005}));
     assert_eq!(
         words_1005.result["text"],
         "một nghìn không trăm linh năm đồng"
     );
-    let words_neg = run_ok("doc-so-thanh-chu", json!({"amount": -123}));
+    let words_neg = run_ok("number-to-words", json!({"amount": -123}));
     assert_eq!(words_neg.result["text"], "âm một trăm hai mươi ba");
-    let words_min = run_ok("doc-so-thanh-chu", json!({"amount": i64::MIN}));
+    let words_min = run_ok("number-to-words", json!({"amount": i64::MIN}));
     assert!(words_min.result["text"]
         .as_str()
         .unwrap_or("")
         .starts_with("âm "));
 
-    let prime = run_ok(
-        "kiem-tra-so-nguyen-to",
-        json!({"n": 2_305_843_009_213_693_951i64}),
-    );
+    let prime = run_ok("prime-checker", json!({"n": 2_305_843_009_213_693_951i64}));
     assert_eq!(prime.result["is_prime"], true);
 
     let wd = run_ok(
-        "dem-ngay-lam-viec",
+        "workday-counter",
         json!({"start": "1900-01-01", "end": "2100-01-01"}),
     );
     assert!(wd.result["weekdays"].as_i64().unwrap_or(0) > 50_000);
 
-    let gn = run_ok("tinh-luong-gross-net", json!({"gross": 30_000_000}));
+    let gn = run_ok("gross-net-salary-calculator", json!({"gross": 30_000_000}));
     let target_net = gn.result["net"].as_f64().expect("net");
     let ng = run_ok(
-        "tinh-luong-gross-net",
+        "gross-net-salary-calculator",
         json!({"net": target_net, "mode": "net-to-gross"}),
     );
     assert!((ng.result["gross"].as_f64().unwrap_or(0.0) - 30_000_000.0).abs() < 2.0);
 
     // Data fixes: sparse huge key doesn't OOM, CSV wider row doesn't panic, dup removed count accurate
     let unflat = run_ok(
-        "khoi-phuc-json-long-nhau",
+        "unflatten-json",
         json!({"json": r#"{"9999999999":"safe"}"#}),
     );
     assert_eq!(unflat.result["json"]["9999999999"], "safe");
 
     let csv_sql = run_ok(
-        "csv-sang-sql",
+        "csv-to-sql",
         json!({"csv": "a,b\n1,2,extra_col", "table": "my`tbl"}),
     );
     assert!(csv_sql.result["sql"]
@@ -870,11 +868,11 @@ fn image_media_calc_data_text_design_business_fixes() {
         .unwrap_or("")
         .contains("`my``tbl`"));
 
-    let dedup = run_ok("xoa-dong-trung-csv", json!({"csv": "a\n1\n2\n1\n"}));
+    let dedup = run_ok("deduplicate-csv-rows", json!({"csv": "a\n1\n2\n1\n"}));
     assert_eq!(dedup.result["removed"], 1);
 
     let schema_check = run_ok(
-        "tao-kiem-tra-json-schema",
+        "json-schema-validator",
         json!({
             "json": r#"{"age": -1}"#,
             "schema": {"type": "object", "required": ["name", "age"], "properties": {"age": {"type": "integer", "minimum": 0}}}
@@ -882,48 +880,51 @@ fn image_media_calc_data_text_design_business_fixes() {
     );
     assert_eq!(schema_check.result["valid"], false);
 
-    // Text fixes: unstyle, single-pass html decode, morse digits, base64 url_safe, doi-kieu-chu mode
-    let bold = run_ok("chu-in-dam", json!({"text": "Xin chào 123"}));
+    // Text fixes: unstyle, single-pass html decode, morse digits, base64 url_safe, case-converter mode
+    let bold = run_ok("bold-unicode-text", json!({"text": "Xin chào 123"}));
     let unst = run_ok(
-        "chu-kieu-sang-chu-thuong",
+        "plain-text-normalizer",
         json!({"text": bold.result["text"]}),
     );
     assert_eq!(unst.result["text"], "Xin chào 123");
 
     let dbl = run_ok(
-        "giai-ma-thuc-the-html",
+        "html-entity-decode",
         json!({"text": "&amp;lt;script&amp;gt;"}),
     );
     assert_eq!(dbl.result["result"], "&lt;script&gt;");
 
-    let morse = run_ok("ma-morse", json!({"text": "sos 42!"}));
+    let morse = run_ok("morse-code", json!({"text": "sos 42!"}));
     let morse_back = run_ok(
-        "ma-morse",
+        "morse-code",
         json!({"text": morse.result["result"], "decode": true}),
     );
     assert_eq!(morse_back.result["result"], "sos 42!");
 
-    let b64_url = run_ok("ma-hoa-base64", json!({"text": "a+b/c=", "url_safe": true}));
+    let b64_url = run_ok("base64-encode", json!({"text": "a+b/c=", "url_safe": true}));
     let b64_s = b64_url.result["result"].as_str().unwrap_or("");
     assert!(!b64_s.contains('+') && !b64_s.contains('/') && !b64_s.contains('='));
 
-    let camel = run_ok("doi-kieu-chu", json!({"text": "xin chào", "mode": "camel"}));
+    let camel = run_ok(
+        "case-converter",
+        json!({"text": "xin chào", "mode": "camel"}),
+    );
     assert_eq!(camel.result["text"], "xinChao");
 
     // Design fixes
     assert_eq!(
         run_err(
-            "chon-mau",
+            "color-picker",
             json!({"color": "#zzzzzz"}),
             &ExecuteOptions::default()
         )
         .code,
         ErrorCode::InvalidArgument
     );
-    let rgba_col = run_ok("chon-mau", json!({"color": "rgba(255, 0, 128, 0.5)"}));
+    let rgba_col = run_ok("color-picker", json!({"color": "rgba(255, 0, 128, 0.5)"}));
     assert_eq!(rgba_col.result["rgb"], json!([255, 0, 128]));
 
-    let shadow = run_ok("tao-bong-do-css", json!({"color": "#11223380"}));
+    let shadow = run_ok("css-box-shadow-generator", json!({"color": "#11223380"}));
     let shadow_css = shadow.result["css"].as_str().unwrap_or("");
     assert!(
         !shadow_css.contains("8066"),
@@ -931,7 +932,7 @@ fn image_media_calc_data_text_design_business_fixes() {
     );
 
     let opt_svg = run_ok(
-        "toi-uu-svg",
+        "optimize-svg",
         json!({"svg": "<!-- license --><svg><rect width=\"1\" height=\"1\"/></svg>"}),
     );
     assert!(opt_svg.result["text"]
@@ -939,12 +940,12 @@ fn image_media_calc_data_text_design_business_fixes() {
         .unwrap_or("")
         .starts_with("<svg>"));
 
-    let paired = run_ok("phoi-font-chu", json!({"family": "Playfair Display Serif"}));
+    let paired = run_ok("font-pairing", json!({"family": "Playfair Display Serif"}));
     assert!(paired.result["pairings"]
         .as_array()
         .is_some_and(|a| !a.is_empty()));
 
-    let fluid = run_ok("co-chu-co-gian", json!({}));
+    let fluid = run_ok("fluid-typography-calculator", json!({}));
     assert!(fluid.result["css"][0]
         .as_str()
         .unwrap_or("")
@@ -952,7 +953,7 @@ fn image_media_calc_data_text_design_business_fixes() {
 
     // Json-sang-sql heterogeneous keys, all-null col -> TEXT, escaped table
     let jsql = run_ok(
-        "json-sang-sql",
+        "json-to-sql",
         json!({
             "json": r#"[{"a": 1, "n": null}, {"a": 2, "b": "hi", "n": null}]"#,
             "table": "tbl\"x"
@@ -965,7 +966,7 @@ fn image_media_calc_data_text_design_business_fixes() {
 
     // Chart CSV with negative numbers emits non-negative rect width
     let chart = run_ok(
-        "ve-bieu-do-tu-csv",
+        "csv-chart-generator",
         json!({"csv": "label,val\nLoss,-25\nGain,100"}),
     );
     let chart_svg = String::from_utf8_lossy(&chart.artifacts[0].bytes);
@@ -976,13 +977,16 @@ fn image_media_calc_data_text_design_business_fixes() {
         now: Some("2023-11-14T22:13:20Z".to_owned()),
         ..ExecuteOptions::default()
     };
-    let age =
-        omni_utility_tools::execute("tinh-tuoi", &json!({"birth": "2000-11-14"}), &fixed_clock)
-            .expect("age");
+    let age = omni_utility_tools::execute(
+        "age-calculator",
+        &json!({"birth": "2000-11-14"}),
+        &fixed_clock,
+    )
+    .expect("age");
     assert_eq!(age.result["age"], 23);
 
     let inv = omni_utility_tools::execute(
-        "tao-hoa-don-ban-hang",
+        "sales-invoice-generator",
         &json!({
             "number": "<script>1</script>",
             "currency": "USD",
@@ -1001,7 +1005,7 @@ fn image_media_calc_data_text_design_business_fixes() {
 #[test]
 fn pro_qr_enforces_sec_c1_allow_fs_on_logo_path() {
     let denied = omni_utility_tools::execute(
-        "tao-ma-qr-chuyen-nghiep",
+        "pro-qr-generator",
         &json!({
             "text": "https://infiniteagentlabs.com",
             "logo_path": "/etc/hosts"
@@ -1012,7 +1016,7 @@ fn pro_qr_enforces_sec_c1_allow_fs_on_logo_path() {
     assert_eq!(denied.code, ErrorCode::NetworkDenied);
 
     let icon_ok = omni_utility_tools::execute(
-        "tao-ma-qr-chuyen-nghiep",
+        "pro-qr-generator",
         &json!({
             "text": "https://infiniteagentlabs.com",
             "logo_icon": "link",

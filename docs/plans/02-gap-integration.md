@@ -12,7 +12,7 @@ omni-utility-server / omni-utility hub / omni-utility mcp --stdio / omni-utility
   ├─ EmbeddedGatewayBuilder::from_server_file(...)
   │    ├─ 10 branch compute (TrustTier::T0): omni_utility_text .. omni_utility_business
   │    ├─ 1 branch meta     (TrustTier::T0): omni_utility_meta (5 meta-ops)
-  │    ├─ 1 branch network  (TrustTier::T1): omni_utility_net (gui_yeu_cau_http)
+  │    ├─ 1 branch network  (TrustTier::T1): omni_utility_net (http_request)
   │    ├─ .with_a2a_text_agent(OmniUtilityA2aTextAgent)          (A2A v1.0 dual-mode)
   │    └─ .with_decision_service(OmniUtilityDecisionService)     (Query.gap.decide)
   ├─ TransportModeController (0/3..3/3 hot-toggle)
@@ -105,7 +105,7 @@ anchor_v2_enabled = true
 - **Production (`configs/gap.prod.toml`)**: `profile = "prod"`, `auth.allow_anonymous = false`, `graphql_field_suggestions = false` (`GQL-063`), `graphql_disable_introspection = true` (`GQL-064`), `pqc_tls_mode = "hybrid_preferred"`, `four_eyes_approval = true`, `[limits.cluster_quota]`, `[[api_keys]]` hash BLAKE3, và `[security] policy_dir = "policies"`.
 - **Cedar policies (`configs/policies/`)**:
   - `schema.cedarschema` mở rộng `Principal` với `transport_origin?: String, transport_uid?: Long, transport_fingerprint?: String` để kiểm tra provenance theo kênh vận chuyển (`OPS-056`).
-  - `omni-utility.cedar`: cho phép `T0` `NONE` (`Discover`/`Execute`/`Traverse`) với cùng tenant + scope `read`; cho phép `T0` `REVERSIBLE` (`Mutate`/`SubmitTask`/`CancelTask`) khi có `mutate:run`, `transport_origin == "local_unix_socket"`, hoặc dev `anonymous` có `read`; **ẩn và chặn `omni_utility_net` (`T1`, `gui_yeu_cau_http`, `IRREVERSIBLE`) theo `INV-05`** (`forbid-omni-utility-net-discover-missing-scope` ẩn khỏi caller thiếu `omni-utility:net` / `admin:schema` / `admin:policy`), đồng thời bắt buộc `omni-utility:net` **và** `context.approved && context.approverIsDifferent` khi `Execute`/`Mutate`; cấm cross-tenant nếu thiếu `admin:impersonate`.
+  - `omni-utility.cedar`: cho phép `T0` `NONE` (`Discover`/`Execute`/`Traverse`) với cùng tenant + scope `read`; cho phép `T0` `REVERSIBLE` (`Mutate`/`SubmitTask`/`CancelTask`) khi có `mutate:run`, `transport_origin == "local_unix_socket"`, hoặc dev `anonymous` có `read`; **ẩn và chặn `omni_utility_net` (`T1`, `http_request`, `IRREVERSIBLE`) theo `INV-05`** (`forbid-omni-utility-net-discover-missing-scope` ẩn khỏi caller thiếu `omni-utility:net` / `admin:schema` / `admin:policy`), đồng thời bắt buộc `omni-utility:net` **và** `context.approved && context.approverIsDifferent` khi `Execute`/`Mutate`; cấm cross-tenant nếu thiếu `admin:impersonate`.
 - **Peer federation (`[federation]`)**: `configs/gap.toml` và `configs/gap.prod.toml` khai báo `inbound_enabled = false`, `node_id = "omni-utility-gateway"` (để Agent Card và federation có định danh rõ ràng; khi bật federation từ xa, lưu ý upstream `ServerPeerBackend::describe()` của `gap-server` hiện chỉ chuyển tiếp nguyên văn `schema_sdl` chứ không giữ metadata JSON `OperationDescriptor`, vì vậy docstring SDL trong `schema_sdl` là bắt buộc).
 
 ## 4. Sharded Branches & Hợp đồng Connector
@@ -118,16 +118,16 @@ anchor_v2_enabled = true
 | `omni_utility_image` | `T0` | 107 | Module `image` |
 | `omni_utility_pdf` | `T0` | 61 | Module `pdf` |
 | `omni_utility_calc` | `T0` | 80 | Module `calc` |
-| `omni_utility_dev` | `T0` | 65 | Module `dev` (trừ `gui-yeu-cau-http`) |
+| `omni_utility_dev` | `T0` | 65 | Module `dev` (trừ `http-request`) |
 | `omni_utility_data` | `T0` | 39 | Module `data` |
 | `omni_utility_design` | `T0` | 30 | Module `design` |
 | `omni_utility_file` | `T0` | 25 | Module `file` |
 | `omni_utility_media` | `T0` | 14 | Module `media` |
 | `omni_utility_business` | `T0` | 10 | Module `business` |
 | `omni_utility_meta` | `T0` | 5 | `omni_utility_search`, `omni_utility_describe`, `omni_utility_call`, `omni_utility_batch`, `omni_utility_task` |
-| `omni_utility_net` | `T1` | 1 | `gui_yeu_cau_http` (cách ly egress mạng) |
+| `omni_utility_net` | `T1` | 1 | `http_request` (cách ly egress mạng) |
 
-Toàn bộ root GraphQL field (`dem_tu`, `gop_pdf`, `ma_qr`, …) là duy nhất toàn cục nên không đổi tên khi shard; đồng thời mỗi branch có `synopsis_hint` chuyên biệt, bulkhead/timeout độc lập, invalidation `ResponseCache` cô lập, và policy Cedar riêng cho `omni_utility_net`.
+Toàn bộ root GraphQL field (`word_counter`, `merge_pdf`, `qr_generator`, …) là duy nhất toàn cục nên không đổi tên khi shard; đồng thời mỗi branch có `synopsis_hint` chuyên biệt, bulkhead/timeout độc lập, invalidation `ResponseCache` cô lập, và policy Cedar riêng cho `omni_utility_net`.
 
 ### 4.2. Phân tách `Query` vs `Mutation`
 
@@ -135,7 +135,7 @@ Toàn bộ root GraphQL field (`dem_tu`, `gop_pdf`, `ma_qr`, …) là duy nhất
 |---|---|---|---|---|
 | Compute thuần túy & deterministic (bao gồm 5 meta-ops trên `omni_utility_meta`) | `Query` (`OpKind::Query`) | `SE_NONE` (`1`) | `true` | Có (cache `T0` sạch) |
 | Sinh ngẫu nhiên / RNG / keygen / phụ thuộc đồng hồ (`omni_utility_tools::is_nondeterministic_slug`) | `Mutation` (`OpKind::Mutation`) | `SE_NONE` (`1`, `dryRun: true`) | `true` (theo `idempotency_key`) | Không (bỏ qua mọi `Mutation`) |
-| Network I/O (`gui-yeu-cau-http`, `omni_utility_net`) | `Mutation` (`OpKind::Mutation`) | `SE_IRREVERSIBLE` (`3`, `dryRun: true`) | `false` | Không (và qua `EgressGuard` + `gap-net`) |
+| Network I/O (`http-request`, `omni_utility_net`) | `Mutation` (`OpKind::Mutation`) | `SE_IRREVERSIBLE` (`3`, `dryRun: true`) | `false` | Không (và qua `EgressGuard` + `gap-net`) |
 
 SDL trên mỗi branch dùng scalar `JSON` tích hợp của GAP:
 - `type OmniUtilityArtifact { filename: String!, mime: String!, bytes: Int!, url: String, base64: String, sha256: String! }`
@@ -149,7 +149,7 @@ SDL trên mỗi branch dùng scalar `JSON` tích hợp của GAP:
 - `annotations` của mỗi `OperationDescriptor` gắn `omni-utility.{module,branch,trust,side_effect,requires_approval,approval_mode,required_scopes,input_keys,slug,category}`, đồng thời `spec_hash` BLAKE3 băm cả độ dài `input_schema` để cache ETag phản ánh thay đổi schema.
 - **Lưu ý upstream `GraphProtocol`:**
   - `ServerPeerBackend::describe()` (`gap-server/src/runtime_m8/peer_inbound.rs:810-884`) hiện dùng `..Default::default()` khi dựng descriptor inbound nên bỏ qua `description`, `input_schema`, `output_schema`, `examples`, `annotations` JSON và chỉ giữ `schema_sdl` — do đó docstring nhúng trực tiếp vào `schema_sdl` đảm bảo agent qua mọi kênh (MCP `gap_describe`, `__type`, và Peer federation) đều đọc được schema/enum/approval.
-  - `McpFacade` (`gap-server/src/assemble.rs:2233-2253`) hiện nhận `AllVisible` (dev) / `HideT2` (prod) thay vì Cedar `branch_visibility` (khác với `__metaGraph`, `__search`, `__schema`, Agent Card, A2A và AG-UI đã áp dụng `INV-05`), vì vậy MCP `gap_describe` vẫn hiển thị `gui_yeu_cau_http` kèm nhãn rõ `[T1 | IRREVERSIBLE | ApprovalGate: four-eyes | scope: omni-utility:net]` trong khi MCP `gap_mutate` vẫn bị Cedar chặn (`GAP_FORBIDDEN`).
+  - `McpFacade` (`gap-server/src/assemble.rs:2233-2253`) hiện nhận `AllVisible` (dev) / `HideT2` (prod) thay vì Cedar `branch_visibility` (khác với `__metaGraph`, `__search`, `__schema`, Agent Card, A2A và AG-UI đã áp dụng `INV-05`), vì vậy MCP `gap_describe` vẫn hiển thị `http_request` kèm nhãn rõ `[T1 | IRREVERSIBLE | ApprovalGate: four-eyes | scope: omni-utility:net]` trong khi MCP `gap_mutate` vẫn bị Cedar chặn (`GAP_FORBIDDEN`).
 
 ### 4.4. `describe`, `query`, `mutate`, Artifacts & Cancellation
 
@@ -171,7 +171,7 @@ SDL trên mỗi branch dùng scalar `JSON` tích hợp của GAP:
 - **Runtime Topology (`[server.runtime]`) & `ServeOptions` v1.4.0**: hỗ trợ `work_stealing` (mặc định dev) và `thread_per_core` (`SO_REUSEPORT`, mặc định prod template) với `tcp_nodelay`, `listen_backlog`, `wait_strategy = "adaptive"` (tự đồng bộ xuống audit ring của `gap-server`), và override CLI `--topology` / `--shards`.
 - **Fast-Path (`[gateway.fast_path]`) & `[exec.micro_batch]`**: bật `OperationCache` + pre-parse `ResponseCache` trên read path thuần túy while vẫn cô lập Cedar và bỏ qua Mutation.
 - **Pipelines (`Query.gap.pipeline` / `Mutation.gap.runPipeline`)**: thực thi DAG tĩnh với `StepBindingInput` (RFC 6901 JSON Pointer, `VALUE` / `FOREACH_ITEM`). Đồng thời `omni_utility_task` trong `omni-utility-agent`/`omni_utility_meta` cũng đã thực thi DAG có kiểm tra chu trình, giới hạn `MAX_TASK_STEPS = 16`, và binding `$prev` / `$step.<id>` / `$<id>`.
-- **A2A v1.0 (`A2aTextAgentHandler`)**: `OmniUtilityA2aTextAgent` xử lý `{ data: { gapql } }` qua `TaskEngine`, các lệnh text black-box có cấu trúc (`search`/`tìm`/`tim`, `describe`/`mô tả`/`mo ta`, `run`/`chạy`/`chay <slug> <json>` hoặc `<slug> <json>`), và routing ngôn ngữ tự nhiên qua `omni-utility-agent` (kèm tùy chọn fallback LLM nhiều vòng khi bật `OMNI_UTILITY_A2A_LLM=1`, dùng `resolve_provider_chain` + `EmbeddedAgent`); luôn giữ `allow_fs: false`, chặn prompt injection, và trả `Ok(None)` cho `gui-yeu-cau-http` để không bao giờ vượt Cedar/four-eyes.
+- **A2A v1.0 (`A2aTextAgentHandler`)**: `OmniUtilityA2aTextAgent` xử lý `{ data: { gapql } }` qua `TaskEngine`, các lệnh text black-box có cấu trúc (`search`/`tìm`/`tim`, `describe`/`mô tả`/`mo ta`, `run`/`chạy`/`chay <slug> <json>` hoặc `<slug> <json>`), và routing ngôn ngữ tự nhiên qua `omni-utility-agent` (kèm tùy chọn fallback LLM nhiều vòng khi bật `OMNI_UTILITY_A2A_LLM=1`, dùng `resolve_provider_chain` + `EmbeddedAgent`); luôn giữ `allow_fs: false`, chặn prompt injection, và trả `Ok(None)` cho `http-request` để không bao giờ vượt Cedar/four-eyes.
 - **Multi-Approval (`approvals.rs`)**: `extract_pending_approvals` và `drain_task_approvals` gom **tất cả** `pendingApprovals`, `data.gap.tasks.nodes[*]`, và `pendingApproval` đơn lẻ trên mọi vòng `decideApproval` kế tiếp (tối đa `MAX_APPROVAL_ROUNDS = 16`), tránh rơi mất hộp thoại duyệt thứ 2+ trên pipeline nhiều bước `IRREVERSIBLE`.
 - **System-1 Decision (`Query.gap.decide`), `[router]` v2 & Laya S1 (`gap-s1`)**: `OmniUtilityDecisionService` chấm điểm `CHOICE` / `SCORE` / `NOUL` (hỗ trợ cả `NOUL` không `criteria` lẫn `NOUL` 2 khoá `{"true","false"}` của `v1.4.1`, `outputTokens: 0`), dùng diacritic folding + calibrated softmax + `is_prompt_injection`. Feature `s1` (`omni-utility-gap/s1`, `gap-server/s1`) nay được biên dịch **mặc định** trên `omni-utility-server` và `omni-utility-cli` (`default = ["ipc", "cua", "federation-peer", "s1"]` / `["s1"]`). Khi `[router].provider` được cấu hình (`gemini_decisions`, `jev_lts`, `laya_serve`, PQC HTTPS TLS), `build_omni_utility_gateway` nhường quyền wiring cho `gap-server` (mặc định dev/prod giữ `provider = "disabled"`). Ở lớp agent/CLI, `LayaDecisionRouter` hỗ trợ `laya_serve`/`vega`, `receptron_laya`, `jev`, `jev_lts`, `gemini_decisions`, `gemini_decision_1`, và `laya_candle` offline qua `OMNI_UTILITY_S1_DECISION_PROVIDER` / `--laya-*`.
 - **`ResponseCache` & `SnapshotCache`**: cache response Moka theo Cedar policy cho `Query` thuần túy và cache snapshot kiểm tra BLAKE3.
@@ -215,5 +215,5 @@ Thông điệp lỗi được chuẩn hoá, cắt ngắn an toàn và đi qua `A
 ### 6.2. Test Gates
 
 1. **NGC Conformance (`crates/omni-utility-gap/tests/ngc_conformance.rs`)**: chạy bộ **`gap-conformance` NGC kit** (13 kiểm tra qua `gap_ngc_sdk::testing::in_memory_grpc`) cho cả `OmniUtilityConnector` và `OmniUtilityBranchConnector`, khẳng định `report.compatible() == true`.
-2. **Gateway E2E (`crates/omni-utility-gap/tests/gateway_e2e.rs`)**: compose 12 branch, `Query.__search` VI + bỏ dấu, `ma_qr` artifact (`base64`/`sha256`/`url` + `GET /artifacts/{id}/{filename}`), `foreach` + cô lập lỗi từng index, `Query.gap.pipeline` 2 bước RFC 6901, `Query.gap.decide`, `ResponseCache` vs `tao_uuid` Mutation, Cedar allow/deny (`dem_tu` vs `gui_yeu_cau_http`), `allow_fs: false`, `mutate` idempotency replay/conflict + `dry_run`, và A2A dual-mode (`{gapql}` + `{text}`).
+2. **Gateway E2E (`crates/omni-utility-gap/tests/gateway_e2e.rs`)**: compose 12 branch, `Query.__search` VI + bỏ dấu, `qr_generator` artifact (`base64`/`sha256`/`url` + `GET /artifacts/{id}/{filename}`), `foreach` + cô lập lỗi từng index, `Query.gap.pipeline` 2 bước RFC 6901, `Query.gap.decide`, `ResponseCache` vs `uuid_generator` Mutation, Cedar allow/deny (`word_counter` vs `http_request`), `allow_fs: false`, `mutate` idempotency replay/conflict + `dry_run`, và A2A dual-mode (`{gapql}` + `{text}`).
 3. **CLI Integration (`crates/omni-utility-cli/tests/cli_integration.rs`)**: test `list`, `describe`, `run`, `batch`, `ask`, SEC-C3 path traversal, `--stdin` lỗi UTF-8, và `omni-utility exec --no-daemon`.

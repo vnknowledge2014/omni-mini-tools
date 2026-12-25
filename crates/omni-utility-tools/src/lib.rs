@@ -75,10 +75,10 @@ pub fn slugs_for_module(module: &str) -> &'static [&'static str] {
     }
 }
 
-/// True when the tool performs outbound network I/O (`gui-yeu-cau-http`).
+/// True when the tool performs outbound network I/O (`http-request`).
 #[must_use]
 pub fn is_network_slug(slug: &str) -> bool {
-    slug == "gui-yeu-cau-http"
+    slug == "http-request"
 }
 
 /// True when the tool is non-deterministic (generators, RNG, keygen, encryption IVs, or wall-clock tools).
@@ -87,51 +87,51 @@ pub fn is_nondeterministic_slug(slug: &str) -> bool {
     matches!(
         slug,
         // dev: random / UUID / keygen / clock-dependent
-        "tao-cap-khoa"
-            | "tao-khoa-rsa"
-            | "tao-khoa-ssh"
-            | "chuoi-ngau-nhien"
-            | "tao-khoa-bi-mat"
-            | "tao-nanoid"
-            | "tao-uuid"
-            | "base64-ngau-nhien"
-            | "hex-ngau-nhien"
-            | "unix-timestamp-hien-tai"
-            | "tao-ma-totp"
-            | "tao-jwt"
-            | "kiem-tra-an-toan-jwt"
-            | "giai-thich-cron"
+        "keypair-generator"
+            | "rsa-key-generator"
+            | "ssh-key-generator"
+            | "random-string-generator"
+            | "secret-key-generator"
+            | "nanoid-generator"
+            | "uuid-generator"
+            | "random-base64"
+            | "random-hex"
+            | "current-unix-timestamp"
+            | "totp-generator"
+            | "jwt-generator"
+            | "jwt-security-checker"
+            | "cron-explainer"
             // file: random passwords/passphrases/PINs & random-salt/nonce encryption
-            | "tao-cum-mat-khau"
-            | "tao-ma-pin"
-            | "tao-mat-khau"
-            | "ma-hoa-tep"
+            | "passphrase-generator"
+            | "pin-generator"
+            | "password-generator"
+            | "encrypt-file"
             // calc: random generators & clock-dependent date/timer tools
-            | "vong-quay-ngau-nhien"
-            | "tao-so-ngau-nhien"
-            | "gieo-xuc-xac"
-            | "tao-ten-ngau-nhien"
-            | "tao-mau-ngau-nhien"
-            | "tinh-tuoi"
-            | "thoi-gian-tuong-doi"
-            | "dong-ho-bam-gio"
-            | "hen-gio-dem-nguoc"
-            | "dem-nguoc-su-kien"
-            | "dong-ho-the-gioi"
+            | "random-wheel"
+            | "random-number-generator"
+            | "dice-roller"
+            | "random-name-generator"
+            | "random-color-generator"
+            | "age-calculator"
+            | "relative-time-formatter"
+            | "stopwatch"
+            | "countdown-timer"
+            | "event-countdown"
+            | "world-clock"
             // data: mock generators
-            | "tao-du-lieu-gia-lap"
-            | "tao-csv-gia-lap"
-            | "tao-json-gia-lap"
+            | "mock-data-generator"
+            | "mock-csv-generator"
+            | "mock-json-generator"
             // text: random-salt/nonce encryption & shuffle
-            | "ma-hoa-van-ban"
-            | "xao-tron-dong"
+            | "encrypt-text"
+            | "shuffle-lines"
             // media: white noise RNG
-            | "tao-tieng-on"
+            | "noise-generator"
             // pdf: random file ID encryption & current-date stamp
-            | "dat-mat-khau-pdf"
-            | "gioi-han-quyen-pdf"
-            | "doi-mat-khau-pdf"
-            | "dong-dau-ngay-pdf"
+            | "protect-pdf"
+            | "restrict-pdf-permissions"
+            | "change-pdf-password"
+            | "pdf-date-stamp"
     )
 }
 

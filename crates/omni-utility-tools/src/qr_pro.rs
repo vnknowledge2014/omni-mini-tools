@@ -1,4 +1,4 @@
-//! Professional Studio QR Code Generator (`tao-ma-qr-chuyen-nghiep`) for Omni Utility.
+//! Professional Studio QR Code Generator (`pro-qr-generator`) for Omni Utility.
 //!
 //! Inspired by Adobe Express QR Code Generator and leading commercial/free platforms,
 //! supporting 12 style presets, 13+ structured payload builders, 9 vector dot styles,
@@ -313,7 +313,7 @@ struct LogoHole {
     side_mod: f64,
 }
 
-/// Entry point for `tao-ma-qr-chuyen-nghiep`.
+/// Entry point for `pro-qr-generator`.
 pub fn run(input: &Value, opts: &ExecuteOptions) -> Result<ToolOutput> {
     let built = build_payload(input)?;
     let logo = load_logo(input, opts)?;

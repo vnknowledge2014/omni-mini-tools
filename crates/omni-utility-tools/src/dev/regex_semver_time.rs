@@ -50,7 +50,7 @@ pub(super) fn regex_tools(slug: &str, input: &Value) -> Result<Value> {
     let hay = str_field(input, &["text", "input"]).unwrap_or("");
 
     match slug {
-        "kiem-tra-regex" => {
+        "regex-tester" => {
             let group_names: Vec<Option<&str>> = re.capture_names().collect();
             let mut matches = Vec::new();
             let mut global_count = 0usize;
@@ -93,7 +93,7 @@ pub(super) fn regex_tools(slug: &str, input: &Value) -> Result<Value> {
             }
             Ok(out)
         }
-        "trich-xuat-bang-regex" => {
+        "regex-extractor" => {
             let group_idx = u64_or(input, "group", 0) as usize;
             let group_name = str_field(input, &["group_name"]);
             let dedupe = bool_or(input, "dedupe", false);
@@ -438,7 +438,7 @@ fn normalize_npm_range(raw: &str) -> String {
 }
 
 pub(super) fn semver_tools(slug: &str, input: &Value) -> Result<Value> {
-    if slug == "so-sanh-semver" {
+    if slug == "compare-semver" {
         if let Some(versions_arr) = input.get("versions").and_then(Value::as_array) {
             let mut parsed: Vec<semver::Version> = versions_arr
                 .iter()

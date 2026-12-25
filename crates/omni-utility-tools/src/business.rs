@@ -10,16 +10,16 @@ use printpdf::*;
 use serde_json::{json, Value};
 
 pub const SLUGS: &[&str] = &[
-    "tao-hoa-don-ban-hang",
-    "tao-bao-gia",
-    "tao-bien-lai",
-    "tao-phieu-tinh-tien",
-    "hoa-don-chieu-le",
-    "tao-don-dat-hang",
-    "tao-giay-ghi-co",
-    "tao-phieu-dong-goi",
-    "bao-cao-chi-phi",
-    "hoa-don-theo-gio",
+    "sales-invoice-generator",
+    "quote-generator",
+    "receipt-generator",
+    "bill-generator",
+    "proforma-invoice-generator",
+    "purchase-order-generator",
+    "credit-note-generator",
+    "packing-slip-generator",
+    "expense-report-generator",
+    "hourly-invoice-generator",
 ];
 
 #[derive(Clone, Copy)]
@@ -58,14 +58,13 @@ struct DocSchema {
 }
 
 fn schema_for(slug: &str, input: &Value) -> DocSchema {
-    let circular_200 = str_field(input, &["circular", "thong_tu"])
-        .is_some_and(|s| s.contains("200"))
-        || str_field(input, &["voucher_type", "loai_phieu"])
-            .is_some_and(|s| s == "phieu-thu" || s == "phieu-chi");
-    let voucher_type = str_field(input, &["voucher_type", "loai_phieu"]).unwrap_or("");
+    let circular_200 = str_field(input, &["circular"]).is_some_and(|s| s.contains("200"))
+        || str_field(input, &["voucher_type"])
+            .is_some_and(|s| s == "receipt-voucher" || s == "payment-voucher");
+    let voucher_type = str_field(input, &["voucher_type"]).unwrap_or("");
 
     match slug {
-        "tao-bao-gia" => DocSchema {
+        "quote-generator" => DocSchema {
             kind: "quote",
             title: "BÁO GIÁ",
             subtitle: "BẢNG CHÀO GIÁ SẢN PHẨM & DỊCH VỤ",
@@ -98,11 +97,15 @@ fn schema_for(slug: &str, input: &Value) -> DocSchema {
             signatures: &["Đại diện báo giá", "Xác nhận của khách hàng"],
             footer_note: "",
         },
-        "tao-bien-lai" => {
-            let is_chi = voucher_type == "phieu-chi";
+        "receipt-generator" => {
+            let is_payment_voucher = voucher_type == "payment-voucher";
             DocSchema {
-                kind: if is_chi { "payment-voucher" } else { "receipt" },
-                title: if is_chi {
+                kind: if is_payment_voucher {
+                    "payment-voucher"
+                } else {
+                    "receipt"
+                },
+                title: if is_payment_voucher {
                     "PHIẾU CHI"
                 } else if circular_200 {
                     "PHIẾU THU"
@@ -114,25 +117,29 @@ fn schema_for(slug: &str, input: &Value) -> DocSchema {
                 } else {
                     "XÁC NHẬN ĐÃ THANH TOÁN"
                 },
-                from_label: if is_chi {
+                from_label: if is_payment_voucher {
                     "Đơn vị chi tiền"
                 } else {
                     "Đơn vị thu tiền"
                 },
-                to_label: if is_chi {
+                to_label: if is_payment_voucher {
                     "Người nhận tiền"
                 } else {
                     "Người nộp tiền"
                 },
                 number_label: "Số chứng từ",
-                date_label: if is_chi { "Ngày chi" } else { "Ngày thu" },
+                date_label: if is_payment_voucher {
+                    "Ngày chi"
+                } else {
+                    "Ngày thu"
+                },
                 due_label: "Kỳ thanh toán",
                 ref_label: "Hóa đơn / ĐH liên quan",
                 method_label: "Hình thức thanh toán",
                 shipping_label: "Phí khác",
                 paid_label: "Số tiền đã thu",
                 balance_label: "Còn lại",
-                total_label: if is_chi {
+                total_label: if is_payment_voucher {
                     "TỔNG SỐ TIỀN CHI"
                 } else {
                     "TỔNG SỐ TIỀN ĐÃ THU"
@@ -166,7 +173,7 @@ fn schema_for(slug: &str, input: &Value) -> DocSchema {
                 footer_note: "",
             }
         }
-        "tao-phieu-tinh-tien" => DocSchema {
+        "bill-generator" => DocSchema {
             kind: "bill",
             title: "PHIẾU TÍNH TIỀN",
             subtitle: "HÓA ĐƠN BÁN LẺ / DỊCH VỤ",
@@ -199,7 +206,7 @@ fn schema_for(slug: &str, input: &Value) -> DocSchema {
             signatures: &["Thu ngân", "Khách hàng"],
             footer_note: "Cảm ơn quý khách và hẹn gặp lại!",
         },
-        "hoa-don-chieu-le" => DocSchema {
+        "proforma-invoice-generator" => DocSchema {
             kind: "proforma",
             title: "HÓA ĐƠN CHIẾU LỆ",
             subtitle: "PROFORMA INVOICE — Chứng từ tạm tính, không có giá trị kê khai thuế",
@@ -232,7 +239,7 @@ fn schema_for(slug: &str, input: &Value) -> DocSchema {
             signatures: &["Đại diện Bên bán", "Xác nhận của Bên mua"],
             footer_note: "",
         },
-        "tao-don-dat-hang" => DocSchema {
+        "purchase-order-generator" => DocSchema {
             kind: "purchase-order",
             title: "ĐƠN ĐẶT HÀNG (PO)",
             subtitle: "PURCHASE ORDER",
@@ -265,7 +272,7 @@ fn schema_for(slug: &str, input: &Value) -> DocSchema {
             signatures: &["Bên đặt hàng (Buyer)", "Xác nhận Nhà cung cấp (Supplier)"],
             footer_note: "",
         },
-        "tao-giay-ghi-co" => DocSchema {
+        "credit-note-generator" => DocSchema {
             kind: "credit-note",
             title: "GIẤY GHI CÓ",
             subtitle: "CREDIT NOTE — Điều chỉnh giảm công nợ / hoàn trả",
@@ -298,7 +305,7 @@ fn schema_for(slug: &str, input: &Value) -> DocSchema {
             signatures: &["Đơn vị phát hành", "Khách hàng xác nhận"],
             footer_note: "",
         },
-        "tao-phieu-dong-goi" => DocSchema {
+        "packing-slip-generator" => DocSchema {
             kind: "packing-slip",
             title: "PHIẾU ĐÓNG GÓI",
             subtitle: "PACKING SLIP — Chứng từ kiểm đếm hàng hóa (không hiển thị giá)",
@@ -331,7 +338,7 @@ fn schema_for(slug: &str, input: &Value) -> DocSchema {
             signatures: &["Người đóng gói", "Đơn vị vận chuyển", "Người nhận kiểm đếm"],
             footer_note: "",
         },
-        "bao-cao-chi-phi" => DocSchema {
+        "expense-report-generator" => DocSchema {
             kind: "expense-report",
             title: "BÁO CÁO CHI PHÍ",
             subtitle: "BẢNG KÊ ĐỀ NGHỊ THANH TOÁN / HOÀN ỨNG",
@@ -377,7 +384,7 @@ fn schema_for(slug: &str, input: &Value) -> DocSchema {
             },
             footer_note: "",
         },
-        "hoa-don-theo-gio" => DocSchema {
+        "hourly-invoice-generator" => DocSchema {
             kind: "invoice-hours",
             title: "HÓA ĐƠN DỊCH VỤ THEO GIỜ",
             subtitle: "TIMESHEET & HOURLY BILLING STATEMENT",
@@ -641,13 +648,13 @@ struct DocContext {
     from_addr: String,
     from_phone: String,
     from_email: String,
-    from_mst: String,
+    from_tax_id: String,
     from_dept: String,
     to_name: String,
     to_addr: String,
     to_phone: String,
     to_email: String,
-    to_mst: String,
+    to_tax_id: String,
     ship_to: String,
     box_info: String,
     dimensions: String,
@@ -840,12 +847,10 @@ fn build_context(slug: &str, input: &Value, default_date: &str) -> DocContext {
     let from_email = str_field(input, &["from_email", "seller_email", "email"])
         .unwrap_or("")
         .to_owned();
-    let from_mst = str_field(input, &["from_mst", "seller_mst", "mst", "tax_id"])
+    let from_tax_id = str_field(input, &["from_tax_id", "seller_tax_id", "tax_id"])
         .unwrap_or("")
         .to_owned();
-    let from_dept = str_field(input, &["department", "phong_ban"])
-        .unwrap_or("")
-        .to_owned();
+    let from_dept = str_field(input, &["department"]).unwrap_or("").to_owned();
 
     let to_name = str_field(
         input,
@@ -891,7 +896,7 @@ fn build_context(slug: &str, input: &Value, default_date: &str) -> DocContext {
     let to_email = str_field(input, &["to_email", "buyer_email", "supplier_email"])
         .unwrap_or("")
         .to_owned();
-    let to_mst = str_field(input, &["to_mst", "buyer_mst", "customer_mst"])
+    let to_tax_id = str_field(input, &["to_tax_id", "buyer_tax_id", "customer_tax_id"])
         .unwrap_or("")
         .to_owned();
 
@@ -1020,13 +1025,13 @@ fn build_context(slug: &str, input: &Value, default_date: &str) -> DocContext {
         from_addr,
         from_phone,
         from_email,
-        from_mst,
+        from_tax_id,
         from_dept,
         to_name,
         to_addr,
         to_phone,
         to_email,
-        to_mst,
+        to_tax_id,
         ship_to,
         box_info,
         dimensions,
@@ -1192,30 +1197,35 @@ fn build_html(ctx: &DocContext) -> String {
         meta_lines.push(format!("Kèm theo: {}", html_escape(&ctx.attached_docs)));
     }
 
-    let party_block =
-        |label: &str, name: &str, addr: &str, phone: &str, email: &str, mst: &str, dept: &str| {
-            let mut lines = vec![format!(
-                r#"<div class="label">{}</div><div class="party-name">{}</div>"#,
-                html_escape(label),
-                html_escape(name)
-            )];
-            if !dept.is_empty() {
-                lines.push(format!("<div>Phòng ban: {}</div>", html_escape(dept)));
-            }
-            if !mst.is_empty() {
-                lines.push(format!("<div>MST: {}</div>", html_escape(mst)));
-            }
-            if !addr.is_empty() {
-                lines.push(format!("<div>Địa chỉ: {}</div>", html_escape(addr)));
-            }
-            if !phone.is_empty() {
-                lines.push(format!("<div>SĐT: {}</div>", html_escape(phone)));
-            }
-            if !email.is_empty() {
-                lines.push(format!("<div>Email: {}</div>", html_escape(email)));
-            }
-            format!(r#"<div class="card">{}</div>"#, lines.join(""))
-        };
+    let party_block = |label: &str,
+                       name: &str,
+                       addr: &str,
+                       phone: &str,
+                       email: &str,
+                       tax_id: &str,
+                       dept: &str| {
+        let mut lines = vec![format!(
+            r#"<div class="label">{}</div><div class="party-name">{}</div>"#,
+            html_escape(label),
+            html_escape(name)
+        )];
+        if !dept.is_empty() {
+            lines.push(format!("<div>Phòng ban: {}</div>", html_escape(dept)));
+        }
+        if !tax_id.is_empty() {
+            lines.push(format!("<div>MST: {}</div>", html_escape(tax_id)));
+        }
+        if !addr.is_empty() {
+            lines.push(format!("<div>Địa chỉ: {}</div>", html_escape(addr)));
+        }
+        if !phone.is_empty() {
+            lines.push(format!("<div>SĐT: {}</div>", html_escape(phone)));
+        }
+        if !email.is_empty() {
+            lines.push(format!("<div>Email: {}</div>", html_escape(email)));
+        }
+        format!(r#"<div class="card">{}</div>"#, lines.join(""))
+    };
 
     let from_card = party_block(
         s.from_label,
@@ -1223,7 +1233,7 @@ fn build_html(ctx: &DocContext) -> String {
         &ctx.from_addr,
         &ctx.from_phone,
         &ctx.from_email,
-        &ctx.from_mst,
+        &ctx.from_tax_id,
         &ctx.from_dept,
     );
     let to_card = party_block(
@@ -1232,7 +1242,7 @@ fn build_html(ctx: &DocContext) -> String {
         &ctx.to_addr,
         &ctx.to_phone,
         &ctx.to_email,
-        &ctx.to_mst,
+        &ctx.to_tax_id,
         "",
     );
     let ship_card = if s.show_ship_to && !ctx.ship_to.is_empty() {
@@ -1929,29 +1939,34 @@ fn build_pdf(ctx: &DocContext) -> Result<Vec<u8>> {
     c.y = left_y.min(right_y) - 4.0;
 
     // Two-column party boxes
-    let gather_party =
-        |label: &str, name: &str, addr: &str, phone: &str, email: &str, mst: &str, dept: &str| {
-            let mut lines = vec![
-                (label.to_uppercase(), true, 7.5_f32),
-                (name.to_owned(), false, 9.5),
-            ];
-            if !dept.is_empty() {
-                lines.push((format!("Phòng ban: {dept}"), false, 8.2));
-            }
-            if !mst.is_empty() {
-                lines.push((format!("MST: {mst}"), false, 8.2));
-            }
-            if !addr.is_empty() {
-                lines.push((format!("Địa chỉ: {addr}"), false, 8.2));
-            }
-            if !phone.is_empty() {
-                lines.push((format!("SĐT: {phone}"), false, 8.2));
-            }
-            if !email.is_empty() {
-                lines.push((format!("Email: {email}"), false, 8.2));
-            }
-            lines
-        };
+    let gather_party = |label: &str,
+                        name: &str,
+                        addr: &str,
+                        phone: &str,
+                        email: &str,
+                        tax_id: &str,
+                        dept: &str| {
+        let mut lines = vec![
+            (label.to_uppercase(), true, 7.5_f32),
+            (name.to_owned(), false, 9.5),
+        ];
+        if !dept.is_empty() {
+            lines.push((format!("Phòng ban: {dept}"), false, 8.2));
+        }
+        if !tax_id.is_empty() {
+            lines.push((format!("MST: {tax_id}"), false, 8.2));
+        }
+        if !addr.is_empty() {
+            lines.push((format!("Địa chỉ: {addr}"), false, 8.2));
+        }
+        if !phone.is_empty() {
+            lines.push((format!("SĐT: {phone}"), false, 8.2));
+        }
+        if !email.is_empty() {
+            lines.push((format!("Email: {email}"), false, 8.2));
+        }
+        lines
+    };
     let box_w = (content_w - 6.0) / 2.0;
     let p_left = gather_party(
         s.from_label,
@@ -1959,7 +1974,7 @@ fn build_pdf(ctx: &DocContext) -> Result<Vec<u8>> {
         &ctx.from_addr,
         &ctx.from_phone,
         &ctx.from_email,
-        &ctx.from_mst,
+        &ctx.from_tax_id,
         &ctx.from_dept,
     );
     let p_right = gather_party(
@@ -1968,7 +1983,7 @@ fn build_pdf(ctx: &DocContext) -> Result<Vec<u8>> {
         &ctx.to_addr,
         &ctx.to_phone,
         &ctx.to_email,
-        &ctx.to_mst,
+        &ctx.to_tax_id,
         "",
     );
     let wrap_box = |entries: &[(String, bool, f32)]| -> Vec<(String, bool, f32)> {
@@ -2639,7 +2654,7 @@ mod tests {
     #[test]
     fn packing_slip_has_no_prices() {
         let out = run(
-            "tao-phieu-dong-goi",
+            "packing-slip-generator",
             &json!({
                 "number": "PK-01",
                 "items": [{"sku": "SKU-1", "name": "Áo sơ mi", "ordered_qty": 10, "shipped_qty": 8, "weight_kg": 0.3, "price": 500000}]
@@ -2658,7 +2673,7 @@ mod tests {
     #[test]
     fn expense_report_refund_flips_and_po_labels() {
         let exp = run(
-            "bao-cao-chi-phi",
+            "expense-report-generator",
             &json!({
                 "items": [{"date": "2026-01-10", "category": "Đi lại", "name": "Vé tàu", "price": 300000}],
                 "advance": 500000
@@ -2674,7 +2689,12 @@ mod tests {
         assert!(exp_html.contains("Kế toán kiểm tra"));
         assert!(exp_html.contains("Người phê duyệt"));
 
-        let po = run("tao-don-dat-hang", &json!({}), &ExecuteOptions::default()).expect("po");
+        let po = run(
+            "purchase-order-generator",
+            &json!({}),
+            &ExecuteOptions::default(),
+        )
+        .expect("po");
         let po_html = String::from_utf8_lossy(&po.artifacts[1].bytes);
         assert!(po_html.contains("Bên đặt hàng (Buyer)"));
         assert!(po_html.contains("Nhà cung cấp (Supplier)"));
@@ -2697,7 +2717,7 @@ mod tests {
             .expect(slug);
             assert_eq!(out.artifacts.len(), 2);
             assert!(out.artifacts[0].bytes.starts_with(b"%PDF"));
-            if slug != "tao-phieu-dong-goi" {
+            if slug != "packing-slip-generator" {
                 assert_eq!(out.result["formatted"]["total"], "€50.00");
                 assert_eq!(out.result["total"], 50.0);
             } else {
@@ -2709,7 +2729,7 @@ mod tests {
         }
 
         let receipt = run(
-            "tao-bien-lai",
+            "receipt-generator",
             &json!({"circular": "200", "amount": 1_500_000}),
             &ExecuteOptions::default(),
         )
@@ -2719,7 +2739,7 @@ mod tests {
         assert!(rec_html.contains("Thủ quỹ"));
 
         let bill = run(
-            "tao-phieu-tinh-tien",
+            "bill-generator",
             &json!({"items": [{"name": "Cà phê", "qty": 2, "price": 35000}], "cash_given": 100000}),
             &ExecuteOptions::default(),
         )
@@ -2730,7 +2750,7 @@ mod tests {
             .map(|i| json!({"name": format!("Hạng mục số {i} với mô tả rất dài để tự động xuống dòng trong bảng PDF nhiều trang"), "qty": i, "price": 12500}))
             .collect();
         let multi = run(
-            "tao-hoa-don-ban-hang",
+            "sales-invoice-generator",
             &json!({"items": many_items}),
             &ExecuteOptions::default(),
         )

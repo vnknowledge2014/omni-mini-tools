@@ -325,8 +325,8 @@ mod tests {
                         "taskId": "task-1",
                         "state": "INPUT_REQUIRED",
                         "pendingApprovals": [
-                            { "id": "appr-1", "action": "gui_yeu_cau_http", "summary": "step 1", "sideEffect": "IRREVERSIBLE" },
-                            { "id": "appr-2", "action": "gui_yeu_cau_http", "summary": "step 2", "sideEffect": "IRREVERSIBLE" }
+                            { "id": "appr-1", "action": "http_request", "summary": "step 1", "sideEffect": "IRREVERSIBLE" },
+                            { "id": "appr-2", "action": "http_request", "summary": "step 2", "sideEffect": "IRREVERSIBLE" }
                         ]
                     }
                 }
@@ -336,7 +336,7 @@ mod tests {
         let summary = drain_task_approvals(initial, |item| async move {
             let next = match item.approval_id.as_str() {
                 "appr-1" => json!({ "data": { "gap": { "decideApproval": { "id": "task-1", "state": "INPUT_REQUIRED", "pendingApproval": null } } } }),
-                "appr-2" => json!({ "data": { "gap": { "decideApproval": { "id": "task-2", "state": "INPUT_REQUIRED", "pendingApproval": { "id": "appr-3", "action": "gui_yeu_cau_http", "summary": "step 3", "sideEffect": "IRREVERSIBLE" } } } } }),
+                "appr-2" => json!({ "data": { "gap": { "decideApproval": { "id": "task-2", "state": "INPUT_REQUIRED", "pendingApproval": { "id": "appr-3", "action": "http_request", "summary": "step 3", "sideEffect": "IRREVERSIBLE" } } } } }),
                 _ => json!({ "data": { "gap": { "decideApproval": { "id": "task-2", "state": "COMPLETED", "pendingApproval": null } } } }),
             };
             Ok((true, next))

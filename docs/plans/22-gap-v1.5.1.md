@@ -42,7 +42,7 @@ Giữ nguyên từ `v1.5.0`: `default = ["ipc", "cua"]`, `ipc`, `cua`, `http3`, 
 | `cargo check -p omni-utility-server --features s1` / `http3` / `full` | PASS cả 3 profile |
 | `cargo test --workspace` | **138 passed; 0 failed; 0 ignored** (`omni-utility-agent` 21, `omni-utility-cli` 1+17, `omni-utility-core` 7, `omni-utility-gap` 12+14+3, `omni-utility-server` 1, `omni-utility-tools` 39+7+2+2+2+2+1+7) |
 | `python3 scripts/check_plans.py` & `diff -q tools.json` | PASS (521 tool, 12 category; 2 bản `tools.json` đồng nhất) |
-| Live smoke test (`thread_per_core`, 2 shards, `cua_computer` `T2`, `GAPB` v1 UDS) | `doctor` dev/prod **7/7 PASS**; `branch_count: 13`; `hub status` `gapb-v1`; `search --framing binary` (`dem_tu` `1.0`); `decide` `NOUL` 2-key (`outputTokens: 0`, `yes: true`, `noul: 0.99`); `exec --batch` & `--pipelined` PASS; `SIGTERM` exit `0` |
+| Live smoke test (`thread_per_core`, 2 shards, `cua_computer` `T2`, `GAPB` v1 UDS) | `doctor` dev/prod **7/7 PASS**; `branch_count: 13`; `hub status` `gapb-v1`; `search --framing binary` (`word_counter` `1.0`); `decide` `NOUL` 2-key (`outputTokens: 0`, `yes: true`, `noul: 0.99`); `exec --batch` & `--pipelined` PASS; `SIGTERM` exit `0` |
 
 Ghi chú kỹ thuật phát hiện & xử lý khi lên `v1.5.1`:
 - `crates/omni-utility-gap/src/decide.rs`: `test_ctx()` được gán `snapshot.tenant_id = tenant.clone()` do `v1.5.1` (`M20`) kiểm tra bắt buộc `snapshot.tenant_id == principal.tenant` trong `RequestContext::try_new`.

@@ -1391,7 +1391,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
     let lossless = input_lossless(input);
     let bg = str_field(input, &["background", "bg"]).and_then(|s| parse_color(s, 255));
 
-    if slug == "chinh-sua-anh" {
+    if slug == "image-editor" {
         let mut cur = load(input, opts)?;
         let mut ops: Vec<Value> = input
             .get("operations")
@@ -1443,7 +1443,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
         });
     }
 
-    if slug == "mo-phong-mu-mau" {
+    if slug == "colorblindness-simulator" {
         let palette: Vec<String> = input
             .get("palette")
             .or_else(|| input.get("colors"))
@@ -1556,27 +1556,27 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
     }
 
     let op = match slug {
-        "anh-trang-den" => "grayscale",
-        "anh-sepia" => "sepia",
-        "dao-mau-anh" => "invert",
-        "lam-mo-anh" => "blur",
-        "lam-net-anh" => "sharpen",
-        "anh-dap-noi" => "emboss",
-        "tach-duong-vien-anh" => "edges",
-        "giam-mau-anh" => "posterize",
-        "anh-solarize" => "solarize",
-        "anh-den-trang-nguong" => "threshold",
-        "anh-hai-tong-mau" => "duotone",
-        "doi-tong-mau-anh" => "hue",
-        "chinh-gamma-anh" => "gamma",
-        "hieu-ung-toi-goc" => "vignette",
-        "them-hat-phim" => "grain",
-        "anh-vo-diem-anh" => "pixelate",
-        "anh-cham-in-luoi" => "halftone",
-        "anh-thanh-tranh-chi" => "sketch",
-        "phu-mau-anh" => "colorize",
-        "mo-phong-mu-mau-anh" => "colorblind",
-        "bo-loc-anh" => str_field(
+        "grayscale-image" => "grayscale",
+        "sepia-image" => "sepia",
+        "invert-image-colors" => "invert",
+        "blur-image" => "blur",
+        "sharpen-image" => "sharpen",
+        "emboss-image" => "emboss",
+        "edge-detect-image" => "edges",
+        "posterize-image" => "posterize",
+        "solarize-image" => "solarize",
+        "threshold-image" => "threshold",
+        "duotone-image" => "duotone",
+        "hue-rotate-image" => "hue",
+        "gamma-adjust-image" => "gamma",
+        "vignette-image" => "vignette",
+        "film-grain-image" => "grain",
+        "pixelate-image" => "pixelate",
+        "halftone-image" => "halftone",
+        "pencil-sketch-image" => "sketch",
+        "tint-image" => "colorize",
+        "simulate-image-colorblindness" => "colorblind",
+        "image-filters" => str_field(
             input,
             &["preset", "filter", "effect", "op", "mode", "initial"],
         )
@@ -1639,7 +1639,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
 
     let img = load(input, opts)?;
     let mut out = filter(&img, op, input);
-    if slug == "bo-loc-anh" {
+    if slug == "image-filters" {
         for key in ["brightness", "contrast", "saturation"] {
             if let Some(val) = input.get(key).filter(|v| v.is_number()) {
                 out = adjust_photo_op(out, &json!({ "op": key, "value": val }));

@@ -404,7 +404,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
     let lossless = input_lossless(input);
     let custom_bg = str_field(input, &["background", "bg"]).and_then(|s| parse_color(s, 255));
 
-    if slug == "chup-anh-ma-nguon" {
+    if slug == "code-snapshot" {
         let code = str_field(input, &["code", "text"])
             .unwrap_or("fn main() {\n    println!(\"Xin chào Omni Utility!\");\n}\n");
         let lang = str_field(input, &["language", "lang"]).unwrap_or("auto");
@@ -604,11 +604,11 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
         || bool_or(input, "transparent", false);
     let (grad_from, grad_to) = backdrop_gradient(
         str_field(input, &["background", "bg", "gradient"]).unwrap_or(match slug {
-            "studio-anh-chup-man-hinh" => "ocean",
-            "khung-cua-so-macos" => "lavender",
-            "khung-cua-so-windows" => "slate",
-            "mockup-trinh-duyet" => "mint",
-            "mockup-dien-thoai" => "sunset",
+            "screenshot-studio" => "ocean",
+            "macos-window-frame" => "lavender",
+            "windows-window-frame" => "slate",
+            "browser-mockup" => "mint",
+            "phone-mockup" => "sunset",
             _ => "midnight",
         }),
         str_field(input, &["from"]),
@@ -624,7 +624,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
     };
 
     let (total_w, total_h, inner_x, inner_y, masked_img, svg) = match slug {
-        "studio-anh-chup-man-hinh" => {
+        "screenshot-studio" => {
             let radius = f64_or(input, "radius", 14.0).clamp(0.0, 64.0);
             let scale = f64_or(input, "scale", 1.0).clamp(0.5, 2.0);
             let sw = ((f64::from(iw) * scale).round() as u32).clamp(1, 4096);
@@ -668,7 +668,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
             );
             (tw, th, pad, pad + bar, masked, svg)
         }
-        "khung-cua-so-macos" => {
+        "macos-window-frame" => {
             let radius = f64_or(input, "radius", 12.0).clamp(4.0, 48.0);
             let bar = 40u32;
             let tw = iw + pad * 2;
@@ -702,7 +702,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
             let masked = round_bottom_mask(&img.to_rgba8(), radius, false);
             (tw, th, pad, pad + bar, masked, svg)
         }
-        "khung-cua-so-windows" => {
+        "windows-window-frame" => {
             let radius = f64_or(input, "radius", 8.0).clamp(0.0, 24.0);
             let bar = 38u32;
             let tw = iw + pad * 2;
@@ -742,7 +742,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
             let masked = round_bottom_mask(&img.to_rgba8(), radius, false);
             (tw, th, pad, pad + bar, masked, svg)
         }
-        "mockup-trinh-duyet" => {
+        "browser-mockup" => {
             let radius = f64_or(input, "radius", 12.0).clamp(4.0, 32.0);
             let bar = 52u32;
             let tw = iw + pad * 2;
@@ -776,7 +776,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
             let masked = round_bottom_mask(&img.to_rgba8(), radius, false);
             (tw, th, pad, pad + bar, masked, svg)
         }
-        "mockup-dien-thoai" => {
+        "phone-mockup" => {
             let bezel = (iw / 18).clamp(14, 36);
             let top_chin = (bezel * 2).max(34);
             let bot_chin = (bezel * 2).max(34);
@@ -823,7 +823,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
             (tw, th, pad + bezel, pad + top_chin, masked, svg)
         }
         _ => {
-            // mockup-laptop
+            // laptop-mockup
             let bezel = (iw / 28).clamp(16, 40);
             let top_bezel = (bezel + 12).max(28);
             let lid_w = iw + bezel * 2;

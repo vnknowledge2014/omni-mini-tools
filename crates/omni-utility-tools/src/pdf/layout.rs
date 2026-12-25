@@ -1,5 +1,5 @@
 //! PDF layout & imposition tools using Vector Form XObjects (`BBox` + `cm`):
-//! `cat-le-pdf`, `doi-kho-giay-pdf`, `them-le-pdf`, `ghep-nhieu-trang-1-to-pdf`, `in-booklet-pdf`.
+//! `crop-pdf-margins`, `resize-pdf-pages`, `add-pdf-margins`, `pdf-nup-layout`, `pdf-booklet-imposition`.
 
 use crate::common::*;
 use lopdf::{dictionary, Document, Object, ObjectId, Stream};
@@ -105,7 +105,7 @@ fn auto_detect_crop_box(pdf_bytes: &[u8], page_num: u32, orig_box: [f32; 4]) -> 
 
 pub(crate) fn run_layout(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutput> {
     match slug {
-        "cat-le-pdf" => {
+        "crop-pdf-margins" => {
             let (mut doc, data, was_enc) = load_doc(input, opts)?;
             let scale = unit_scale(str_field(input, &["unit"]).unwrap_or("pt"));
             let has_sides = input.get("top").is_some()
@@ -193,7 +193,7 @@ pub(crate) fn run_layout(slug: &str, input: &Value, opts: &ExecuteOptions) -> Re
                 warnings: vec![],
             })
         }
-        "doi-kho-giay-pdf" => {
+        "resize-pdf-pages" => {
             let (src, _, _) = load_doc(input, opts)?;
             let scale = unit_scale(str_field(input, &["unit"]).unwrap_or("pt"));
             let paper = str_field(input, &["paper_size", "size", "paper"]);
@@ -271,7 +271,7 @@ pub(crate) fn run_layout(slug: &str, input: &Value, opts: &ExecuteOptions) -> Re
                 warnings: vec![],
             })
         }
-        "them-le-pdf" => {
+        "add-pdf-margins" => {
             let (src, _, _) = load_doc(input, opts)?;
             let scale = unit_scale(str_field(input, &["unit"]).unwrap_or("pt"));
             let has_sides = input.get("top").is_some()
@@ -360,7 +360,7 @@ pub(crate) fn run_layout(slug: &str, input: &Value, opts: &ExecuteOptions) -> Re
                 warnings: vec![],
             })
         }
-        "ghep-nhieu-trang-1-to-pdf" => {
+        "pdf-nup-layout" => {
             let (src, _, _) = load_doc(input, opts)?;
             let src_pages = src.get_pages();
             let selected_nums: Vec<u32> =
@@ -474,7 +474,7 @@ pub(crate) fn run_layout(slug: &str, input: &Value, opts: &ExecuteOptions) -> Re
                 warnings: vec![],
             })
         }
-        "in-booklet-pdf" => {
+        "pdf-booklet-imposition" => {
             let (src, _, _) = load_doc(input, opts)?;
             let src_pages = src.get_pages();
             let selected_nums: Vec<u32> =

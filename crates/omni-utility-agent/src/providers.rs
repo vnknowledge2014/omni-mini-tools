@@ -2201,7 +2201,7 @@ providers:
                                 "parts": [{
                                     "functionCall": {
                                         "name": "omni_utility_call",
-                                        "args": {"slug": "dem-tu", "input": {"text": "xin chao"}}
+                                        "args": {"slug": "word-counter", "input": {"text": "xin chao"}}
                                     }
                                 }]
                             }
@@ -2258,7 +2258,7 @@ providers:
         assert_eq!(turn1.tool_calls.len(), 1);
         let (call_id, name, args) = &turn1.tool_calls[0];
         assert_eq!(name, "omni_utility_call");
-        assert_eq!(args["slug"], "dem-tu");
+        assert_eq!(args["slug"], "word-counter");
 
         messages.push(ChatMessage {
             role: "assistant".into(),

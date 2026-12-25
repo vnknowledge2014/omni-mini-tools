@@ -1251,7 +1251,7 @@ pub(super) fn tree_or_studio(slug: &str, input: &Value) -> Result<Value> {
         .unwrap_or("")
         .to_ascii_lowercase();
 
-    let v = if op == "repair" || (slug == "studio-json" && bool_or(input, "auto_repair", false)) {
+    let v = if op == "repair" || (slug == "json-studio" && bool_or(input, "auto_repair", false)) {
         repair_json(&raw)?
     } else {
         parse_json_str(&raw)?
@@ -1275,7 +1275,7 @@ pub(super) fn tree_or_studio(slug: &str, input: &Value) -> Result<Value> {
         base["hit_count"] = json!(hits.len());
     }
 
-    if slug == "studio-json" {
+    if slug == "json-studio" {
         match op.as_str() {
             "minify" => {
                 base["text"] = json!(serde_json::to_string(&v).unwrap_or_default());

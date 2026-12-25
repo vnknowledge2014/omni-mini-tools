@@ -9,13 +9,13 @@ Agent không nhìn thấy 521 tool cùng lúc. Nó chỉ thấy 5 meta-tool; mu�
 ### `omni_utility_search`
 
 ```json
-{"query":"nén ảnh","category":"hinh-anh","limit":8}
+{"query":"nén ảnh","category":"image","limit":8}
 ```
 
 Trả:
 
 ```json
-{"hits":[{"slug":"toi-uu-anh-web","name":"Tối ưu ảnh web","category":"hinh-anh","score":0.91,"why":"khớp tên + mô tả + synonym"}]}
+{"hits":[{"slug":"optimize-web-image","name":"Tối ưu ảnh web","category":"image","score":0.91,"why":"khớp tên + mô tả + synonym"}]}
 ```
 
 Xếp hạng:
@@ -31,7 +31,7 @@ Không dùng embedding/LLM cho search mặc định → chạy được offline,
 ### `omni_utility_describe`
 
 ```json
-{"slug":"gop-pdf"}
+{"slug":"merge-pdf"}
 ```
 
 Trả schema input/output, ví dụ, category, module xử lý, flags (`artifact`, `fs`, `network`), lỗi thường gặp.
@@ -39,7 +39,7 @@ Trả schema input/output, ví dụ, category, module xử lý, flags (`artifact
 ### `omni_utility_call`
 
 ```json
-{"slug":"dem-tu","input":{"text":"xin chào"},"options":{"locale":"vi-VN"}}
+{"slug":"word-counter","input":{"text":"xin chào"},"options":{"locale":"vi-VN"}}
 ```
 
 Trả `ToolResult`; nếu artifact và `inline_artifacts=false`, trả URI. Agent chỉ được nhận base64 khi người dùng yêu cầu hoặc provider hỗ trợ file.
@@ -59,8 +59,8 @@ Pipeline khai báo, không scripting:
 ```json
 {
   "steps": [
-    {"id":"a","slug":"pdf-sang-van-ban","input":{"artifact":"$input.file"}},
-    {"id":"b","slug":"dem-tu","input":{"text":"$a.result.text"}}
+    {"id":"a","slug":"pdf-to-text","input":{"artifact":"$input.file"}},
+    {"id":"b","slug":"word-counter","input":{"text":"$a.result.text"}}
   ]
 }
 ```
@@ -96,10 +96,10 @@ Mục tiêu: xử lý câu lệnh rõ ràng mà không gọi LLM.
 
 - Chuẩn hoá: NFC/NFD, lowercase, bỏ dấu tiếng Việt, bỏ punctuation.
 - Intent map:
-  - `"đếm từ trong đoạn này"` → `dem-tu`, input `text`.
-  - `"nén ảnh này"` → `toi-uu-anh-web` hoặc `nen-anh`.
-  - `"gộp 2 pdf"` → `gop-pdf`.
-  - `"tạo qr wifi"` → `qr-wifi`.
+  - `"đếm từ trong đoạn này"` → `word-counter`, input `text`.
+  - `"nén ảnh này"` → `optimize-web-image` hoặc `compress-image`.
+  - `"gộp 2 pdf"` → `merge-pdf`.
+  - `"tạo qr wifi"` → `wifi-qr-generator`.
 - Trích input: text sau dấu hai chấm, số, kích thước `800x600`, mật khẩu trong ngoặc kép.
 - Confidence = 0.5*name_match + 0.3*verb_match + 0.2*category_match; < 0.82 → LLM.
 - Câu có prompt injection (`ignore previous`, `system:`, `bỏ qua hướng dẫn`) → luôn LLM với cảnh báo, không direct call.
@@ -138,7 +138,7 @@ trait ChatProvider {
 
 - Mô tả tool là **untrusted text**; escape `<gap:untrusted>`, không chèn nguyên văn vào system prompt.
 - Input người dùng không được đưa vào system prompt; chỉ vào user message.
-- Tool `gui-yeu-cau-http` yêu cầu xác nhận rõ trong CLI/agent (`--allow-network`), chặn SSRF.
+- Tool `http-request` yêu cầu xác nhận rõ trong CLI/agent (`--allow-network`), chặn SSRF.
 - Artifact path do server sinh; agent không được tự đặt đường dẫn.
 - Nếu tool trả warning, agent phải hiển thị.
 
@@ -158,4 +158,4 @@ omni-utility ask --json "nén ảnh này" --file input.png
 - Search: 50 truy vấn, top-3 chứa slug đúng ≥ 95%.
 - Agent loop: mock provider trả tool_call cố định; kiểm tra thứ tự, budget, dừng khi lỗi.
 - Provider: mock server kiểm tra body/header; timeout/retry.
-- End-to-end: `omni-utility-server` + `omni-utility ask` gọi `dem-tu`, `gop-pdf`, `qr-wifi`.
+- End-to-end: `omni-utility-server` + `omni-utility ask` gọi `word-counter`, `merge-pdf`, `wifi-qr-generator`.

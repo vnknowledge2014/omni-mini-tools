@@ -171,7 +171,7 @@ pub fn branch_specs() -> &'static [BranchSpec] {
     SHARDED_BRANCHES
 }
 
-/// Converts a Omni Utility slug (`dem-tu`) into a unique GraphQL root field identifier (`dem_tu`).
+/// Converts a Omni Utility slug (`word-counter`) into a unique GraphQL root field identifier (`word_counter`).
 pub fn slug_to_field(slug: &str) -> String {
     let candidate = slug.replace('-', "_");
     if is_graphql_reserved(&candidate) {
@@ -1864,7 +1864,7 @@ fn execute_meta_safe(
             if is_network_slug(&slug) {
                 return Err(ToolError::new(
                     ErrorCode::NetworkDenied,
-                    "gui-yeu-cau-http phải gọi trực tiếp qua Mutation gui_yeu_cau_http để qua kiểm duyệt Cedar",
+                    "http-request phải gọi trực tiếp qua Mutation http_request để qua kiểm duyệt Cedar",
                 ));
             }
             let forwarded = build_safe_meta_payload(input_val, options_val);
@@ -1906,7 +1906,7 @@ fn ensure_no_network_slug_in_items(items: &[Value]) -> Result<(), ToolError> {
             if is_network_slug(slug) || is_network_slug(&normalized) {
                 return Err(ToolError::new(
                     ErrorCode::NetworkDenied,
-                    "gui-yeu-cau-http phải gọi trực tiếp qua Mutation gui_yeu_cau_http để qua kiểm duyệt Cedar",
+                    "http-request phải gọi trực tiếp qua Mutation http_request để qua kiểm duyệt Cedar",
                 ));
             }
         }
@@ -2226,8 +2226,8 @@ mod tests {
                 let http_op = desc
                     .operations
                     .iter()
-                    .find(|o| o.name == "gui_yeu_cau_http")
-                    .expect("gui_yeu_cau_http op");
+                    .find(|o| o.name == "http_request")
+                    .expect("http_request op");
                 assert_eq!(
                     http_op
                         .annotations
@@ -2266,29 +2266,29 @@ mod tests {
         let opts = ExecuteOptions::default();
         let err_call = execute_meta_safe(
             "omni_utility_call",
-            &json!({"slug": " gui-yeu-cau-http ", "input": {"url": "https://example.com"}}),
+            &json!({"slug": " http-request ", "input": {"url": "https://example.com"}}),
             &json!({}),
             &opts,
         )
-        .expect_err("trimmed gui-yeu-cau-http in omni_utility_call must be denied");
+        .expect_err("trimmed http-request in omni_utility_call must be denied");
         assert_eq!(err_call.code, ErrorCode::NetworkDenied);
 
         let err_batch = execute_meta_safe(
             "omni_utility_batch",
-            &json!({"calls": [{"slug": "gui_yeu_cau_http", "input": {"url": "https://example.com"}}]}),
+            &json!({"calls": [{"slug": "http_request", "input": {"url": "https://example.com"}}]}),
             &json!({}),
             &opts,
         )
-        .expect_err("gui_yeu_cau_http in omni_utility_batch.calls must be denied");
+        .expect_err("http_request in omni_utility_batch.calls must be denied");
         assert_eq!(err_batch.code, ErrorCode::NetworkDenied);
 
         let err_task = execute_meta_safe(
             "omni_utility_task",
-            &json!({"steps": [{"id": "s1", "slug": " gui-yeu-cau-http ", "input": {"url": "https://example.com"}}]}),
+            &json!({"steps": [{"id": "s1", "slug": " http-request ", "input": {"url": "https://example.com"}}]}),
             &json!({}),
             &opts,
         )
-        .expect_err("gui-yeu-cau-http in omni_utility_task.steps must be denied");
+        .expect_err("http-request in omni_utility_task.steps must be denied");
         assert_eq!(err_task.code, ErrorCode::NetworkDenied);
     }
 }

@@ -417,7 +417,7 @@ pub(super) fn audit_jwt(input: &Value, opts: &ExecuteOptions) -> Result<Value> {
                     | "api_key"
                     | "apikey"
                     | "private_key"
-                    | "cccd"
+                    | "national_id"
                     | "ssn"
             ) {
                 issues.push(format!(
@@ -796,7 +796,7 @@ pub(super) fn random_tool(slug: &str, input: &Value) -> Result<Value> {
     let count = u64_or(input, "count", 1).clamp(1, 1000) as usize;
 
     match slug {
-        "tao-uuid" => {
+        "uuid-generator" => {
             let v = str_field(input, &["version"]).unwrap_or("v4");
             let upper = bool_or(input, "uppercase", false);
             let hyphens = bool_or(input, "hyphens", true);
@@ -823,7 +823,7 @@ pub(super) fn random_tool(slug: &str, input: &Value) -> Result<Value> {
                 Ok(json!({"uuid": items[0], "items": items, "count": count, "version": v}))
             }
         }
-        "base64-ngau-nhien" => {
+        "random-base64" => {
             let len = u64_or(input, "length", 32).clamp(1, 4096) as usize;
             let url_safe = bool_or(input, "url_safe", false);
             let mut items = Vec::with_capacity(count);
@@ -839,7 +839,7 @@ pub(super) fn random_tool(slug: &str, input: &Value) -> Result<Value> {
             }
             Ok(json!({"value": items[0], "items": items, "length": len}))
         }
-        "hex-ngau-nhien" => {
+        "random-hex" => {
             let len = u64_or(input, "length", 32).clamp(1, 4096) as usize;
             let upper = bool_or(input, "uppercase", false);
             let mut items = Vec::with_capacity(count);
@@ -854,7 +854,7 @@ pub(super) fn random_tool(slug: &str, input: &Value) -> Result<Value> {
             }
             Ok(json!({"value": items[0], "items": items, "length": len}))
         }
-        "tao-nanoid" => {
+        "nanoid-generator" => {
             let len = u64_or(input, "length", 21).clamp(1, 4096) as usize;
             let custom = str_field(input, &["alphabet"]);
             let alphabet: Vec<char> = custom
@@ -873,7 +873,7 @@ pub(super) fn random_tool(slug: &str, input: &Value) -> Result<Value> {
             }
             Ok(json!({"value": items[0], "items": items, "length": len}))
         }
-        "tao-khoa-bi-mat" => {
+        "secret-key-generator" => {
             let preset = str_field(input, &["preset", "type"])
                 .unwrap_or("api")
                 .to_ascii_lowercase();
@@ -903,7 +903,7 @@ pub(super) fn random_tool(slug: &str, input: &Value) -> Result<Value> {
             )
         }
         _ => {
-            // chuoi-ngau-nhien
+            // random-string-generator
             let len = u64_or(input, "length", 32).clamp(1, 4096) as usize;
             let mut pool = String::new();
             if let Some(custom) = str_field(input, &["alphabet"]) {

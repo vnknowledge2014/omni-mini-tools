@@ -86,18 +86,19 @@ fn optimize_single(
     quality_default: u8,
 ) -> Result<(Artifact, Value)> {
     let img = load_from_bytes(raw_bytes)?;
-    let preset =
-        str_field(input, &["preset", "purpose", "mode"]).unwrap_or(if slug == "toi-uu-anh-web" {
+    let preset = str_field(input, &["preset", "purpose", "mode"]).unwrap_or(
+        if slug == "optimize-web-image" {
             "website"
         } else {
             "custom"
-        });
+        },
+    );
     let (preset_edge, preset_q, preset_kb): (u32, u8, Option<u64>) =
         match preset.to_lowercase().as_str() {
             "website" | "web" => (1920, 82, None),
-            "social" | "mang-xa-hoi" => (1600, 85, None),
+            "social" => (1600, 85, None),
             "email" | "zalo" | "email-zalo" => (1200, 75, Some(300)),
-            "thumbnail" | "anh-thu-nho" => (640, 78, Some(150)),
+            "thumbnail" => (640, 78, Some(150)),
             _ => (
                 u64_or(input, "max_width", 1920).clamp(1, MAX_IMG_DIM) as u32,
                 quality_default,
@@ -119,7 +120,7 @@ fn optimize_single(
         .filter(|s| valid_output_format(&s.to_lowercase()))
         .map(str::to_lowercase)
         .unwrap_or_else(|| {
-            if slug == "toi-uu-anh-web" || img.color().has_alpha() {
+            if slug == "optimize-web-image" || img.color().has_alpha() {
                 "webp".to_owned()
             } else {
                 "jpg".to_owned()
@@ -166,7 +167,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
     let bg = str_field(input, &["background", "bg"]).and_then(|s| parse_color(s, 255));
 
     match slug {
-        "nen-anh" | "toi-uu-anh-web" => {
+        "compress-image" | "optimize-web-image" => {
             if let Some(files) = input
                 .get("files")
                 .and_then(Value::as_array)
@@ -223,27 +224,27 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 warnings: vec![],
             })
         }
-        "chuyen-dinh-dang-anh"
-        | "avif-sang-jpg"
-        | "avif-sang-png"
-        | "bmp-sang-png"
-        | "gif-sang-png"
-        | "jpg-sang-png"
-        | "jpg-sang-webp"
-        | "png-sang-jpg"
-        | "png-sang-webp"
-        | "webp-sang-jpg"
-        | "webp-sang-png" => {
-            let to = if slug == "chuyen-dinh-dang-anh" {
+        "convert-image-format"
+        | "avif-to-jpg"
+        | "avif-to-png"
+        | "bmp-to-png"
+        | "gif-to-png"
+        | "jpg-to-png"
+        | "jpg-to-webp"
+        | "png-to-jpg"
+        | "png-to-webp"
+        | "webp-to-jpg"
+        | "webp-to-png" => {
+            let to = if slug == "convert-image-format" {
                 str_field(input, &["to"])
                     .map(str::to_lowercase)
                     .filter(|t| valid_output_format(t))
                     .unwrap_or_else(|| format.clone())
             } else {
-                slug.rsplit("sang-").next().unwrap_or("png").to_owned()
+                slug.rsplit("-to-").next().unwrap_or("png").to_owned()
             };
 
-            if slug == "gif-sang-png"
+            if slug == "gif-to-png"
                 && (bool_or(input, "all_frames", false)
                     || str_field(input, &["mode"]) == Some("all_frames"))
             {
@@ -331,7 +332,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 });
             }
 
-            let raw = if slug == "chuyen-dinh-dang-anh" {
+            let raw = if slug == "convert-image-format" {
                 if let Some(svg_txt) = str_field(input, &["svg"]) {
                     svg_txt.as_bytes().to_vec()
                 } else {
@@ -360,7 +361,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 warnings: vec![],
             })
         }
-        "svg-sang-png" => {
+        "svg-to-png" => {
             let raw = if let Some(s) = str_field(input, &["svg", "text"]) {
                 s.to_owned()
             } else if has_file_input(input) {
@@ -413,7 +414,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 warnings: vec![],
             })
         }
-        "doi-kich-thuoc-anh" => {
+        "resize-image" => {
             let img = load(input, opts)?;
             let (iw, ih) = img.dimensions();
             let filter = filter_type_from_str(

@@ -251,7 +251,7 @@ impl LayaDecisionConfig {
 /// Candidate tool passed to [`LayaDecisionRouter::route_candidates`].
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct LayaCandidate {
-    /// Tool slug (e.g. `"dem-tu"`).
+    /// Tool slug (e.g. `"word-counter"`).
     pub slug: String,
     /// Human-readable Vietnamese tool name.
     pub label: String,
@@ -1017,13 +1017,13 @@ mod tests {
     fn sample_candidates() -> Vec<LayaCandidate> {
         vec![
             LayaCandidate {
-                slug: "dem-tu".to_owned(),
+                slug: "word-counter".to_owned(),
                 label: "Đếm từ".to_owned(),
                 description: "Đếm số từ, ký tự và dòng trong văn bản".to_owned(),
                 score_hint: 0.62,
             },
             LayaCandidate {
-                slug: "gop-pdf".to_owned(),
+                slug: "merge-pdf".to_owned(),
                 label: "Gộp PDF".to_owned(),
                 description: "Ghép nhiều file PDF thành một".to_owned(),
                 score_hint: 0.21,
@@ -1116,17 +1116,17 @@ mod tests {
                 "answers": {
                     "tool_select": {
                         "type": "choice",
-                        "choice": "dem-tu",
+                        "choice": "word-counter",
                         "answer_confidence": 0.93,
                         "probabilities": {
-                            "dem-tu": 0.93,
-                            "gop-pdf": 0.04,
+                            "word-counter": 0.93,
+                            "merge-pdf": 0.04,
                             "__escalate_llm__": 0.03
                         },
                         "abstain": false,
                         "route": "auto",
                         "abstention": "passed",
-                        "prediction_set": ["dem-tu"]
+                        "prediction_set": ["word-counter"]
                     },
                     "needs_llm": {
                         "type": "noul",
@@ -1151,7 +1151,7 @@ mod tests {
             .expect("route ok");
         assert_eq!(out.backend, "laya_serve");
         assert_eq!(out.model, "vega");
-        assert_eq!(out.selected_slug.as_deref(), Some("dem-tu"));
+        assert_eq!(out.selected_slug.as_deref(), Some("word-counter"));
         assert!(!out.escalate_to_llm);
         assert!(!out.abstained);
         assert_eq!(out.route_hint.as_deref(), Some("auto"));
@@ -1169,11 +1169,11 @@ mod tests {
                 "answers": {
                     "tool_select": {
                         "type": "choice",
-                        "choice": "dem-tu",
+                        "choice": "word-counter",
                         "answer_confidence": 0.51,
                         "probabilities": {
-                            "dem-tu": 0.51,
-                            "gop-pdf": 0.29,
+                            "word-counter": 0.51,
+                            "merge-pdf": 0.29,
                             "__escalate_llm__": 0.20
                         },
                         "abstain": true,
@@ -1207,11 +1207,11 @@ mod tests {
                 "answers": {
                     "tool_select": {
                         "type": "choice",
-                        "choice": "dem-tu",
+                        "choice": "word-counter",
                         "answer_confidence": 0.89,
                         "probabilities": {
-                            "dem-tu": 0.89,
-                            "gop-pdf": 0.06,
+                            "word-counter": 0.89,
+                            "merge-pdf": 0.06,
                             "__escalate_llm__": 0.05
                         },
                         "abstain": false,
@@ -1245,8 +1245,8 @@ mod tests {
                         "choice": "__escalate_llm__",
                         "answer_confidence": 0.82,
                         "probabilities": {
-                            "dem-tu": 0.10,
-                            "gop-pdf": 0.08,
+                            "word-counter": 0.10,
+                            "merge-pdf": 0.08,
                             "__escalate_llm__": 0.82
                         },
                         "abstain": false,

@@ -31,13 +31,13 @@ pub const DEFAULT_A2A_CONFIDENCE_THRESHOLD: f64 = 0.75;
 /// Default maximum LLM turns allowed inside A2A embedded-agent escalation.
 pub const DEFAULT_A2A_MAX_TURNS: usize = 8;
 
-const DEFAULT_A2A_SYSTEM_PROMPT: &str = "Bạn là trợ lý Omni Utility. Chỉ dùng 5 meta-tool `omni_utility_*`. Không bịa slug. Không truy cập mạng ngoài trực tiếp (`gui-yeu-cau-http` cần phê duyệt T1 riêng).";
+const DEFAULT_A2A_SYSTEM_PROMPT: &str = "Bạn là trợ lý Omni Utility. Chỉ dùng 5 meta-tool `omni_utility_*`. Không bịa slug. Không truy cập mạng ngoài trực tiếp (`http-request` cần phê duyệt T1 riêng).";
 
 /// In-process A2A text agent powered by Omni Utility's hybrid System-1 router, optional embedded
 /// multi-turn LLM loop, and sandboxed executor (`allow_fs = false`, T1 network tools blocked).
 ///
 /// High-confidence matches execute inside `tokio::task::spawn_blocking` with `allow_fs = false`.
-/// Network mutations (`gui-yeu-cau-http`) never bypass Cedar four-eyes approval. When LLM providers
+/// Network mutations (`http-request`) never bypass Cedar four-eyes approval. When LLM providers
 /// are configured (via `OMNI_UTILITY_A2A_LLM=1` or [`Self::with_llm_providers`]), low-confidence
 /// or escalated intents run [`run_llm_with_meta_executor`] without re-running System-1; otherwise
 /// they return `Ok(None)` so GAP falls back cleanly to `gap.resolve`.

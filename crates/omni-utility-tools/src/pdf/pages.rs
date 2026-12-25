@@ -548,7 +548,7 @@ fn write_outlines(doc: &mut Document, specs: &[OutlineSpec]) {
 
 pub(crate) fn run_pages(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutput> {
     match slug {
-        "gop-pdf" => {
+        "merge-pdf" => {
             let files = input
                 .get("files")
                 .and_then(Value::as_array)
@@ -596,7 +596,7 @@ pub(crate) fn run_pages(slug: &str, input: &Value, opts: &ExecuteOptions) -> Res
                 warnings: vec![],
             })
         }
-        "xen-ke-trang-pdf" => {
+        "interleave-pdf-pages" => {
             let reverse_back = bool_or(input, "reverse_back", false);
             let files = input
                 .get("files")
@@ -668,7 +668,7 @@ pub(crate) fn run_pages(slug: &str, input: &Value, opts: &ExecuteOptions) -> Res
                 warnings: vec![],
             })
         }
-        "tach-pdf" | "trich-trang-pdf" => {
+        "split-pdf" | "extract-pdf-pages" => {
             let (doc, _, _) = load_doc(input, opts)?;
             let src_pages = doc.get_pages();
             let total = src_pages.len() as u32;
@@ -776,7 +776,7 @@ pub(crate) fn run_pages(slug: &str, input: &Value, opts: &ExecuteOptions) -> Res
                 warnings: vec![],
             })
         }
-        "sap-xep-trang-pdf" => {
+        "reorder-pdf-pages" => {
             let (mut doc, _, _) = load_doc(input, opts)?;
             let order = page_numbers(input)?;
             let count = set_page_order_safe(&mut doc, &order)?;
@@ -787,8 +787,8 @@ pub(crate) fn run_pages(slug: &str, input: &Value, opts: &ExecuteOptions) -> Res
                 warnings: vec![],
             })
         }
-        "quan-ly-trang-pdf" => organize_pages(input, opts),
-        "xoa-trang-pdf" => {
+        "manage-pdf-pages" => organize_pages(input, opts),
+        "delete-pdf-pages" => {
             let (mut doc, _, _) = load_doc(input, opts)?;
             let pages = page_numbers(input)?;
             let total = doc.get_pages().len() as u32;
@@ -809,7 +809,7 @@ pub(crate) fn run_pages(slug: &str, input: &Value, opts: &ExecuteOptions) -> Res
                 warnings,
             })
         }
-        "dao-nguoc-trang-pdf" => {
+        "reverse-pdf-pages" => {
             let (mut doc, _, _) = load_doc(input, opts)?;
             let mut pages: Vec<u32> = doc.get_pages().keys().copied().collect();
             pages.reverse();
@@ -821,7 +821,7 @@ pub(crate) fn run_pages(slug: &str, input: &Value, opts: &ExecuteOptions) -> Res
                 warnings: vec![],
             })
         }
-        "nhan-ban-trang-pdf" => {
+        "duplicate-pdf-pages" => {
             let (doc, _, _) = load_doc(input, opts)?;
             let src_pages = doc.get_pages();
             let total = src_pages.len() as u32;
@@ -865,7 +865,7 @@ pub(crate) fn run_pages(slug: &str, input: &Value, opts: &ExecuteOptions) -> Res
                 warnings: vec![],
             })
         }
-        "tach-trang-chan-le-pdf" => {
+        "split-pdf-odd-even" => {
             let (doc, _, _) = load_doc(input, opts)?;
             let mode = str_field(input, &["mode"]).unwrap_or_else(|| {
                 if bool_or(input, "odd", true) {
@@ -944,8 +944,8 @@ pub(crate) fn run_pages(slug: &str, input: &Value, opts: &ExecuteOptions) -> Res
                 warnings: vec![],
             })
         }
-        "xoa-trang-trong-pdf" => remove_blank_pages(input, opts),
-        "xoay-trang-pdf" => {
+        "remove-blank-pdf-pages" => remove_blank_pages(input, opts),
+        "rotate-pdf-pages" => {
             let (mut doc, _, _) = load_doc(input, opts)?;
             let map = doc.get_pages();
             let total = map.len() as u32;

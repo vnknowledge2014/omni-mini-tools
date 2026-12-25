@@ -242,21 +242,21 @@ async fn gateway_e2e_12_branches_search_artifacts_pipeline_decide_cache_cedar_an
         assert_eq!(st, StatusCode::OK);
         let hits = res["data"]["__search"]["hits"].as_array().unwrap();
         assert!(
-            hits.iter().any(|h| h["name"] == "dem_tu"),
-            "expected dem_tu hit for `{q}` in {res}"
+            hits.iter().any(|h| h["name"] == "word_counter"),
+            "expected word_counter hit for `{q}` in {res}"
         );
     }
 
-    // 3. `ma_qr` produces inline base64 + real sha256 + HTTP GET /artifacts/{id}/{filename}.
+    // 3. `qr_generator` produces inline base64 + real sha256 + HTTP GET /artifacts/{id}/{filename}.
     let (st, qr) = post_graphql(
         &app,
-        "{ ma_qr(input: { text: \"https://example.com\" }) { ok slug artifacts { filename mime bytes url base64 sha256 } } }",
+        "{ qr_generator(input: { text: \"https://example.com\" }) { ok slug artifacts { filename mime bytes url base64 sha256 } } }",
         json!({}),
     )
     .await;
-    assert_eq!(st, StatusCode::OK, "ma_qr failed: {qr}");
-    assert_eq!(qr["data"]["ma_qr"]["ok"], true);
-    let art = &qr["data"]["ma_qr"]["artifacts"][0];
+    assert_eq!(st, StatusCode::OK, "qr_generator failed: {qr}");
+    assert_eq!(qr["data"]["qr_generator"]["ok"], true);
+    let art = &qr["data"]["qr_generator"]["artifacts"][0];
     let b64 = art["base64"]
         .as_str()
         .expect("qr base64 inlined <= 256 KiB");
@@ -293,7 +293,7 @@ async fn gateway_e2e_12_branches_search_artifacts_pipeline_decide_cache_cedar_an
     let mut base = Map::new();
     base.insert("input".to_owned(), json!({"parts": 2}));
     let req = QueryRequest {
-        operation: "chia_cidr".to_owned(),
+        operation: "cidr_splitter".to_owned(),
         arguments: Some(json_map_to_prost_struct(&base)),
         foreach: vec![
             VariableSet {
@@ -364,14 +364,14 @@ async fn gateway_e2e_12_branches_search_artifacts_pipeline_decide_cache_cedar_an
               steps: [
                 {
                   id: "s1",
-                  gapql: "{ dem_tu(input: { text: \"xin chao omni-utility\" }) { ok result } }"
+                  gapql: "{ word_counter(input: { text: \"xin chao omni-utility\" }) { ok result } }"
                 },
                 {
                   id: "s2",
                   dependsOn: ["s1"],
-                  gapql: "query($t: JSON) { tao_ma_bam_hash(input: { text: $t }) { ok result } }",
+                  gapql: "query($t: JSON) { hash_generator(input: { text: $t }) { ok result } }",
                   bindings: [
-                    { fromStep: "s1", path: "/dem_tu/result/top_words/0/word", toVar: "t" }
+                    { fromStep: "s1", path: "/word_counter/result/top_words/0/word", toVar: "t" }
                   ]
                 }
               ]
@@ -445,16 +445,16 @@ async fn gateway_e2e_12_branches_search_artifacts_pipeline_decide_cache_cedar_an
     assert_eq!(batch["answers"][0]["choice"], "pdf");
     assert_eq!(batch["answers"][2]["yes"], true);
 
-    // 7. `ResponseCache` caches Query (`dem_tu`), NEVER caches Mutation (`tao_uuid`).
+    // 7. `ResponseCache` caches Query (`word_counter`), NEVER caches Mutation (`uuid_generator`).
     let (s_q1, q1) = post_graphql(
         &app,
-        "{ dem_tu(input: { text: \"mot hai ba\" }) { ok result } }",
+        "{ word_counter(input: { text: \"mot hai ba\" }) { ok result } }",
         json!({}),
     )
     .await;
     let (s_q2, q2) = post_graphql(
         &app,
-        "{ dem_tu(input: { text: \"mot hai ba\" }) { ok result } }",
+        "{ word_counter(input: { text: \"mot hai ba\" }) { ok result } }",
         json!({}),
     )
     .await;
@@ -464,39 +464,42 @@ async fn gateway_e2e_12_branches_search_artifacts_pipeline_decide_cache_cedar_an
 
     let (s_m1, m1) = post_graphql(
         &app,
-        "mutation { tao_uuid(input: { version: \"v4\" }) { ok result } }",
+        "mutation { uuid_generator(input: { version: \"v4\" }) { ok result } }",
         json!({}),
     )
     .await;
     let (s_m2, m2) = post_graphql(
         &app,
-        "mutation { tao_uuid(input: { version: \"v4\" }) { ok result } }",
+        "mutation { uuid_generator(input: { version: \"v4\" }) { ok result } }",
         json!({}),
     )
     .await;
     assert_eq!(s_m1, StatusCode::OK, "{m1}");
     assert_eq!(s_m2, StatusCode::OK, "{m2}");
-    let u1 = m1["data"]["tao_uuid"]["result"]["uuid"]
+    let u1 = m1["data"]["uuid_generator"]["result"]["uuid"]
         .as_str()
         .unwrap_or_else(|| panic!("missing uuid in m1={m1}"));
-    let u2 = m2["data"]["tao_uuid"]["result"]["uuid"]
+    let u2 = m2["data"]["uuid_generator"]["result"]["uuid"]
         .as_str()
         .unwrap_or_else(|| panic!("missing uuid in m2={m2}"));
-    assert_ne!(u1, u2, "ResponseCache must never cache Mutation tao_uuid");
+    assert_ne!(
+        u1, u2,
+        "ResponseCache must never cache Mutation uuid_generator"
+    );
 
-    // 8. Cedar allows T0 `dem_tu`, denies unapproved T1 `gui_yeu_cau_http` (with & without `omni-utility:net`).
+    // 8. Cedar allows T0 `word_counter`, denies unapproved T1 `http_request` (with & without `omni-utility:net`).
     let (st_ok, ok_resp) = post_graphql(
         &app,
-        "{ dem_tu(input: { text: \"omni-utility policy test\" }) { ok result } }",
+        "{ word_counter(input: { text: \"omni-utility policy test\" }) { ok result } }",
         json!({}),
     )
     .await;
     assert_eq!(st_ok, StatusCode::OK);
-    assert_eq!(ok_resp["data"]["dem_tu"]["ok"], true);
+    assert_eq!(ok_resp["data"]["word_counter"]["ok"], true);
 
     let (_st_net_anon, net_anon) = post_graphql(
         &app,
-        "mutation { gui_yeu_cau_http(input: { url: \"https://example.com\" }) { ok result } }",
+        "mutation { http_request(input: { url: \"https://example.com\" }) { ok result } }",
         json!({}),
     )
     .await;
@@ -513,7 +516,7 @@ async fn gateway_e2e_12_branches_search_artifacts_pipeline_decide_cache_cedar_an
     let exec_net = gw
         .execute(
             ctx_net_unapproved,
-            "mutation { gui_yeu_cau_http(input: { url: \"https://example.com\" }) { ok result } }",
+            "mutation { http_request(input: { url: \"https://example.com\" }) { ok result } }",
             json!({}),
             None,
         )
@@ -526,7 +529,7 @@ async fn gateway_e2e_12_branches_search_artifacts_pipeline_decide_cache_cedar_an
     // 9. `allow_fs: false` blocks reading `/etc/passwd` directly and via `omni_utility_call` even if `allow_fs: true` requested.
     let (_st_fs1, fs1) = post_graphql(
         &app,
-        "{ pdf_sang_van_ban(input: { path: \"/etc/passwd\" }) { ok result } }",
+        "{ pdf_to_text(input: { path: \"/etc/passwd\" }) { ok result } }",
         json!({}),
     )
     .await;
@@ -537,7 +540,7 @@ async fn gateway_e2e_12_branches_search_artifacts_pipeline_decide_cache_cedar_an
 
     let (_st_fs2, fs2) = post_graphql(
         &app,
-        "{ omni_utility_call(input: { tool: \"anh-sang-base64\", input: { path: \"/etc/passwd\" } }, options: { allow_fs: true }) { ok result } }",
+        "{ omni_utility_call(input: { tool: \"image-to-base64\", input: { path: \"/etc/passwd\" } }, options: { allow_fs: true }) { ok result } }",
         json!({}),
     )
     .await;
@@ -565,7 +568,7 @@ async fn gateway_e2e_12_branches_search_artifacts_pipeline_decide_cache_cedar_an
             "message": {
                 "messageId": "m-gapql",
                 "role": "ROLE_USER",
-                "parts": [{ "data": { "gapql": "{ dem_tu(input: { text: \"xin chao\" }) { ok result } }" } }]
+                "parts": [{ "data": { "gapql": "{ word_counter(input: { text: \"xin chao\" }) { ok result } }" } }]
             }
         }
     });
@@ -731,36 +734,40 @@ async fn gap_v140_fast_path_operation_cache_and_pre_parse_response_cache() {
     for _ in 0..3 {
         let (st, res) = post_graphql(
             &app,
-            "{ dem_tu(input: { text: \"xin chào\" }) { ok result } }",
+            "{ word_counter(input: { text: \"xin chào\" }) { ok result } }",
             json!({}),
         )
         .await;
         assert_eq!(st, StatusCode::OK);
-        assert_eq!(res["data"]["dem_tu"]["ok"], true);
-        assert_eq!(res["data"]["dem_tu"]["result"]["words"], 2);
+        assert_eq!(res["data"]["word_counter"]["ok"], true);
+        assert_eq!(res["data"]["word_counter"]["result"]["words"], 2);
     }
 
     let (st1, m1) = post_graphql(
         &app,
-        "mutation { tao_uuid(input: {}) { ok result } }",
+        "mutation { uuid_generator(input: {}) { ok result } }",
         json!({}),
     )
     .await;
     let (st2, m2) = post_graphql(
         &app,
-        "mutation { tao_uuid(input: {}) { ok result } }",
+        "mutation { uuid_generator(input: {}) { ok result } }",
         json!({}),
     )
     .await;
     assert_eq!(st1, StatusCode::OK);
     assert_eq!(st2, StatusCode::OK);
-    let u1 = m1["data"]["tao_uuid"]["result"]["uuid"].as_str().unwrap();
-    let u2 = m2["data"]["tao_uuid"]["result"]["uuid"].as_str().unwrap();
+    let u1 = m1["data"]["uuid_generator"]["result"]["uuid"]
+        .as_str()
+        .unwrap();
+    let u2 = m2["data"]["uuid_generator"]["result"]["uuid"]
+        .as_str()
+        .unwrap();
     assert_ne!(u1, u2, "mutations must bypass pre-parse response cache");
 
     let (_st_net, net_denied) = post_graphql(
         &app,
-        "mutation { gui_yeu_cau_http(input: { url: \"https://example.com\" }) { ok } }",
+        "mutation { http_request(input: { url: \"https://example.com\" }) { ok } }",
         json!({}),
     )
     .await;
@@ -805,7 +812,7 @@ async fn gap_v140_local_ipc_gapb_v1_binary_pipelined_and_batch() {
         .await
         .expect("connect NDJSON client");
     let nd_req = GraphqlRequest {
-        query: Some("{ dem_tu(input: { text: \"một hai\" }) { ok result } }".to_owned()),
+        query: Some("{ word_counter(input: { text: \"một hai\" }) { ok result } }".to_owned()),
         operation_name: None,
         variables: Map::new(),
         extensions: Map::new(),
@@ -815,7 +822,7 @@ async fn gap_v140_local_ipc_gapb_v1_binary_pipelined_and_batch() {
         .await
         .expect("NDJSON execute");
     assert!(nd_resp.errors.is_empty(), "{:?}", nd_resp.errors);
-    assert_eq!(nd_resp.data.unwrap()["dem_tu"]["result"]["words"], 2);
+    assert_eq!(nd_resp.data.unwrap()["word_counter"]["result"]["words"], 2);
     drop(ndjson_client);
 
     // 2. GAPB v1 binary single, pipelined, and batch calls on a persistent binary client.
@@ -823,7 +830,7 @@ async fn gap_v140_local_ipc_gapb_v1_binary_pipelined_and_batch() {
         .await
         .expect("connect GAPB binary client");
     let bin_req = GraphqlRequest {
-        query: Some("{ dem_tu(input: { text: \"một hai ba\" }) { ok result } }".to_owned()),
+        query: Some("{ word_counter(input: { text: \"một hai ba\" }) { ok result } }".to_owned()),
         operation_name: None,
         variables: Map::new(),
         extensions: Map::new(),
@@ -833,7 +840,7 @@ async fn gap_v140_local_ipc_gapb_v1_binary_pipelined_and_batch() {
         .await
         .expect("GAPB binary execute");
     assert!(bin_resp.errors.is_empty(), "{:?}", bin_resp.errors);
-    assert_eq!(bin_resp.data.unwrap()["dem_tu"]["result"]["words"], 3);
+    assert_eq!(bin_resp.data.unwrap()["word_counter"]["result"]["words"], 3);
 
     let pipe_inputs = ["một", "một hai", "một hai ba", "một hai ba bốn"];
     let pipe_reqs: Vec<(GraphqlRequest, Vec<GapWireHeader>)> = pipe_inputs
@@ -842,7 +849,7 @@ async fn gap_v140_local_ipc_gapb_v1_binary_pipelined_and_batch() {
             (
                 GraphqlRequest {
                     query: Some(format!(
-                        "{{ dem_tu(input: {{ text: \"{txt}\" }}) {{ ok result }} }}"
+                        "{{ word_counter(input: {{ text: \"{txt}\" }}) {{ ok result }} }}"
                     )),
                     operation_name: None,
                     variables: Map::new(),
@@ -863,13 +870,16 @@ async fn gap_v140_local_ipc_gapb_v1_binary_pipelined_and_batch() {
             "pipe[{idx}] errors: {:?}",
             resp.errors
         );
-        assert_eq!(resp.data.unwrap()["dem_tu"]["result"]["words"], idx + 1);
+        assert_eq!(
+            resp.data.unwrap()["word_counter"]["result"]["words"],
+            idx + 1
+        );
     }
 
     let batch_reqs = vec![
         (
             GraphqlRequest {
-                query: Some("{ dem_tu(input: { text: \"a b\" }) { ok result } }".to_owned()),
+                query: Some("{ word_counter(input: { text: \"a b\" }) { ok result } }".to_owned()),
                 operation_name: None,
                 variables: Map::new(),
                 extensions: Map::new(),
@@ -890,7 +900,7 @@ async fn gap_v140_local_ipc_gapb_v1_binary_pipelined_and_batch() {
         ),
         (
             GraphqlRequest {
-                query: Some("{ ma_hoa_base64(input: { text: \"hi\" }) { ok result } }".to_owned()),
+                query: Some("{ base64_encode(input: { text: \"hi\" }) { ok result } }".to_owned()),
                 operation_name: None,
                 variables: Map::new(),
                 extensions: Map::new(),
@@ -904,7 +914,7 @@ async fn gap_v140_local_ipc_gapb_v1_binary_pipelined_and_batch() {
         .expect("GAPB batch execute");
     assert_eq!(batch_resps.len(), 3);
     assert_eq!(
-        batch_resps[0].data.as_ref().unwrap()["dem_tu"]["result"]["words"],
+        batch_resps[0].data.as_ref().unwrap()["word_counter"]["result"]["words"],
         2
     );
     assert!(
@@ -914,7 +924,7 @@ async fn gap_v140_local_ipc_gapb_v1_binary_pipelined_and_batch() {
             .starts_with("000201")
     );
     assert_eq!(
-        batch_resps[2].data.as_ref().unwrap()["ma_hoa_base64"]["result"]["result"],
+        batch_resps[2].data.as_ref().unwrap()["base64_encode"]["result"]["result"],
         "aGk="
     );
     drop(bin_client);
@@ -1027,13 +1037,13 @@ async fn gap_v140_thread_per_core_router_and_artifacts() {
         bound_addr,
         "POST",
         "/graphql",
-        Some(r#"{"query":"{ dem_tu(input: { text: \"xin chào\" }) { ok result } }"}"#),
+        Some(r#"{"query":"{ word_counter(input: { text: \"xin chào\" }) { ok result } }"}"#),
     )
     .await;
     assert_eq!(st_gql, 200);
     let gql_val: Value = serde_json::from_slice(&body_g).unwrap();
-    assert_eq!(gql_val["data"]["dem_tu"]["ok"], true);
-    assert_eq!(gql_val["data"]["dem_tu"]["result"]["words"], 2);
+    assert_eq!(gql_val["data"]["word_counter"]["ok"], true);
+    assert_eq!(gql_val["data"]["word_counter"]["result"]["words"], 2);
 
     let (st_qr, _head_qr, body_qr) = raw_http_call(
         bound_addr,
@@ -1451,13 +1461,13 @@ scopes = ["read:all", "cua:read"]
 
     let (st_t0, res_t0) = post_graphql(
         &app,
-        r#"{ dem_tu(input: { text: "xin chào" }) { ok result } }"#,
+        r#"{ word_counter(input: { text: "xin chào" }) { ok result } }"#,
         json!({}),
     )
     .await;
     assert_eq!(st_t0, StatusCode::OK, "{res_t0}");
-    assert_eq!(res_t0["data"]["dem_tu"]["ok"], true);
-    assert_eq!(res_t0["data"]["dem_tu"]["result"]["words"], 2);
+    assert_eq!(res_t0["data"]["word_counter"]["ok"], true);
+    assert_eq!(res_t0["data"]["word_counter"]["result"]["words"], 2);
 }
 
 #[tokio::test]
@@ -1501,12 +1511,12 @@ scopes = ["read:all", "cua:read", "cua:act"]
     let (st_std_ok, std_ok) = post_graphql_with_auth(
         &app,
         tok_std,
-        r#"{ dem_tu(input: { text: "xin chào" }) { ok result } }"#,
+        r#"{ word_counter(input: { text: "xin chào" }) { ok result } }"#,
         json!({}),
     )
     .await;
     assert_eq!(st_std_ok, StatusCode::OK, "{std_ok}");
-    assert_eq!(std_ok["data"]["dem_tu"]["ok"], true);
+    assert_eq!(std_ok["data"]["word_counter"]["ok"], true);
 
     let (st_std_deny, std_deny) = post_graphql_with_auth(
         &app,
@@ -1611,7 +1621,7 @@ scopes = ["read:all", "cua:read"]
         (branch, op)
     };
 
-    let (b_omni_utility, op_dem_tu) = find_pair("omni_utility_text", "dem_tu");
+    let (b_omni_utility, op_dem_tu) = find_pair("omni_utility_text", "word_counter");
     let (b_browser, op_webmcp) = find_pair("cua_browser", "webmcpListTools");
     let (_, op_browser_ax) = find_pair("cua_browser", "browserSnapshotTree");
     let (b_comp, op_comp_ax) = find_pair("cua_computer", "computerListWindows");
@@ -1625,7 +1635,7 @@ scopes = ["read:all", "cua:read"]
     assert_eq!((t0, t1, t2, t3, t4), (0, 1, 2, 3, 4));
 
     // 2. Verify CUA-014 ResponseCache exclusion using atomic cache stats:
-    //    deterministic T0 `dem_tu` calls on a clean session populate & hit the cache,
+    //    deterministic T0 `word_counter` calls on a clean session populate & hit the cache,
     //    while subsequent T2 CUA calls never insert or hit (nor taint T0).
     let cache = &gw.assembled().app_state.response_cache;
     let initial = cache.stats();
@@ -1633,17 +1643,17 @@ scopes = ["read:all", "cua:read"]
         let (st_t0, res_t0) = post_graphql_with_auth(
             &app,
             tok_read,
-            r#"{ dem_tu(input: { text: "cache check" }) { ok result } }"#,
+            r#"{ word_counter(input: { text: "cache check" }) { ok result } }"#,
             json!({}),
         )
         .await;
         assert_eq!(st_t0, StatusCode::OK, "{res_t0}");
-        assert_eq!(res_t0["data"]["dem_tu"]["ok"], true);
+        assert_eq!(res_t0["data"]["word_counter"]["ok"], true);
     }
     let after_t0 = cache.stats();
     assert!(
         after_t0.inserts > initial.inserts && after_t0.hits > initial.hits,
-        "deterministic T0 dem_tu queries should insert and hit ResponseCache: initial={initial:?} after_t0={after_t0:?}"
+        "deterministic T0 word_counter queries should insert and hit ResponseCache: initial={initial:?} after_t0={after_t0:?}"
     );
 
     let macro_vars = json!({
@@ -1783,13 +1793,13 @@ allowed_apps = ["notes", "com.infiniteagentlabs.desktop"]
 
     let (st_ok, ok_res) = post_graphql(
         &app,
-        r#"{ dem_tu(input: { text: "sau khi go nhanh" }) { ok result } }"#,
+        r#"{ word_counter(input: { text: "sau khi go nhanh" }) { ok result } }"#,
         json!({}),
     )
     .await;
     assert_eq!(st_ok, StatusCode::OK, "{ok_res}");
-    assert_eq!(ok_res["data"]["dem_tu"]["ok"], true);
-    assert_eq!(ok_res["data"]["dem_tu"]["result"]["words"], 4);
+    assert_eq!(ok_res["data"]["word_counter"]["ok"], true);
+    assert_eq!(ok_res["data"]["word_counter"]["result"]["words"], 4);
 }
 
 #[tokio::test]
@@ -2024,11 +2034,11 @@ scopes = ["read:all", "mutate:run", "omni-utility:net"]
         for (label, q) in [
             (
                 "skip_true_before_active",
-                r#"mutation { ...F @skip(if: true) ...F } fragment F on Mutation { gui_yeu_cau_http(input: { url: "https://example.com" }) { ok } }"#,
+                r#"mutation { ...F @skip(if: true) ...F } fragment F on Mutation { http_request(input: { url: "https://example.com" }) { ok } }"#,
             ),
             (
                 "include_false_before_active",
-                r#"mutation { ...F @include(if: false) ...F } fragment F on Mutation { gui_yeu_cau_http(input: { url: "https://example.com" }) { ok } }"#,
+                r#"mutation { ...F @include(if: false) ...F } fragment F on Mutation { http_request(input: { url: "https://example.com" }) { ok } }"#,
             ),
         ] {
             let (st, v) = post_graphql_with_auth(&app, tok, q, json!({})).await;
@@ -2041,7 +2051,8 @@ scopes = ["read:all", "mutate:run", "omni-utility:net"]
     }
 
     // (c) r9: Cyclic fragment bomb terminates safely across /graphql, /ag-ui, and /mcp.
-    let cyc_q = r#"query { ...F } fragment F on Query { dem_tu(input: { text: "x" }) { ...F } }"#;
+    let cyc_q =
+        r#"query { ...F } fragment F on Query { word_counter(input: { text: "x" }) { ...F } }"#;
     let (_st_cyc_gql, v_cyc_gql) = post_graphql_with_auth(&app, tok_op, cyc_q, json!({})).await;
     assert!(
         v_cyc_gql["errors"]
@@ -2115,7 +2126,7 @@ scopes = ["read:all", "mutate:run", "omni-utility:net"]
     );
 
     // (d) r9/r10: 4-layer nested submitTask explain variable bomb rejected.
-    let mut depth4 = String::from(r#"{ dem_tu(input: { text: "x" }) { ok } }"#);
+    let mut depth4 = String::from(r#"{ word_counter(input: { text: "x" }) { ok } }"#);
     for _ in 0..4 {
         let escaped = serde_json::to_string(&depth4).unwrap();
         depth4 = format!(
@@ -2137,17 +2148,17 @@ scopes = ["read:all", "mutate:run", "omni-utility:net"]
         "r9/r10 4-layer nested explain var must fail depth/complexity: {v_exp}"
     );
 
-    // (e) r11/r12 non-regression: valid dem_tu query succeeds cleanly.
+    // (e) r11/r12 non-regression: valid word_counter query succeeds cleanly.
     let (st_ok, v_ok) = post_graphql_with_auth(
         &app,
         tok_op,
-        r#"{ dem_tu(input: { text: "Omni Utility GAP v2" }) { ok result } }"#,
+        r#"{ word_counter(input: { text: "Omni Utility GAP v2" }) { ok result } }"#,
         json!({}),
     )
     .await;
     assert_eq!(st_ok, StatusCode::OK, "{v_ok}");
-    assert_eq!(v_ok["data"]["dem_tu"]["ok"], true, "{v_ok}");
-    assert_eq!(v_ok["data"]["dem_tu"]["result"]["words"], 4, "{v_ok}");
+    assert_eq!(v_ok["data"]["word_counter"]["ok"], true, "{v_ok}");
+    assert_eq!(v_ok["data"]["word_counter"]["result"]["words"], 4, "{v_ok}");
 }
 
 #[tokio::test]
@@ -2219,8 +2230,8 @@ scopes = ["read:all", "approve:decide"]
     let http_op = desc
         .operations
         .iter()
-        .find(|o| o.name == "gui_yeu_cau_http")
-        .expect("gui_yeu_cau_http op");
+        .find(|o| o.name == "http_request")
+        .expect("http_request op");
     assert!(!http_op.examples.is_empty());
     assert!(!http_op.examples[0].gapql.contains("input: {}"));
     assert_eq!(
@@ -2239,7 +2250,7 @@ scopes = ["read:all", "approve:decide"]
     );
 
     // 2. Dev __type(name: "Query") has real descriptions; INV-05 hides omni_utility_net /
-    //    gui_yeu_cau_http from bb_std across __metaGraph, __search, __schema, and Agent Card,
+    //    http_request from bb_std across __metaGraph, __search, __schema, and Agent Card,
     //    and exposes it with ApprovalGate labeling to bb_net.
     let (st_type, type_res) = post_graphql_with_auth(
         &app,
@@ -2249,17 +2260,17 @@ scopes = ["read:all", "approve:decide"]
     )
     .await;
     assert_eq!(st_type, StatusCode::OK, "{type_res}");
-    let dem_tu_field = type_res["data"]["__type"]["fields"]
+    let word_count_field = type_res["data"]["__type"]["fields"]
         .as_array()
         .expect("Query fields")
         .iter()
-        .find(|f| f["name"] == "dem_tu")
-        .expect("dem_tu in Query");
+        .find(|f| f["name"] == "word_counter")
+        .expect("word_counter in Query");
     assert!(
-        dem_tu_field["description"]
+        word_count_field["description"]
             .as_str()
             .is_some_and(|d| d.contains("[T0 | Query | read-only]")),
-        "expected SDL description on dem_tu: {dem_tu_field}"
+        "expected SDL description on word_counter: {word_count_field}"
     );
 
     let (_st_mg_std, mg_std) = post_graphql_with_auth(
@@ -2289,8 +2300,8 @@ scopes = ["read:all", "approve:decide"]
             .as_array()
             .unwrap()
             .iter()
-            .any(|h| h["name"] == "gui_yeu_cau_http"),
-        "bb_std must not see gui_yeu_cau_http in __search: {s_std}"
+            .any(|h| h["name"] == "http_request"),
+        "bb_std must not see http_request in __search: {s_std}"
     );
     let (_st_sch_std, sch_std) = post_graphql_with_auth(
         &app,
@@ -2304,8 +2315,8 @@ scopes = ["read:all", "approve:decide"]
             .as_array()
             .unwrap()
             .iter()
-            .any(|f| f["name"] == "gui_yeu_cau_http"),
-        "bb_std must not see gui_yeu_cau_http in __schema: {sch_std}"
+            .any(|f| f["name"] == "http_request"),
+        "bb_std must not see http_request in __schema: {sch_std}"
     );
 
     let unauth_card = app
@@ -2340,7 +2351,7 @@ scopes = ["read:all", "approve:decide"]
     let card: Value = serde_json::from_str(&card_txt).unwrap();
     assert_eq!(card["name"], "omni-utility-gateway", "{card}");
     assert!(
-        !card_txt.contains("omni_utility_net") && !card_txt.contains("gui_yeu_cau_http"),
+        !card_txt.contains("omni_utility_net") && !card_txt.contains("http_request"),
         "bb_std agent card must not leak omni_utility_net (INV-05): {card_txt}"
     );
 
@@ -2355,16 +2366,16 @@ scopes = ["read:all", "approve:decide"]
         .as_array()
         .unwrap()
         .iter()
-        .find(|f| f["name"] == "gui_yeu_cau_http")
-        .expect("bb_net must see gui_yeu_cau_http in __schema");
+        .find(|f| f["name"] == "http_request")
+        .expect("bb_net must see http_request in __schema");
     assert!(
         net_field["description"]
             .as_str()
             .is_some_and(|d| d.contains("[T1 | IRREVERSIBLE | ApprovalGate: four-eyes")),
-        "expected ApprovalGate label on gui_yeu_cau_http: {net_field}"
+        "expected ApprovalGate label on http_request: {net_field}"
     );
 
-    // 3. MCP gap_describe exposes field descriptions with input keys/enums and gap_query runs dem_tu.
+    // 3. MCP gap_describe exposes field descriptions with input keys/enums and gap_query runs word_counter.
     let call_mcp = |id: &str, name: &str, args: Value| {
         let app = app.clone();
         let name = name.to_owned();
@@ -2413,7 +2424,7 @@ scopes = ["read:all", "approve:decide"]
     .await;
     assert_eq!(st_mcp_desc, StatusCode::OK, "{mcp_desc_txt}");
     assert!(
-        mcp_desc_txt.contains("dem_tu") && mcp_desc_txt.contains("T0 | Query | read-only"),
+        mcp_desc_txt.contains("word_counter") && mcp_desc_txt.contains("T0 | Query | read-only"),
         "expected rich field description in MCP gap_describe: {mcp_desc_txt}"
     );
     let (st_mcp_mut, mcp_mut_txt) = call_mcp(
@@ -2435,29 +2446,29 @@ scopes = ["read:all", "approve:decide"]
     let (_st_mcp_deny, mcp_deny_txt) = call_mcp(
         "bb-mcp-deny",
         "gap_mutate",
-        json!({ "query": r#"mutation { gui_yeu_cau_http(input: { url: "https://example.com" }) { ok } }"# }),
+        json!({ "query": r#"mutation { http_request(input: { url: "https://example.com" }) { ok } }"# }),
     )
     .await;
     assert!(
         mcp_deny_txt.contains("\"isError\":true")
             || mcp_deny_txt.contains("GAP_FORBIDDEN")
             || mcp_deny_txt.contains("FORBIDDEN"),
-        "MCP gap_mutate must deny gui_yeu_cau_http for bb_std: {mcp_deny_txt}"
+        "MCP gap_mutate must deny http_request for bb_std: {mcp_deny_txt}"
     );
     let (st_mcp_q, mcp_q_txt) = call_mcp(
         "bb-mcp-q",
         "gap_query",
-        json!({ "query": r#"{ dem_tu(input: { text: "mot hai ba bon" }) { ok result } }"# }),
+        json!({ "query": r#"{ word_counter(input: { text: "mot hai ba bon" }) { ok result } }"# }),
     )
     .await;
     assert_eq!(st_mcp_q, StatusCode::OK, "{mcp_q_txt}");
     assert!(
         mcp_q_txt.contains("\"words\":4") || mcp_q_txt.contains("\\\"words\\\":4"),
-        "expected dem_tu words=4 from MCP gap_query: {mcp_q_txt}"
+        "expected word_counter words=4 from MCP gap_query: {mcp_q_txt}"
     );
 
     // 4. A2A SendMessage supports gapql + structured black-box text commands while keeping
-    //    gui-yeu-cau-http gated behind Cedar.
+    //    http-request gated behind Cedar.
     let send_a2a = |id: u64, msg_id: &str, part: Value| {
         let app = app.clone();
         let body = json!({
@@ -2494,7 +2505,7 @@ scopes = ["read:all", "approve:decide"]
     let a2a_gapql = send_a2a(
         10,
         "bb-a2a-gapql",
-        json!({ "data": { "gapql": r#"{ dem_tu(input: { text: "a b c" }) { ok result } }"# } }),
+        json!({ "data": { "gapql": r#"{ word_counter(input: { text: "a b c" }) { ok result } }"# } }),
     )
     .await;
     assert_eq!(
@@ -2506,8 +2517,16 @@ scopes = ["read:all", "approve:decide"]
         a2a_search["result"]["task"]["status"]["state"], "TASK_STATE_COMPLETED",
         "{a2a_search}"
     );
-    assert!(a2a_search.to_string().contains("ma-qr"), "{a2a_search}");
-    let a2a_desc = send_a2a(12, "bb-a2a-desc", json!({ "text": "describe dem-tu" })).await;
+    assert!(
+        a2a_search.to_string().contains("qr-generator"),
+        "{a2a_search}"
+    );
+    let a2a_desc = send_a2a(
+        12,
+        "bb-a2a-desc",
+        json!({ "text": "describe word-counter" }),
+    )
+    .await;
     assert_eq!(
         a2a_desc["result"]["task"]["status"]["state"], "TASK_STATE_COMPLETED",
         "{a2a_desc}"
@@ -2516,7 +2535,7 @@ scopes = ["read:all", "approve:decide"]
     let a2a_run = send_a2a(
         13,
         "bb-a2a-run",
-        json!({ "text": r#"run tao-slug-url {"text":"Xin Chào GAP"}"# }),
+        json!({ "text": r#"run url-slug-generator {"text":"Xin Chào GAP"}"# }),
     )
     .await;
     assert_eq!(
@@ -2527,7 +2546,7 @@ scopes = ["read:all", "approve:decide"]
     let a2a_net = send_a2a(
         14,
         "bb-a2a-net",
-        json!({ "text": r#"run gui-yeu-cau-http {"url":"https://example.com"}"# }),
+        json!({ "text": r#"run http-request {"url":"https://example.com"}"# }),
     )
     .await;
     let a2a_net_str = a2a_net.to_string();
@@ -2544,8 +2563,8 @@ scopes = ["read:all", "approve:decide"]
         });
     assert!(
         a2a_net["result"]["task"]["status"]["state"] != "TASK_STATE_COMPLETED"
-            || (a2a_net_abstained && !a2a_net_str.contains("gui_yeu_cau_http")),
-        "A2A text run must never bypass Cedar or execute gui-yeu-cau-http: {a2a_net}"
+            || (a2a_net_abstained && !a2a_net_str.contains("http_request")),
+        "A2A text run must never bypass Cedar or execute http-request: {a2a_net}"
     );
 
     // 5. AG-UI capabilities and forwardedProps.gapql execution.
@@ -2576,7 +2595,7 @@ scopes = ["read:all", "approve:decide"]
                         "threadId": "bb-t",
                         "runId": "bb-r",
                         "forwardedProps": {
-                            "gapql": { "query": r#"{ dem_tu(input: { text: "ag ui ok" }) { ok result } }"# }
+                            "gapql": { "query": r#"{ word_counter(input: { text: "ag ui ok" }) { ok result } }"# }
                         }
                     })
                     .to_string(),
@@ -2591,10 +2610,10 @@ scopes = ["read:all", "approve:decide"]
             .into_owned();
     assert!(
         agui_txt.contains("\"words\":3") || agui_txt.contains("\\\"words\\\":3"),
-        "expected dem_tu words=3 from AG-UI: {agui_txt}"
+        "expected word_counter words=3 from AG-UI: {agui_txt}"
     );
 
-    // 6. Multi-step four-eyes ApprovalGate via runPipeline with 2 sequential gui_yeu_cau_http steps
+    // 6. Multi-step four-eyes ApprovalGate via runPipeline with 2 sequential http_request steps
     //    (using loopback port 9 so zero external network traffic leaves the machine).
     let pipe_q = r#"mutation {
       gap {
@@ -2603,11 +2622,11 @@ scopes = ["read:all", "approve:decide"]
           steps: [
             {
               id: "s1",
-              gapql: "mutation { gui_yeu_cau_http(input: { url: \"http://127.0.0.1:9/probe-1\" }) { ok } }"
+              gapql: "mutation { http_request(input: { url: \"http://127.0.0.1:9/probe-1\" }) { ok } }"
             },
             {
               id: "s2",
-              gapql: "mutation { gui_yeu_cau_http(input: { url: \"http://127.0.0.1:9/probe-2\" }) { ok } }"
+              gapql: "mutation { http_request(input: { url: \"http://127.0.0.1:9/probe-2\" }) { ok } }"
             }
           ]
         }) {
@@ -2679,7 +2698,7 @@ scopes = ["read:all", "approve:decide"]
     assert_eq!(
         summary.decisions.len(),
         2,
-        "expected both sequential gui_yeu_cau_http approvals drained: {summary:?}"
+        "expected both sequential http_request approvals drained: {summary:?}"
     );
     assert_ne!(
         summary.decisions[0].approval_id, summary.decisions[1].approval_id,
@@ -3024,16 +3043,16 @@ scopes = ["read:all", "peer:read"]
         "peer mutate handler must never be invoked"
     );
 
-    // 4d. Existing T0 Omni Utility `dem_tu` continues executing cleanly alongside `local_peer`.
+    // 4d. Existing T0 Omni Utility `word_counter` continues executing cleanly alongside `local_peer`.
     let (st_t0, t0_res) = post_graphql_with_auth(
         &app,
         tok_std,
-        r#"{ dem_tu(input: { text: "xin chào local peer" }) { ok result } }"#,
+        r#"{ word_counter(input: { text: "xin chào local peer" }) { ok result } }"#,
         json!({}),
     )
     .await;
     assert_eq!(st_t0, StatusCode::OK, "{t0_res}");
-    assert_eq!(t0_res["data"]["dem_tu"]["result"]["words"], 4);
+    assert_eq!(t0_res["data"]["word_counter"]["result"]["words"], 4);
 
     shutdown.cancel();
     let _ = tokio::time::timeout(Duration::from_secs(3), uds_task).await;
@@ -3052,7 +3071,7 @@ async fn gap_a2a_embedded_llm_agent_executes_tools_projects_artifacts_and_blocks
     use omni_utility_gap::{branch_specs, OmniUtilityA2aTextAgent};
     use tokio::net::TcpListener;
 
-    // Sentinel HTTP target proving `gui-yeu-cau-http` is never invoked inside A2A.
+    // Sentinel HTTP target proving `http-request` is never invoked inside A2A.
     let net_hits = Arc::new(AtomicUsize::new(0));
     let net_app = {
         let hits = Arc::clone(&net_hits);
@@ -3099,7 +3118,7 @@ async fn gap_a2a_embedded_llm_agent_executes_tools_projects_artifacts_and_blocks
                                         "function": {
                                             "name": "omni_utility_call",
                                             "arguments": {
-                                                "slug": "ma-qr",
+                                                "slug": "qr-generator",
                                                 "input": { "text": "https://example.com" }
                                             }
                                         }
@@ -3109,7 +3128,7 @@ async fn gap_a2a_embedded_llm_agent_executes_tools_projects_artifacts_and_blocks
                                         "function": {
                                             "name": "omni_utility_call",
                                             "arguments": {
-                                                "slug": "gui-yeu-cau-http",
+                                                "slug": "http-request",
                                                 "input": { "url": st.target_url }
                                             }
                                         }
@@ -3271,7 +3290,7 @@ async fn gap_a2a_embedded_llm_agent_executes_tools_projects_artifacts_and_blocks
     let net_reply = tool_msgs[1]["content"].as_str().unwrap_or("");
     assert!(
         net_reply.contains("NETWORK_DENIED") && net_reply.contains("NETWORK_APPROVAL_REQUIRED"),
-        "expected gui-yeu-cau-http denial in tool reply, got: {net_reply}"
+        "expected http-request denial in tool reply, got: {net_reply}"
     );
     assert_eq!(
         net_hits.load(Ordering::SeqCst),

@@ -98,7 +98,7 @@ fn loan_schedule(
 
 pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
     let out = match slug {
-        "tinh-lai-vay" | "tinh-tra-gop-emi" => {
+        "loan-interest-calculator" | "emi-calculator" => {
             let p = num(input, &["principal", "amount", "loan", "p"], 0.0);
             let rate = num(input, &["rate", "annual_rate", "interest", "r"], 0.0);
             let years_opt = input.get("years").and_then(Value::as_f64);
@@ -149,7 +149,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
                 "schedule": schedule
             })
         }
-        "tinh-vay-mua-nha" => {
+        "mortgage-calculator" => {
             let has_price = input.get("price").is_some() || input.get("home_price").is_some();
             let (home_price, down_payment, loan_amount) = if has_price {
                 let hp = num(input, &["price", "home_price"], 0.0);
@@ -237,7 +237,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
                 "schedule": schedule
             })
         }
-        "tinh-lai-kep" => {
+        "compound-interest-calculator" => {
             let p = num(input, &["principal", "p"], 0.0);
             let rate = num(input, &["rate", "r"], 0.0);
             let years = num(input, &["years", "n"], 0.0).max(0.0);
@@ -279,7 +279,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
                 "yearly_table": yearly_table
             })
         }
-        "tinh-lai-don" => {
+        "simple-interest-calculator" => {
             let p = num(input, &["principal", "p"], 0.0);
             let rate = num(input, &["rate", "r"], 0.0);
             let unit = str_field(input, &["unit"]).unwrap_or(if input.get("days").is_some() {
@@ -304,7 +304,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
                 "monthly_interest": round2(p * pct(rate) / 12.0)
             })
         }
-        "tinh-dau-tu-dinh-ky" => {
+        "sip-calculator" => {
             let pmt = num(input, &["monthly", "payment", "pmt"], 0.0);
             let rate = num(input, &["rate", "r"], 0.0);
             let months_f = if input.get("months").is_some() || input.get("n").is_some() {
@@ -351,7 +351,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
                 "yearly_table": yearly_table
             })
         }
-        "tinh-cagr" => {
+        "cagr-calculator" => {
             let start = num(input, &["start", "begin"], 0.0);
             let end = num(input, &["end", "final"], 0.0);
             let years = num(input, &["years", "n"], 0.0);
@@ -370,7 +370,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
                 "arithmetic_avg_percent": round2(total_growth / years)
             })
         }
-        "tinh-lam-phat" => {
+        "inflation-calculator" => {
             let p = num(input, &["amount", "present"], 0.0);
             let rate = num(input, &["rate"], 0.0);
             let years = num(input, &["years"], 0.0).max(0.0);
@@ -400,7 +400,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
                 "yearly_table": yearly_table
             })
         }
-        "quy-tac-72" => {
+        "rule-of-72-calculator" => {
             let rate = num(input, &["rate"], 0.0);
             if rate <= 0.0 {
                 return Err(ToolError::field("rate", "lãi suất phải > 0"));
@@ -414,7 +414,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
                 "octuple_years": round2((8.0_f64).ln() / base)
             })
         }
-        "muc-tieu-tiet-kiem" => {
+        "savings-goal-calculator" => {
             let goal = num(input, &["goal", "target"], 0.0);
             let current = num(input, &["current", "initial"], 0.0).max(0.0);
             let rate = num(input, &["rate"], 0.0);
@@ -470,7 +470,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
                 })
             }
         }
-        "tinh-roi" => {
+        "roi-calculator" => {
             let cost = num(input, &["cost", "investment"], 0.0);
             let gain = num(input, &["gain", "revenue", "return"], 0.0);
             let years = num(input, &["years"], 0.0);
@@ -492,7 +492,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
                 "annualized_roi": annualized
             })
         }
-        "tinh-thue-vat" => {
+        "vat-calculator" => {
             let amount = num(input, &["amount", "price"], 0.0);
             let rate = num(input, &["rate"], 10.0);
             let inclusive = bool_or(input, "inclusive", false);
@@ -512,7 +512,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
                 "amount_in_words": vn_words_amount_str(total, "VND", true)
             })
         }
-        "tinh-gia-freelance" => {
+        "freelance-rate-calculator" => {
             let monthly_income = num(
                 input,
                 &["monthly_income", "target_income", "income"],
@@ -558,7 +558,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
                 "buffer_percent": buffer
             })
         }
-        "tinh-giam-gia" => {
+        "discount-calculator" => {
             let price = num(input, &["price"], 0.0);
             let d1 = num(input, &["discount", "percent", "d1"], 0.0);
             let d2 = num(input, &["discount2", "extra_discount", "d2"], 0.0);
@@ -579,7 +579,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
                 "effective_discount_percent": round2(eff_pct)
             })
         }
-        "tinh-tien-tip" => {
+        "tip-calculator" => {
             let bill = num(input, &["bill", "amount", "total"], 0.0);
             let tip_pct = num(input, &["tip", "tip_percent", "percent"], 10.0);
             let people = num(input, &["people", "split"], 1.0).max(1.0);
@@ -599,7 +599,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
                 "per_person": round2(per)
             })
         }
-        "chia-tien-hoa-don" => {
+        "bill-splitter" => {
             let tip_pct = num(input, &["tip_percent", "tip"], 0.0);
             let vat_pct = num(input, &["vat_percent", "vat", "tax_percent"], 0.0);
             let svc_pct = num(input, &["service_percent", "service"], 0.0);
@@ -696,7 +696,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
                 "remainder": round2(remainder)
             })
         }
-        "so-sanh-don-gia" => {
+        "compare-unit-price" => {
             let per = num(input, &["per"], 1.0).max(0.0001);
             let mut units: Vec<(usize, f64, f64, f64)> = Vec::new();
             if let Some(arr) = input.get("items").and_then(Value::as_array) {
@@ -756,7 +756,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
                 "per": per
             })
         }
-        "chi-phi-xang-xe" => {
+        "fuel-cost-calculator" => {
             let distance = num(input, &["distance", "km"], 0.0).max(0.0);
             let consumption = num(input, &["consumption", "l_per_100km"], 0.0).max(0.0);
             let price = num(input, &["price", "fuel_price"], 0.0).max(0.0);
@@ -777,7 +777,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
                 "cost_per_km": if total_km > 0.0 { round2(total_cost / total_km) } else { 0.0 }
             })
         }
-        "tinh-bien-loi-nhuan" => {
+        "profit-margin-calculator" => {
             let revenue = num(input, &["revenue"], 0.0);
             let cost = num(input, &["cost", "cogs"], 0.0);
             let opex = num(input, &["opex", "operating_expenses"], 0.0);
@@ -802,7 +802,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
                 "markup": if cost > 0.0 { round2(gross_profit / cost * 100.0) } else { 0.0 }
             })
         }
-        "diem-hoa-von" => {
+        "break-even-calculator" => {
             let fixed = num(input, &["fixed", "fixed_cost"], 0.0);
             let price = num(input, &["price"], 0.0);
             let variable = num(input, &["variable", "variable_cost"], 0.0);
@@ -823,7 +823,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
                 "daily_units": round2(units / 30.0)
             })
         }
-        "tinh-roas" => {
+        "roas-calculator" => {
             let revenue = num(input, &["revenue"], 0.0);
             let spend = num(input, &["spend", "cost"], 0.0);
             let gross_margin = num(input, &["margin", "gross_margin"], 0.0);
@@ -854,7 +854,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
                 "net_profit": round2(net_profit)
             })
         }
-        "tinh-markup" => {
+        "markup-calculator" => {
             let cost = num(input, &["cost"], 0.0);
             if cost <= 0.0 {
                 return Err(ToolError::field("cost", "giá vốn > 0"));
@@ -907,7 +907,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
                 "margin": round2(margin)
             })
         }
-        "tinh-hoa-hong" => {
+        "commission-calculator" => {
             let amount = num(input, &["amount", "revenue"], 0.0);
             let rate = num(input, &["rate"], 0.0);
             let quota = num(input, &["quota"], 0.0);
@@ -925,7 +925,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
                 "effective_rate": if amount > 0.0 { round2(commission / amount * 100.0) } else { 0.0 }
             })
         }
-        "ty-le-chuyen-doi" => {
+        "conversion-rate-calculator" => {
             let conversions = num(input, &["conversions"], 0.0);
             let visitors = num(input, &["visitors", "total"], 0.0);
             let aov = num(input, &["aov"], 0.0);
@@ -941,7 +941,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
                 "revenue_per_visitor": round2(conversions * aov / visitors)
             })
         }
-        "tinh-cpc" => {
+        "cpc-calculator" => {
             let mode = str_field(input, &["mode"]).unwrap_or(
                 if input.get("cpc").is_some() && input.get("cost").is_none() {
                     "budget"
@@ -976,7 +976,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
                 }
             }
         }
-        "tinh-cpm" => {
+        "cpm-calculator" => {
             let mode = str_field(input, &["mode"]).unwrap_or("cpm");
             match mode {
                 "budget" => {
@@ -1002,7 +1002,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
                 }
             }
         }
-        "tinh-ctr" => {
+        "ctr-calculator" => {
             let clicks = num(input, &["clicks"], 0.0);
             let imp = num(input, &["impressions"], 0.0);
             let cost = num(input, &["cost", "spend"], 0.0);
@@ -1016,7 +1016,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
                 "cpm": if cost > 0.0 { Some(round2(cost / imp * 1000.0)) } else { None }
             })
         }
-        "du-phong-doanh-thu" => {
+        "revenue-forecast-calculator" => {
             let current = if input.get("price").is_some() && input.get("units").is_some() {
                 num(input, &["price"], 0.0) * num(input, &["units"], 0.0)
             } else {

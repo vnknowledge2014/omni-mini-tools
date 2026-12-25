@@ -194,10 +194,10 @@ pub fn meta_input_spec(meta_op: &str) -> ToolInputSpec {
         "omni_utility_describe" => build_spec(
             vec![s_prop(
                 "slug",
-                "Tool slug (e.g. `dem-tu`, `gui-yeu-cau-http`)",
+                "Tool slug (e.g. `word-counter`, `http-request`)",
                 true,
             )],
-            json!({ "slug": "dem-tu" }),
+            json!({ "slug": "word-counter" }),
         ),
         "omni_utility_call" => build_spec(
             vec![
@@ -209,7 +209,7 @@ pub fn meta_input_spec(meta_op: &str) -> ToolInputSpec {
                     false,
                 ),
             ],
-            json!({ "slug": "dem-tu", "input": { "text": "xin chào thế giới" } }),
+            json!({ "slug": "word-counter", "input": { "text": "xin chào thế giới" } }),
         ),
         "omni_utility_batch" => build_spec(
             vec![
@@ -225,8 +225,8 @@ pub fn meta_input_spec(meta_op: &str) -> ToolInputSpec {
             ],
             json!({
                 "calls": [
-                    { "slug": "dem-tu", "input": { "text": "xin chào" } },
-                    { "slug": "chuyen-chu-hoa", "input": { "text": "omni utility" } }
+                    { "slug": "word-counter", "input": { "text": "xin chào" } },
+                    { "slug": "to-uppercase", "input": { "text": "omni utility" } }
                 ]
             }),
         ),
@@ -238,8 +238,8 @@ pub fn meta_input_spec(meta_op: &str) -> ToolInputSpec {
             )],
             json!({
                 "steps": [
-                    { "id": "s1", "slug": "chuyen-chu-hoa", "input": { "text": "omni utility" } },
-                    { "id": "s2", "slug": "dem-tu", "depends_on": ["s1"], "input": { "text": "$s1.result.text" } }
+                    { "id": "s1", "slug": "to-uppercase", "input": { "text": "omni utility" } },
+                    { "id": "s2", "slug": "word-counter", "depends_on": ["s1"], "input": { "text": "$s1.result.text" } }
                 ]
             }),
         ),
@@ -260,7 +260,7 @@ pub fn input_spec(slug: &str) -> ToolInputSpec {
 fn explicit_spec(slug: &str) -> Option<ToolInputSpec> {
     let spec = match slug {
         // --- Network (T1 IRREVERSIBLE) ---
-        "gui-yeu-cau-http" => build_spec(
+        "http-request" => build_spec(
             vec![
                 s_prop(
                     "url",
@@ -286,7 +286,7 @@ fn explicit_spec(slug: &str) -> Option<ToolInputSpec> {
         ),
 
         // --- Dev: random / crypto / JWT / keys / formats ---
-        "tao-uuid" => build_spec(
+        "uuid-generator" => build_spec(
             vec![
                 enum_prop("version", &["v4", "v7"], "UUID version (default v4)", false),
                 int_prop("count", "Number of UUIDs to generate", false),
@@ -295,7 +295,7 @@ fn explicit_spec(slug: &str) -> Option<ToolInputSpec> {
             ],
             json!({ "version": "v4", "count": 1 }),
         ),
-        "tao-ma-bam-hash" => build_spec(
+        "hash-generator" => build_spec(
             vec![
                 s_prop("text", "Input text to hash", true),
                 enum_prop(
@@ -311,7 +311,7 @@ fn explicit_spec(slug: &str) -> Option<ToolInputSpec> {
             ],
             json!({ "text": "omni utility", "algo": "sha256" }),
         ),
-        "tao-cap-khoa" => build_spec(
+        "keypair-generator" => build_spec(
             vec![enum_prop(
                 "alg",
                 &["ed25519", "p256", "p384", "rsa"],
@@ -320,7 +320,7 @@ fn explicit_spec(slug: &str) -> Option<ToolInputSpec> {
             )],
             json!({ "alg": "ed25519" }),
         ),
-        "tao-khoa-rsa" => build_spec(
+        "rsa-key-generator" => build_spec(
             vec![int_enum_prop(
                 "bits",
                 &[2048, 3072, 4096],
@@ -329,7 +329,7 @@ fn explicit_spec(slug: &str) -> Option<ToolInputSpec> {
             )],
             json!({ "bits": 2048 }),
         ),
-        "tao-khoa-ssh" => build_spec(
+        "ssh-key-generator" => build_spec(
             vec![
                 enum_prop(
                     "alg",
@@ -342,7 +342,7 @@ fn explicit_spec(slug: &str) -> Option<ToolInputSpec> {
             ],
             json!({ "alg": "ed25519", "comment": "user@example.com" }),
         ),
-        "tao-jwt" => build_spec(
+        "jwt-generator" => build_spec(
             vec![
                 obj_prop("payload", "JWT claims JSON object", true),
                 s_prop("secret", "HMAC signing secret", true),
@@ -356,7 +356,7 @@ fn explicit_spec(slug: &str) -> Option<ToolInputSpec> {
             ],
             json!({ "payload": { "sub": "user-1" }, "secret": "example-secret", "alg": "HS256" }),
         ),
-        "giai-ma-jwt" | "kiem-tra-an-toan-jwt" => build_spec(
+        "jwt-decode" | "jwt-security-checker" => build_spec(
             vec![
                 s_prop(
                     "token",
@@ -367,7 +367,7 @@ fn explicit_spec(slug: &str) -> Option<ToolInputSpec> {
             ],
             json!({ "token": "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1MSJ9.abc" }),
         ),
-        "tao-ma-totp" => build_spec(
+        "totp-generator" => build_spec(
             vec![
                 s_prop("secret", "Base32 TOTP secret", true),
                 int_prop("digits", "OTP digits (default 6)", false),
@@ -375,7 +375,7 @@ fn explicit_spec(slug: &str) -> Option<ToolInputSpec> {
             ],
             json!({ "secret": "JBSWY3DPEHPK3PXP" }),
         ),
-        "thu-gon-css" => build_spec(
+        "minify-css" => build_spec(
             vec![
                 s_prop("text", "CSS stylesheet source", true),
                 enum_prop(
@@ -388,19 +388,19 @@ fn explicit_spec(slug: &str) -> Option<ToolInputSpec> {
             ],
             json!({ "text": "body { color: #0f766e; margin: 0px; }", "mode": "minify" }),
         ),
-        "lam-dep-html" | "thu-gon-html" => build_spec(
+        "format-html" | "minify-html" => build_spec(
             vec![s_prop("text", "HTML markup string", true)],
             json!({ "text": "<div>  <span>Omni Utility</span>  </div>" }),
         ),
-        "dinh-dang-sql" | "thu-gon-sql" => build_spec(
+        "format-sql" | "minify-sql" => build_spec(
             vec![s_prop("text", "SQL query statement", true)],
             json!({ "text": "select id,name from users where active=1" }),
         ),
-        "dinh-dang-xml" | "kiem-tra-xml" => build_spec(
+        "format-xml" | "validate-xml" => build_spec(
             vec![s_prop("text", "XML document string", true)],
             json!({ "text": "<root><item id=\"1\">ok</item></root>" }),
         ),
-        "dinh-dang-yaml" => build_spec(
+        "format-yaml" => build_spec(
             vec![
                 s_prop("text", "YAML document string", true),
                 int_prop("indent", "Indentation spaces (1..=8, default 2)", false),
@@ -408,8 +408,11 @@ fn explicit_spec(slug: &str) -> Option<ToolInputSpec> {
             ],
             json!({ "text": "name: omni-utility\nversion: 1" }),
         ),
-        "chuyen-doi-curl" | "tao-lenh-curl" | "tao-ma-fetch" | "tao-ma-axios"
-        | "tao-lenh-httpie" => build_spec(
+        "curl-converter"
+        | "curl-generator"
+        | "fetch-code-generator"
+        | "axios-code-generator"
+        | "httpie-generator" => build_spec(
             vec![
                 s_prop("url", "Target request URL", true),
                 enum_prop(
@@ -424,7 +427,7 @@ fn explicit_spec(slug: &str) -> Option<ToolInputSpec> {
             ],
             json!({ "url": "https://api.example.com/v1/items", "method": "GET" }),
         ),
-        "kiem-tra-regex" | "trich-xuat-bang-regex" | "tach-chuoi-bang-regex" => build_spec(
+        "regex-tester" | "regex-extractor" | "regex-splitter" => build_spec(
             vec![
                 s_prop("pattern", "Regular expression pattern", true),
                 s_prop("text", "Input text to match", true),
@@ -432,49 +435,45 @@ fn explicit_spec(slug: &str) -> Option<ToolInputSpec> {
             ],
             json!({ "pattern": "[a-z]+", "text": "omni utility 2026" }),
         ),
-        "phan-tich-semver" | "so-sanh-semver" => build_spec(
+        "semver-parser" | "compare-semver" => build_spec(
             vec![
-                s_prop(
-                    "version",
-                    "SemVer version string",
-                    slug == "phan-tich-semver",
-                ),
+                s_prop("version", "SemVer version string", slug == "semver-parser"),
                 s_prop(
                     "a",
                     "First SemVer version for comparison",
-                    slug == "so-sanh-semver",
+                    slug == "compare-semver",
                 ),
                 s_prop(
                     "b",
                     "Second SemVer version for comparison",
-                    slug == "so-sanh-semver",
+                    slug == "compare-semver",
                 ),
             ],
-            if slug == "so-sanh-semver" {
+            if slug == "compare-semver" {
                 json!({ "a": "1.2.3", "b": "2.0.0" })
             } else {
                 json!({ "version": "2.0.1" })
             },
         ),
-        "giai-thich-cron" => build_spec(
+        "cron-explainer" => build_spec(
             vec![s_prop("cron", "Cron expression (5 or 6 fields)", true)],
             json!({ "cron": "*/15 * * * *" }),
         ),
-        "chia-cidr" | "tinh-subnet" => build_spec(
+        "cidr-splitter" | "ipv4-subnet-calculator" => build_spec(
             vec![
                 s_prop("cidr", "IPv4/IPv6 CIDR block", true),
-                int_prop("parts", "Number of subnets (for chia-cidr)", false),
+                int_prop("parts", "Number of subnets (for cidr-splitter)", false),
             ],
             json!({ "cidr": "192.168.1.0/24", "parts": 4 }),
         ),
-        "dai-ip-sang-cidr" => build_spec(
+        "ip-range-to-cidr" => build_spec(
             vec![
                 s_prop("start", "Start IPv4 address", true),
                 s_prop("end", "End IPv4 address", true),
             ],
             json!({ "start": "192.168.1.0", "end": "192.168.1.255" }),
         ),
-        "doi-he-co-so" => build_spec(
+        "number-base-converter" => build_spec(
             vec![
                 s_prop("value", "Input numeric string", true),
                 int_enum_prop("from", &[2, 8, 10, 16], "Source radix", false),
@@ -482,7 +481,7 @@ fn explicit_spec(slug: &str) -> Option<ToolInputSpec> {
             ],
             json!({ "value": "255", "from": 10, "to": 16 }),
         ),
-        "tinh-quyen-chmod" => build_spec(
+        "chmod-calculator" => build_spec(
             vec![s_prop(
                 "mode",
                 "Octal or symbolic chmod mode (e.g. 755)",
@@ -490,7 +489,7 @@ fn explicit_spec(slug: &str) -> Option<ToolInputSpec> {
             )],
             json!({ "mode": "755" }),
         ),
-        "tra-ma-trang-thai-http" => build_spec(
+        "http-status-lookup" => build_spec(
             vec![int_prop(
                 "code",
                 "HTTP status code (e.g. 200, 404, 503)",
@@ -498,11 +497,11 @@ fn explicit_spec(slug: &str) -> Option<ToolInputSpec> {
             )],
             json!({ "code": 404 }),
         ),
-        "tra-header-http" => build_spec(
+        "http-header-lookup" => build_spec(
             vec![s_prop("header", "HTTP header name", true)],
             json!({ "header": "content-type" }),
         ),
-        "chay-javascript" | "san-choi-html-css-js" => build_spec(
+        "javascript-runner" | "web-playground" => build_spec(
             vec![s_prop(
                 "text",
                 "Sandboxed JavaScript snippet (boa_engine)",
@@ -512,30 +511,22 @@ fn explicit_spec(slug: &str) -> Option<ToolInputSpec> {
         ),
 
         // --- Text ---
-        "dem-tu"
-        | "chuyen-chu-hoa"
-        | "chuyen-chu-thuong"
-        | "tao-slug-url"
-        | "ma-hoa-base64"
-        | "giai-ma-base64"
-        | "ma-hoa-base32"
-        | "giai-ma-base32"
-        | "loc-email-tu-van-ban"
-        | "markdown-sang-html"
-        | "html-sang-markdown" => build_spec(
+        "word-counter" | "to-uppercase" | "to-lowercase" | "url-slug-generator"
+        | "base64-encode" | "base64-decode" | "base32-encode" | "giai-ma-base32"
+        | "extract-emails" | "markdown-to-html" | "html-to-markdown" => build_spec(
             vec![s_prop("text", "Input text", true)],
             match slug {
-                "giai-ma-base64" => json!({ "text": "T21uaSBVdGlsaXR5" }),
+                "base64-decode" => json!({ "text": "T21uaSBVdGlsaXR5" }),
                 "giai-ma-base32" => json!({ "text": "JBSWY3DP" }),
-                "loc-email-tu-van-ban" => {
+                "extract-emails" => {
                     json!({ "text": "Contact user@example.com or help@example.org" })
                 }
-                "markdown-sang-html" => json!({ "text": "# Hello\n\nOmni **Utility**" }),
-                "html-sang-markdown" => json!({ "text": "<h1>Hello</h1><p>Omni</p>" }),
+                "markdown-to-html" => json!({ "text": "# Hello\n\nOmni **Utility**" }),
+                "html-to-markdown" => json!({ "text": "<h1>Hello</h1><p>Omni</p>" }),
                 _ => json!({ "text": "Xin chào Omni Utility" }),
             },
         ),
-        "ma-hoa-van-ban" | "giai-ma-van-ban" => build_spec(
+        "encrypt-text" | "decrypt-text" => build_spec(
             vec![
                 s_prop(
                     "text",
@@ -546,7 +537,7 @@ fn explicit_spec(slug: &str) -> Option<ToolInputSpec> {
             ],
             json!({ "text": "Xin chào", "password": "example-password" }),
         ),
-        "so-sanh-van-ban" | "so-sanh-markdown" | "so-sanh-van-ban-diff" => build_spec(
+        "compare-text" | "compare-markdown" | "text-diff" => build_spec(
             vec![
                 s_prop("left", "Original text", true),
                 s_prop("right", "Modified text", true),
@@ -555,7 +546,7 @@ fn explicit_spec(slug: &str) -> Option<ToolInputSpec> {
         ),
 
         // --- Data ---
-        "dinh-dang-json" => build_spec(
+        "format-json" => build_spec(
             vec![
                 any_prop("text", "JSON string or value", true),
                 int_prop("indent", "Indentation width (0..=16, default 2)", false),
@@ -563,14 +554,14 @@ fn explicit_spec(slug: &str) -> Option<ToolInputSpec> {
             ],
             json!({ "text": "{\"a\":1,\"b\":2}", "indent": 2 }),
         ),
-        "thu-gon-json" => build_spec(
+        "minify-json" => build_spec(
             vec![
                 any_prop("text", "JSON string to minify", true),
                 bool_prop("validate", "Validate JSON syntax before minifying"),
             ],
             json!({ "text": "{\n  \"a\": 1,\n  \"b\": 2\n}" }),
         ),
-        "chuyen-yaml-json" => build_spec(
+        "yaml-json-converter" => build_spec(
             vec![
                 s_prop("text", "JSON or YAML document text", true),
                 enum_prop(
@@ -582,7 +573,7 @@ fn explicit_spec(slug: &str) -> Option<ToolInputSpec> {
             ],
             json!({ "text": "{\"app\":\"omni-utility\",\"count\":2}", "to": "yaml" }),
         ),
-        "tao-kiem-tra-json-schema" => build_spec(
+        "json-schema-validator" => build_spec(
             vec![
                 enum_prop(
                     "mode",
@@ -599,21 +590,21 @@ fn explicit_spec(slug: &str) -> Option<ToolInputSpec> {
             ],
             json!({ "mode": "generate", "json": { "id": 1, "name": "omni" } }),
         ),
-        "truy-van-jsonpath" => build_spec(
+        "jsonpath-query" => build_spec(
             vec![
                 any_prop("json", "JSON document", true),
                 s_prop("path", "JSONPath query (e.g. `$.items[*].name`)", true),
             ],
             json!({ "json": { "items": [{ "name": "alpha" }] }, "path": "$.items[*].name" }),
         ),
-        "so-sanh-json" => build_spec(
+        "compare-json" => build_spec(
             vec![
                 any_prop("left", "First JSON value", true),
                 any_prop("right", "Second JSON value", true),
             ],
             json!({ "left": { "a": 1 }, "right": { "a": 2 } }),
         ),
-        "csv-sang-json" | "csv-sang-tsv" | "csv-sang-sql" => build_spec(
+        "csv-to-json" | "csv-to-tsv" | "csv-to-sql" => build_spec(
             vec![
                 s_prop("text", "CSV text content", true),
                 s_prop(
@@ -624,12 +615,12 @@ fn explicit_spec(slug: &str) -> Option<ToolInputSpec> {
             ],
             json!({ "text": "id,name\n1,Alpha\n2,Beta" }),
         ),
-        "json-sang-csv" | "json-sang-sql" | "json-sang-typescript" => build_spec(
+        "json-to-csv" | "json-to-sql" | "json-to-typescript" => build_spec(
             vec![
                 any_prop("json", "JSON array or object (or string in `text`)", true),
                 s_prop(
                     "root_name",
-                    "Root TypeScript interface name (for json-sang-typescript)",
+                    "Root TypeScript interface name (for json-to-typescript)",
                     false,
                 ),
             ],
@@ -637,7 +628,7 @@ fn explicit_spec(slug: &str) -> Option<ToolInputSpec> {
         ),
 
         // --- File / QR / Barcode / Archive ---
-        "ma-qr" => build_spec(
+        "qr-generator" => build_spec(
             vec![
                 s_prop("text", "QR payload text or URL", true),
                 int_prop("size", "Output image size in px", false),
@@ -645,7 +636,7 @@ fn explicit_spec(slug: &str) -> Option<ToolInputSpec> {
             ],
             json!({ "text": "https://example.com", "size": 256 }),
         ),
-        "tao-ma-qr-chuyen-nghiep" => build_spec(
+        "pro-qr-generator" => build_spec(
             vec![
                 enum_prop(
                     "preset",
@@ -826,7 +817,7 @@ fn explicit_spec(slug: &str) -> Option<ToolInputSpec> {
             ],
             json!({ "bank_code": "VCB", "account": "0123456789", "amount": "50000", "message": "Thanh toan" }),
         ),
-        "tao-ma-vach" | "tao-ma-ean" | "tao-ma-upc" => build_spec(
+        "barcode-generator" | "ean-barcode-generator" | "upc-barcode-generator" => build_spec(
             vec![
                 s_prop("text", "Barcode payload text/digits", true),
                 enum_prop(
@@ -850,12 +841,12 @@ fn explicit_spec(slug: &str) -> Option<ToolInputSpec> {
                 ),
             ],
             match slug {
-                "tao-ma-ean" => json!({ "text": "4006381333931", "format": "EAN13" }),
-                "tao-ma-upc" => json!({ "text": "036000291452", "format": "UPCA" }),
+                "ean-barcode-generator" => json!({ "text": "4006381333931", "format": "EAN13" }),
+                "upc-barcode-generator" => json!({ "text": "036000291452", "format": "UPCA" }),
                 _ => json!({ "text": "OMNI-2026", "format": "CODE128" }),
             },
         ),
-        "tao-tep-zip" => build_spec(
+        "create-zip" => build_spec(
             vec![arr_prop(
                 "files",
                 "Array of `{ name, file_base64 }` entries",
@@ -863,14 +854,14 @@ fn explicit_spec(slug: &str) -> Option<ToolInputSpec> {
             )],
             json!({ "files": [{ "name": "hello.txt", "file_base64": "aGVsbG8=" }] }),
         ),
-        "giai-nen-zip" | "xem-noi-dung-zip" => build_spec(
+        "extract-zip" | "list-zip-contents" => build_spec(
             vec![
                 s_prop("file_base64", "Base64-encoded ZIP archive", true),
                 s_prop("password", "Optional ZIP decryption password", false),
             ],
             json!({ "file_base64": "<base64-zip>" }),
         ),
-        "ma-hoa-tep" | "giai-ma-tep" => build_spec(
+        "encrypt-file" | "decrypt-file" => build_spec(
             vec![
                 s_prop(
                     "file_base64",
@@ -888,7 +879,7 @@ fn explicit_spec(slug: &str) -> Option<ToolInputSpec> {
         ),
 
         // --- Image ---
-        "chuyen-dinh-dang-anh" => build_spec(
+        "convert-image-format" => build_spec(
             vec![
                 s_prop(
                     "file_base64",
@@ -908,7 +899,7 @@ fn explicit_spec(slug: &str) -> Option<ToolInputSpec> {
             ],
             json!({ "file_base64": "<base64-image>", "to": "webp", "quality": 85 }),
         ),
-        "tao-anh-gia-lap" => build_spec(
+        "placeholder-image-generator" => build_spec(
             vec![
                 int_prop("width", "Image width in pixels", false),
                 int_prop("height", "Image height in pixels", false),
@@ -917,24 +908,28 @@ fn explicit_spec(slug: &str) -> Option<ToolInputSpec> {
             ],
             json!({ "width": 128, "height": 96, "text": "Omni Utility" }),
         ),
-        "doi-kich-thuoc-anh" | "cat-anh" => build_spec(
+        "resize-image" | "crop-image" => build_spec(
             vec![
                 s_prop("file_base64", "Base64-encoded source image", true),
                 int_prop("width", "Target width in pixels", false),
                 int_prop("height", "Target height in pixels", false),
-                int_prop("x", "Crop left offset (for cat-anh)", false),
-                int_prop("y", "Crop top offset (for cat-anh)", false),
+                int_prop("x", "Crop left offset (for crop-image)", false),
+                int_prop("y", "Crop top offset (for crop-image)", false),
             ],
             json!({ "file_base64": "<base64-image>", "width": 256, "height": 256 }),
         ),
-        "xoay-anh" | "lat-anh" => build_spec(
+        "rotate-image" | "flip-image" => build_spec(
             vec![
                 s_prop("file_base64", "Base64-encoded source image", true),
-                num_prop("angle", "Rotation angle in degrees (for xoay-anh)", false),
+                num_prop(
+                    "angle",
+                    "Rotation angle in degrees (for rotate-image)",
+                    false,
+                ),
                 enum_prop(
                     "direction",
                     &["horizontal", "vertical"],
-                    "Flip axis (for lat-anh)",
+                    "Flip axis (for flip-image)",
                     false,
                 ),
             ],
@@ -942,7 +937,7 @@ fn explicit_spec(slug: &str) -> Option<ToolInputSpec> {
         ),
 
         // --- PDF ---
-        "gop-pdf" => build_spec(
+        "merge-pdf" => build_spec(
             vec![arr_prop(
                 "files",
                 "Array of `{ name, file_base64 }` PDF files",
@@ -950,28 +945,28 @@ fn explicit_spec(slug: &str) -> Option<ToolInputSpec> {
             )],
             json!({ "files": [{ "name": "a.pdf", "file_base64": "<base64-pdf>" }] }),
         ),
-        "dat-mat-khau-pdf" | "go-mat-khau-pdf" | "gioi-han-quyen-pdf" | "doi-mat-khau-pdf" => {
+        "protect-pdf" | "unlock-pdf" | "restrict-pdf-permissions" | "change-pdf-password" => {
             build_spec(
                 vec![
                     s_prop("file_base64", "Base64-encoded PDF document", true),
                     s_prop("password", "PDF user/owner password", true),
                     s_prop(
                         "new_password",
-                        "New password (for doi-mat-khau-pdf)",
-                        slug == "doi-mat-khau-pdf",
+                        "New password (for change-pdf-password)",
+                        slug == "change-pdf-password",
                     ),
                 ],
                 json!({ "file_base64": "<base64-pdf>", "password": "example-password" }),
             )
         }
-        "van-ban-sang-pdf" => build_spec(
+        "text-to-pdf" => build_spec(
             vec![
                 s_prop("text", "UTF-8/Vietnamese text content", true),
                 s_prop("title", "Optional document title", false),
             ],
             json!({ "text": "Xin chào Omni Utility PDF" }),
         ),
-        "pdf-sang-png" | "pdf-sang-jpg" | "pdf-sang-webp" | "chup-trang-pdf" => build_spec(
+        "pdf-to-png" | "pdf-to-jpg" | "pdf-to-webp" | "snapshot-pdf-page" => build_spec(
             vec![
                 s_prop("file_base64", "Base64-encoded PDF document", true),
                 int_prop("dpi", "Render DPI (default 150)", false),
@@ -981,7 +976,7 @@ fn explicit_spec(slug: &str) -> Option<ToolInputSpec> {
         ),
 
         // --- Calc ---
-        "tinh-luong-gross-net" => build_spec(
+        "gross-net-salary-calculator" => build_spec(
             vec![
                 num_prop(
                     "gross",
@@ -1011,7 +1006,7 @@ fn explicit_spec(slug: &str) -> Option<ToolInputSpec> {
             ],
             json!({ "gross": 30000000, "dependents": 1, "region": 1, "regime": "2026" }),
         ),
-        "doi-don-vi-chieu-dai" => build_spec(
+        "length-converter" => build_spec(
             vec![
                 num_prop("value", "Numeric value to convert", true),
                 enum_prop(
@@ -1029,7 +1024,7 @@ fn explicit_spec(slug: &str) -> Option<ToolInputSpec> {
             ],
             json!({ "value": 10, "from": "m", "to": "cm" }),
         ),
-        "doi-don-vi-khoi-luong" => build_spec(
+        "mass-converter" => build_spec(
             vec![
                 num_prop("value", "Numeric value to convert", true),
                 enum_prop(
@@ -1047,7 +1042,7 @@ fn explicit_spec(slug: &str) -> Option<ToolInputSpec> {
             ],
             json!({ "value": 2, "from": "kg", "to": "g" }),
         ),
-        "doi-don-vi-dien-tich" => build_spec(
+        "area-converter" => build_spec(
             vec![
                 num_prop("value", "Numeric value to convert", true),
                 enum_prop(
@@ -1065,7 +1060,7 @@ fn explicit_spec(slug: &str) -> Option<ToolInputSpec> {
             ],
             json!({ "value": 1, "from": "m2", "to": "cm2" }),
         ),
-        "doi-don-vi-the-tich" => build_spec(
+        "volume-converter" => build_spec(
             vec![
                 num_prop("value", "Numeric value to convert", true),
                 enum_prop("from", &["ml", "l", "m3", "gal"], "Source unit", true),
@@ -1073,7 +1068,7 @@ fn explicit_spec(slug: &str) -> Option<ToolInputSpec> {
             ],
             json!({ "value": 1, "from": "l", "to": "ml" }),
         ),
-        "doi-don-vi-toc-do" => build_spec(
+        "speed-converter" => build_spec(
             vec![
                 num_prop("value", "Numeric value to convert", true),
                 enum_prop("from", &["mps", "kmh", "mph", "knot"], "Source unit", true),
@@ -1081,7 +1076,7 @@ fn explicit_spec(slug: &str) -> Option<ToolInputSpec> {
             ],
             json!({ "value": 36, "from": "kmh", "to": "mps" }),
         ),
-        "doi-don-vi-nhiet-do" => build_spec(
+        "temperature-converter" => build_spec(
             vec![
                 num_prop("value", "Temperature value", true),
                 enum_prop("from", &["c", "f", "k"], "Source scale", true),
@@ -1089,7 +1084,7 @@ fn explicit_spec(slug: &str) -> Option<ToolInputSpec> {
             ],
             json!({ "value": 100, "from": "c", "to": "f" }),
         ),
-        "doi-don-vi-du-lieu" => build_spec(
+        "data-size-converter" => build_spec(
             vec![
                 num_prop("value", "Data size value", true),
                 enum_prop(
@@ -1109,7 +1104,7 @@ fn explicit_spec(slug: &str) -> Option<ToolInputSpec> {
         ),
 
         // --- Media ---
-        "xem-thong-tin-am-thanh" | "anh-song-am" | "pho-tan-so-am-thanh" => build_spec(
+        "audio-info" | "audio-waveform-image" | "audio-spectrogram" => build_spec(
             vec![s_prop(
                 "file_base64",
                 "Base64-encoded audio file (WAV/MP3/FLAC/OGG/AAC)",
@@ -1142,7 +1137,7 @@ fn explicit_spec(slug: &str) -> Option<ToolInputSpec> {
 
 fn module_fallback_spec(slug: &str, module: &str) -> ToolInputSpec {
     // Common cross-module patterns derived from exact handler conventions.
-    if slug.starts_with("so-sanh-") {
+    if slug.starts_with("compare-") || slug == "text-diff" {
         return build_spec(
             vec![
                 any_prop("left", "First input value or base64 payload", true),
@@ -1151,7 +1146,7 @@ fn module_fallback_spec(slug: &str, module: &str) -> ToolInputSpec {
             json!({ "left": "a", "right": "b" }),
         );
     }
-    if slug.starts_with("gop-") || slug.contains("hang-loat") || slug == "anh-sang-pdf" {
+    if slug.starts_with("merge-") || slug.starts_with("batch-") || slug == "images-to-pdf" {
         return build_spec(
             vec![arr_prop(
                 "files",
@@ -1213,9 +1208,9 @@ fn module_fallback_spec(slug: &str, module: &str) -> ToolInputSpec {
                     ],
                     json!({ "text": "name,value\nAlpha,1\nBeta,2" }),
                 )
-            } else if slug.contains("thong-ke")
-                || slug.contains("phan-vi")
-                || slug.contains("do-lech")
+            } else if slug.contains("statistics")
+                || slug.contains("percentile")
+                || slug.contains("standard-deviation")
             {
                 build_spec(
                     vec![s_prop(
@@ -1337,14 +1332,14 @@ mod tests {
     #[test]
     fn enum_tools_expose_valid_enum_arrays() {
         for (slug, field) in [
-            ("gui-yeu-cau-http", "method"),
-            ("tao-uuid", "version"),
-            ("tao-ma-bam-hash", "algo"),
-            ("chuyen-dinh-dang-anh", "to"),
-            ("chuyen-yaml-json", "to"),
-            ("tinh-luong-gross-net", "regime"),
-            ("tao-cap-khoa", "alg"),
-            ("tao-ma-vach", "format"),
+            ("http-request", "method"),
+            ("uuid-generator", "version"),
+            ("hash-generator", "algo"),
+            ("convert-image-format", "to"),
+            ("yaml-json-converter", "to"),
+            ("gross-net-salary-calculator", "regime"),
+            ("keypair-generator", "alg"),
+            ("barcode-generator", "format"),
         ] {
             let spec = input_spec(slug);
             let vals = spec.schema["properties"][field]["enum"]
@@ -1358,39 +1353,39 @@ mod tests {
     fn representative_example_inputs_execute_cleanly() {
         let opts = ExecuteOptions::default();
         for slug in [
-            "dem-tu",
-            "chuyen-chu-hoa",
-            "tao-slug-url",
-            "ma-hoa-base64",
-            "giai-ma-base64",
-            "loc-email-tu-van-ban",
-            "markdown-sang-html",
-            "dinh-dang-json",
-            "thu-gon-json",
-            "chuyen-yaml-json",
-            "tao-kiem-tra-json-schema",
-            "truy-van-jsonpath",
-            "so-sanh-json",
-            "csv-sang-json",
-            "json-sang-csv",
-            "thu-gon-css",
-            "thu-gon-html",
-            "dinh-dang-sql",
-            "dinh-dang-xml",
-            "tao-ma-bam-hash",
-            "tao-uuid",
-            "tao-cap-khoa",
-            "chia-cidr",
-            "giai-thich-cron",
-            "tinh-quyen-chmod",
-            "tinh-luong-gross-net",
-            "doi-don-vi-chieu-dai",
-            "doi-don-vi-nhiet-do",
-            "ma-qr",
+            "word-counter",
+            "to-uppercase",
+            "url-slug-generator",
+            "base64-encode",
+            "base64-decode",
+            "extract-emails",
+            "markdown-to-html",
+            "format-json",
+            "minify-json",
+            "yaml-json-converter",
+            "json-schema-validator",
+            "jsonpath-query",
+            "compare-json",
+            "csv-to-json",
+            "json-to-csv",
+            "minify-css",
+            "minify-html",
+            "format-sql",
+            "format-xml",
+            "hash-generator",
+            "uuid-generator",
+            "keypair-generator",
+            "cidr-splitter",
+            "cron-explainer",
+            "chmod-calculator",
+            "gross-net-salary-calculator",
+            "length-converter",
+            "temperature-converter",
+            "qr-generator",
             "vietqr",
-            "tao-ma-vach",
-            "tao-anh-gia-lap",
-            "van-ban-sang-pdf",
+            "barcode-generator",
+            "placeholder-image-generator",
+            "text-to-pdf",
         ] {
             let spec = input_spec(slug);
             let out = crate::execute(slug, &spec.example_input, &opts);

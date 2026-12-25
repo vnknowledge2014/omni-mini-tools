@@ -41,9 +41,9 @@ const VN_UNITS_SOUTH: [&str; 12] = [
 #[derive(Clone, Copy)]
 struct VnDialect {
     south: bool,
-    linh_word: &'static str,
-    tu_four: bool,
-    nham_five: bool,
+    zero_tens_word: &'static str,
+    use_four_variant: bool,
+    use_five_variant: bool,
 }
 
 fn group3_vn(n: u16, full: bool, d: VnDialect) -> String {
@@ -63,10 +63,14 @@ fn group3_vn(n: u16, full: bool, d: VnDialect) -> String {
         s.push_str(" mươi");
         if u == 1 {
             s.push_str(" mốt");
-        } else if u == 4 && d.tu_four {
+        } else if u == 4 && d.use_four_variant {
             s.push_str(" tư");
         } else if u == 5 {
-            s.push_str(if d.nham_five { " nhăm" } else { " lăm" });
+            s.push_str(if d.use_five_variant {
+                " nhăm"
+            } else {
+                " lăm"
+            });
         } else if u > 0 {
             s.push(' ');
             s.push_str(VN_DIGITS[u]);
@@ -77,7 +81,11 @@ fn group3_vn(n: u16, full: bool, d: VnDialect) -> String {
         }
         s.push_str("mười");
         if u == 5 {
-            s.push_str(if d.nham_five { " nhăm" } else { " lăm" });
+            s.push_str(if d.use_five_variant {
+                " nhăm"
+            } else {
+                " lăm"
+            });
         } else if u > 0 {
             s.push(' ');
             s.push_str(VN_DIGITS[u]);
@@ -85,7 +93,7 @@ fn group3_vn(n: u16, full: bool, d: VnDialect) -> String {
     } else if u > 0 {
         if !s.is_empty() {
             s.push(' ');
-            s.push_str(d.linh_word);
+            s.push_str(d.zero_tens_word);
             s.push(' ');
         }
         s.push_str(VN_DIGITS[u]);
@@ -346,9 +354,9 @@ pub(crate) fn vn_words_amount_str(amount: f64, currency: &str, capitalize: bool)
     let cur = currency.trim().to_ascii_uppercase();
     let d = VnDialect {
         south: false,
-        linh_word: "linh",
-        tu_four: false,
-        nham_five: false,
+        zero_tens_word: "linh",
+        use_four_variant: false,
+        use_five_variant: false,
     };
     let neg = amount < -0.000_001;
     let abs = amount.abs();
@@ -394,7 +402,7 @@ pub(crate) fn vn_words_amount_str(amount: f64, currency: &str, capitalize: bool)
 }
 
 pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
-    let is_money = slug == "doc-so-tien-bang-chu";
+    let is_money = slug == "amount-to-words";
     let raw = int_str_arg(input, &["amount", "value", "number", "text"], "0");
     let (neg, int_digits, frac_opt) = clean_number_string(&raw)?;
 
@@ -406,27 +414,37 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
         .unwrap_or("north")
         .trim()
         .to_ascii_lowercase();
-    let linh_word = str_field(input, &["linh", "zero_tens"]).unwrap_or(if dialect_s == "south" {
+    let zero_tens_word = str_field(input, &["zero_tens"]).unwrap_or(if dialect_s == "south" {
         "lẻ"
     } else {
         "linh"
     });
-    let tu_four = input
-        .get("tu")
+    let use_four_variant = input
+        .get("four_variant")
         .and_then(Value::as_bool)
         .unwrap_or(dialect_s == "south");
-    let nham_five = input.get("nham").and_then(Value::as_bool).unwrap_or(false);
+    let use_five_variant = input
+        .get("five_variant")
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
     let d = VnDialect {
         south: dialect_s == "south",
-        linh_word: if linh_word == "lẻ" { "lẻ" } else { "linh" },
-        tu_four,
-        nham_five,
+        zero_tens_word: if zero_tens_word == "lẻ" {
+            "lẻ"
+        } else {
+            "linh"
+        },
+        use_four_variant,
+        use_five_variant,
     };
     let capitalize = input
         .get("capitalize")
         .and_then(Value::as_bool)
         .unwrap_or(false);
-    let chan = input.get("chan").and_then(Value::as_bool).unwrap_or(false);
+    let exact_suffix = input
+        .get("exact_suffix")
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
     let currency = str_field(input, &["currency"])
         .unwrap_or("VND")
         .trim()
@@ -514,7 +532,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
                 (_, "JPY") => "yên Nhật",
                 _ => "đồng",
             };
-            if chan && frac_opt.is_none() && lang == "vi" {
+            if exact_suffix && frac_opt.is_none() && lang == "vi" {
                 format!("{base_words} {cur_suffix} chẵn")
             } else {
                 format!("{base_words} {cur_suffix}")

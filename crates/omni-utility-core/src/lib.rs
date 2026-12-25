@@ -318,18 +318,18 @@ pub fn len() -> usize {
 
 /// Category labels used by the site sidebar.
 pub const CATEGORY_LABELS: &[(&str, &str)] = &[
-    ("hinh-anh", "Hình ảnh"),
+    ("image", "Hình ảnh"),
     ("pdf", "PDF"),
-    ("du-lieu", "Dữ liệu"),
-    ("lap-trinh", "Lập trình"),
-    ("van-ban", "Văn bản"),
-    ("thiet-ke", "Thiết kế"),
-    ("tep", "File"),
-    ("tien-ich", "Tiện ích"),
-    ("kinh-doanh", "Kinh doanh"),
-    ("mang-xa-hoi", "Mạng xã hội"),
-    ("da-phuong-tien", "Đa phương tiện"),
-    ("bao-mat", "Bảo mật"),
+    ("data", "Dữ liệu"),
+    ("developer", "Lập trình"),
+    ("text", "Văn bản"),
+    ("design", "Thiết kế"),
+    ("file", "File"),
+    ("utilities", "Tiện ích"),
+    ("business", "Kinh doanh"),
+    ("social", "Mạng xã hội"),
+    ("media", "Đa phương tiện"),
+    ("security", "Bảo mật"),
 ];
 
 /// Human label for a category slug.
@@ -460,7 +460,7 @@ mod tests {
     #[test]
     fn registry_has_all_tools() {
         assert_eq!(len(), 522);
-        assert!(get("dem-tu").is_some());
+        assert!(get("word-counter").is_some());
         assert!(get("vietqr").is_some());
     }
 
@@ -509,19 +509,19 @@ mod tests {
     #[test]
     fn matches_category_handles_primary_and_secondary() {
         let vietqr = get("vietqr").expect("vietqr exists");
-        assert!(matches_category(vietqr, "tien-ich"));
-        assert!(matches_category(vietqr, "kinh-doanh"));
+        assert!(matches_category(vietqr, "utilities"));
+        assert!(matches_category(vietqr, "business"));
         assert!(!matches_category(vietqr, "pdf"));
     }
 
     #[test]
     fn search_tools_folds_vietnamese_diacritics() {
         let hits = search_tools("gop pdf", None, 5);
-        assert!(hits.iter().any(|h| h.slug == "gop-pdf"));
-        let hits_accented = search_tools("đếm từ", Some("van-ban"), 5);
+        assert!(hits.iter().any(|h| h.slug == "merge-pdf"));
+        let hits_accented = search_tools("đếm từ", Some("text"), 5);
         assert_eq!(
             hits_accented.first().map(|h| h.slug.as_str()),
-            Some("dem-tu")
+            Some("word-counter")
         );
     }
 

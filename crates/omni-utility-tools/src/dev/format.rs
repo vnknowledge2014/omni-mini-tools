@@ -839,7 +839,7 @@ pub(super) fn handle_xml(
     keep_comments: bool,
 ) -> Result<Value> {
     if raw.trim().is_empty() {
-        return Ok(if slug == "kiem-tra-xml" {
+        return Ok(if slug == "validate-xml" {
             json!({"valid": true, "text": ""})
         } else {
             json!({"text": ""})
@@ -850,7 +850,7 @@ pub(super) fn handle_xml(
             let pad = " ".repeat(indent_n);
             let mut rendered = String::new();
             render_xml_nodes(&parsed.nodes, 0, &pad, minify, keep_comments, &mut rendered);
-            if slug == "kiem-tra-xml" {
+            if slug == "validate-xml" {
                 Ok(json!({
                     "valid": true,
                     "text": rendered,
@@ -867,7 +867,7 @@ pub(super) fn handle_xml(
             column,
             offset,
         }) => {
-            if slug == "kiem-tra-xml" {
+            if slug == "validate-xml" {
                 Ok(json!({
                     "valid": false,
                     "error": err,

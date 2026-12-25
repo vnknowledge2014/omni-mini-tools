@@ -327,15 +327,16 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
     let custom_bg = str_field(input, &["background", "bg"]).and_then(|s| parse_color(s, 255));
 
     match slug {
-        "tao-favicon" | "tao-icon-ung-dung" | "anh-sang-ico" | "favicon-tu-chu" => {
+        "favicon-generator" | "app-icon-generator" | "image-to-ico" | "text-favicon-generator" => {
             let padding_pct = f64_or(input, "padding", 0.0).clamp(0.0, 40.0);
-            let shape = str_field(input, &["shape"]).unwrap_or(if slug == "favicon-tu-chu" {
-                "rounded"
-            } else {
-                "square"
-            });
+            let shape =
+                str_field(input, &["shape"]).unwrap_or(if slug == "text-favicon-generator" {
+                    "rounded"
+                } else {
+                    "square"
+                });
 
-            if slug == "anh-sang-ico" {
+            if slug == "image-to-ico" {
                 let base = load_icon_source(input, opts)?;
                 let sizes: Vec<u32> = input
                     .get("sizes")
@@ -364,7 +365,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 });
             }
 
-            if slug == "tao-icon-ung-dung" {
+            if slug == "app-icon-generator" {
                 let base = load_icon_source(input, opts)?;
                 let ios_bg = custom_bg.unwrap_or(Rgba([255, 255, 255, 255]));
                 let ios_sizes: [(&str, u32, &str, &str); 13] = [
@@ -454,8 +455,8 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 });
             }
 
-            // tao-favicon or favicon-tu-chu
-            let base = if slug == "favicon-tu-chu" {
+            // favicon-generator or text-favicon-generator
+            let base = if slug == "text-favicon-generator" {
                 let txt = str_field(input, &["text", "letter"]).unwrap_or("C");
                 let esc = html_escape(txt);
                 let fg = sanitize_svg_color(str_field(input, &["color"]).unwrap_or("#ffffff"));
@@ -551,7 +552,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 warnings: vec![],
             })
         }
-        "tao-anh-gia-lap" => {
+        "placeholder-image-generator" => {
             let (w, h) = dims_nonzero(input, (800, 600));
             let bg_col =
                 sanitize_svg_color(str_field(input, &["background", "bg"]).unwrap_or("#e5e7eb"));
@@ -602,7 +603,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 warnings: vec![],
             })
         }
-        "tao-hoa-tiet-svg" => {
+        "svg-pattern-generator" => {
             let (w, h) = dims_nonzero(input, (800, 600));
             let c =
                 sanitize_svg_color(str_field(input, &["color", "foreground"]).unwrap_or("#0f766e"));
@@ -642,7 +643,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 warnings: vec![],
             })
         }
-        "tao-nen-css" => {
+        "css-pattern-background" => {
             let s1 = pick_svg_color(input, &["from", "color"], "#0f766e");
             let s2 = pick_svg_color(input, &["to", "color2", "background", "bg"], "#ffffff");
             let size = u64_or(input, "size", 24).clamp(4, 256);
@@ -704,7 +705,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 "size": size,
             })))
         }
-        "tao-mesh-gradient" => {
+        "mesh-gradient-generator" => {
             let (w, h) = dims_nonzero(input, (800, 600));
             let preset_colors: Option<[&str; 4]> = match str_field(input, &["preset"]).unwrap_or("")
             {
@@ -837,7 +838,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 warnings: vec![],
             })
         }
-        "tao-hinh-nen-gradient" => {
+        "gradient-wallpaper-generator" => {
             let (w, h) = dims_nonzero(input, (800, 600));
             let kind = str_field(input, &["type", "kind"]).unwrap_or("linear");
             let angle = f64_or(input, "angle", 135.0);
@@ -903,7 +904,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 warnings: vec![],
             })
         }
-        "tao-texture-nhieu" => {
+        "noise-texture-generator" => {
             let (w, h) = dims_nonzero(input, (256, 256));
             let intensity = f64_or(input, "intensity", 32.0).clamp(1.0, 128.0);
             let opacity = f64_or(input, "opacity", 0.35).clamp(0.05, 1.0);
@@ -980,7 +981,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 warnings: vec![],
             })
         }
-        "anh-sang-ascii" => {
+        "image-to-ascii" => {
             let img = load(input, opts)?;
             let cols = u64_or(input, "columns", 80).clamp(10, 400) as u32;
             let contrast = f64_or(input, "contrast", 1.0).clamp(0.5, 3.0);
@@ -1080,7 +1081,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 warnings: vec![],
             })
         }
-        "anh-sang-base64" => {
+        "image-to-base64" => {
             let decode_mode =
                 bool_or(input, "decode", false) || str_field(input, &["mode"]) == Some("decode");
             if decode_mode {
@@ -1118,7 +1119,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 "markdown": format!("![image]({data_uri})"),
             })))
         }
-        "ve-pixel-art" => {
+        "pixel-art-drawer" => {
             let scale = u64_or(input, "scale", 16).clamp(1, 64) as u32;
             let mirror_x = bool_or(input, "mirror_x", false);
             let mirror_y = bool_or(input, "mirror_y", false);
@@ -1222,7 +1223,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 warnings: vec![],
             })
         }
-        "tao-anh-dai-dien" => {
+        "avatar-generator" => {
             let size = u64_or(input, "size", u64_or(input, "width", 512)).clamp(64, 2048) as u32;
             let ring_w = f64_or(input, "border_width", f64_or(input, "ring_width", 12.0))
                 .clamp(0.0, f64::from(size) * 0.2);
@@ -1293,7 +1294,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 warnings: vec![],
             })
         }
-        "doi-co-anh-mang-xa-hoi" => {
+        "social-image-resizer" => {
             let img = load(input, opts)?;
             let fit_mode = str_field(input, &["fit", "mode"]).unwrap_or("cover");
             let pad_col = custom_bg.unwrap_or(Rgba([15, 23, 42, 255]));
@@ -1369,27 +1370,27 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 warnings: vec![],
             })
         }
-        "tao-anh-og"
-        | "anh-bai-dang-instagram"
-        | "anh-story-instagram"
-        | "anh-bai-dang-x"
-        | "anh-bia-x"
-        | "anh-bai-dang-linkedin"
-        | "anh-bia-linkedin"
-        | "thumbnail-youtube"
-        | "anh-bia-kenh-youtube"
-        | "tao-anh-mang-xa-hoi" => {
+        "og-image-generator"
+        | "instagram-post-image"
+        | "instagram-story-image"
+        | "x-post-image"
+        | "x-banner-image"
+        | "linkedin-post-image"
+        | "linkedin-banner-image"
+        | "youtube-thumbnail"
+        | "youtube-channel-banner"
+        | "social-image-designer" => {
             let default_preset = match slug {
-                "tao-anh-og" => "og",
-                "anh-story-instagram" => "ig-story",
-                "anh-bai-dang-x" => "x-post",
-                "anh-bia-x" => "x-header",
-                "anh-bai-dang-linkedin" => "li-post",
-                "anh-bia-linkedin" => "li-banner",
-                "thumbnail-youtube" => "yt-thumb",
-                "anh-bia-kenh-youtube" => "yt-banner",
+                "og-image-generator" => "og",
+                "instagram-story-image" => "ig-story",
+                "x-post-image" => "x-post",
+                "x-banner-image" => "x-header",
+                "linkedin-post-image" => "li-post",
+                "linkedin-banner-image" => "li-banner",
+                "youtube-thumbnail" => "yt-thumb",
+                "youtube-channel-banner" => "yt-banner",
                 _ => {
-                    if slug == "anh-bai-dang-instagram"
+                    if slug == "instagram-post-image"
                         && str_field(input, &["aspect"]) == Some("4:5")
                     {
                         "ig-portrait"
@@ -1403,8 +1404,8 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
 
             let bg1 = pick_svg_color(input, &["from", "background", "bg"], "#0f172a");
             let bg2_fb = match slug {
-                "thumbnail-youtube" => "#7c2d12",
-                "tao-anh-og" => "#1e1b4b",
+                "youtube-thumbnail" => "#7c2d12",
+                "og-image-generator" => "#1e1b4b",
                 _ => "#1e293b",
             };
             let bg2 = pick_svg_color(input, &["to", "color2"], bg2_fb);
@@ -1449,27 +1450,27 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
 
             // Platform-aware safe zone layout box (x, y, box_w, box_h, align)
             let (sx, sy, sw_box, sh_box, align) = match slug {
-                "anh-bia-x" => (
+                "x-banner-image" => (
                     420u32,
                     80u32,
                     w.saturating_sub(480),
                     h.saturating_sub(160),
                     "start",
                 ),
-                "anh-bia-linkedin" => (
+                "linkedin-banner-image" => (
                     440u32,
                     64u32,
                     w.saturating_sub(500),
                     h.saturating_sub(128),
                     "start",
                 ),
-                "anh-bia-kenh-youtube" => {
+                "youtube-channel-banner" => {
                     // Mobile center safe area 1546x423
                     let bw = 1480u32.min(w);
                     let bh = 380u32.min(h);
                     ((w - bw) / 2, (h - bh) / 2, bw, bh, "middle")
                 }
-                "anh-story-instagram" => (
+                "instagram-story-image" => (
                     72u32,
                     320u32,
                     w.saturating_sub(144),
@@ -1521,7 +1522,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
 
             if let Some(title) = str_field(input, &["text", "title"]) {
                 let fsz = (f64::from(h.min(w))
-                    * if slug == "thumbnail-youtube" {
+                    * if slug == "youtube-thumbnail" {
                         0.11
                     } else {
                         0.08
@@ -1536,7 +1537,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 for line in lines.iter().take(4) {
                     let esc = html_escape(line);
                     let ly = cur_y + f64::from(fsz) * 0.85;
-                    if slug == "thumbnail-youtube" {
+                    if slug == "youtube-thumbnail" {
                         overlay_svg.push_str(&format!(
                             r##"<text x="{text_anchor_x:.1}" y="{ly:.1}" text-anchor="{align}" font-family="Noto Sans" font-weight="bold" font-size="{fsz:.1}" fill="none" stroke="#000000" stroke-width="10" stroke-linejoin="round">{esc}</text>"##
                         ));
@@ -1582,8 +1583,12 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 overlay_alpha(&mut canvas, &text_layer, 0, 0);
             }
 
-            let out_name = if slug == "tao-anh-og" { "og" } else { "social" };
-            let out_fmt = if slug == "tao-anh-og" {
+            let out_name = if slug == "og-image-generator" {
+                "og"
+            } else {
+                "social"
+            };
+            let out_fmt = if slug == "og-image-generator" {
                 "png"
             } else {
                 format.as_str()

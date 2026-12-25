@@ -13,18 +13,23 @@ CAT_DIR = PLANS / "categories"
 TOOL_DIR = PLANS / "tools"
 
 CATEGORY_LABELS = {
-    "hinh-anh": "Hình ảnh",
+    "image": "Hình ảnh",
     "pdf": "PDF",
-    "du-lieu": "Dữ liệu",
-    "lap-trinh": "Lập trình & Dev",
-    "van-ban": "Văn bản",
-    "thiet-ke": "Thiết kế",
-    "tep": "Tệp & Lưu trữ",
-    "tinh-toan": "Tính toán",
-    "am-thanh": "Âm thanh & Video",
-    "bao-mat": "Bảo mật",
-    "kinh-doanh": "Kinh doanh",
-    "tien-ich": "Tiện ích",
+    "data": "Dữ liệu",
+    "developer": "Lập trình",
+    "text": "Văn bản",
+    "design": "Thiết kế",
+    "file": "Tệp & Lưu trữ",
+    "utilities": "Tiện ích",
+    "business": "Kinh doanh",
+    "social": "Mạng xã hội",
+    "media": "Đa phương tiện",
+    "security": "Bảo mật",
+}
+
+EXAMPLE_INPUTS = {
+    "http-request": '{"url":"https://example.com","method":"GET"}',
+    "pro-qr-generator": '{"url":"https://infiniteagentlabs.com","preset":"adobe-modern","logo_icon":"star","frame":"bottom-banner","frame_text":"QUÉT MÃ NGAY","formats":["svg","png"]}',
 }
 
 
@@ -54,7 +59,7 @@ def main() -> None:
             "",
             "```bash",
             f"omni-utility describe {slug}",
-            f"omni-utility run {slug} --input '{{}}' --out ./out",
+            f"omni-utility run {slug} --input '{EXAMPLE_INPUTS.get(slug, '{}')}' --out ./out",
             "```",
             "",
             "## Quy trình xử lý",

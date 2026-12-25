@@ -958,23 +958,20 @@ pub fn route(query: &str) -> RouteDecision {
 
     let q = normalize(query);
     let rules: &[(&[&str], &str)] = &[
-        (&["dem tu", "word count", "dem chu"], "dem-tu"),
-        (&["dem ky tu", "character count"], "dem-ky-tu"),
-        (
-            &["chuyen chu hoa", "uppercase", "viet hoa"],
-            "chuyen-chu-hoa",
-        ),
-        (&["chuyen chu thuong", "lowercase"], "chuyen-chu-thuong"),
-        (&["camel"], "kieu-camel-case"),
-        (&["snake"], "kieu-snake-case"),
-        (&["slug"], "tao-slug-url"),
-        (&["base64", "ma hoa base64"], "ma-hoa-base64"),
-        (&["giai ma base64", "decode base64"], "giai-ma-base64"),
-        (&["json", "dinh dang json"], "dinh-dang-json"),
-        (&["csv sang json", "csv to json"], "csv-sang-json"),
-        (&["hash", "bam", "sha256"], "tao-ma-bam-hash"),
-        (&["uuid"], "tao-uuid"),
-        (&["mat khau", "password"], "tao-mat-khau"),
+        (&["dem tu", "word count", "dem chu"], "word-counter"),
+        (&["dem ky tu", "character count"], "character-counter"),
+        (&["chuyen chu hoa", "uppercase", "viet hoa"], "to-uppercase"),
+        (&["chuyen chu thuong", "lowercase"], "to-lowercase"),
+        (&["camel"], "to-camel-case"),
+        (&["snake"], "to-snake-case"),
+        (&["slug"], "url-slug-generator"),
+        (&["base64", "ma hoa base64"], "base64-encode"),
+        (&["giai ma base64", "decode base64"], "base64-decode"),
+        (&["json", "dinh dang json"], "format-json"),
+        (&["csv sang json", "csv to json"], "csv-to-json"),
+        (&["hash", "bam", "sha256"], "hash-generator"),
+        (&["uuid"], "uuid-generator"),
+        (&["mat khau", "password"], "password-generator"),
         (
             &[
                 "tao ma qr chuyen nghiep",
@@ -987,23 +984,23 @@ pub fn route(query: &str) -> RouteDecision {
                 "branded qr",
                 "styled qr",
             ],
-            "tao-ma-qr-chuyen-nghiep",
+            "pro-qr-generator",
         ),
-        (&["qr wifi", "wifi qr"], "qr-wifi"),
+        (&["qr wifi", "wifi qr"], "wifi-qr-generator"),
         (&["vietqr", "chuyen khoan"], "vietqr"),
-        (&["qr"], "ma-qr"),
-        (&["gop pdf", "merge pdf"], "gop-pdf"),
-        (&["tach pdf", "split pdf"], "tach-pdf"),
-        (&["nen anh", "compress image"], "nen-anh"),
-        (&["doi kich thuoc", "resize"], "doi-kich-thuoc-anh"),
-        (&["trang den", "grayscale"], "anh-trang-den"),
-        (&["lai vay", "loan"], "tinh-lai-vay"),
-        (&["bmi"], "tinh-chi-so-bmi"),
-        (&["doi don vi", "unit"], "doi-don-vi"),
-        (&["timestamp", "unix time"], "chuyen-doi-timestamp"),
-        (&["regex"], "kiem-tra-regex"),
-        (&["jwt"], "giai-ma-jwt"),
-        (&["lorem"], "tao-van-ban-mau"),
+        (&["qr"], "qr-generator"),
+        (&["gop pdf", "merge pdf"], "merge-pdf"),
+        (&["tach pdf", "split pdf"], "split-pdf"),
+        (&["nen anh", "compress image"], "compress-image"),
+        (&["doi kich thuoc", "resize"], "resize-image"),
+        (&["trang den", "grayscale"], "grayscale-image"),
+        (&["lai vay", "loan"], "loan-interest-calculator"),
+        (&["bmi"], "bmi-calculator"),
+        (&["doi don vi", "unit"], "unit-converter"),
+        (&["timestamp", "unix time"], "timestamp-converter"),
+        (&["regex"], "regex-tester"),
+        (&["jwt"], "jwt-decode"),
+        (&["lorem"], "lorem-ipsum-generator"),
     ];
 
     let mut best: Option<(&str, f64, usize)> = None;
@@ -1105,7 +1102,7 @@ mod tests {
     #[test]
     fn router_prefers_explicit_tools() {
         let r = route("đếm từ trong: xin chào thế giới");
-        assert_eq!(r.slug.as_deref(), Some("dem-tu"));
+        assert_eq!(r.slug.as_deref(), Some("word-counter"));
         assert_eq!(r.input["text"], "xin chào thế giới");
         assert!(r.confidence > 0.7);
     }
@@ -1135,15 +1132,15 @@ mod tests {
         assert!(
             unaccented
                 .as_array()
-                .is_some_and(|a| a.iter().any(|h| h["slug"] == "gop-pdf")),
-            "expected `gop pdf` to match `gop-pdf`, got {unaccented}"
+                .is_some_and(|a| a.iter().any(|h| h["slug"] == "merge-pdf")),
+            "expected `gop pdf` to match `merge-pdf`, got {unaccented}"
         );
     }
 
     #[test]
     fn describe_returns_real_metadata_without_bogus_examples() {
-        let desc = describe("gop-pdf").expect("describe gop-pdf");
-        assert_eq!(desc["slug"], "gop-pdf");
+        let desc = describe("merge-pdf").expect("describe merge-pdf");
+        assert_eq!(desc["slug"], "merge-pdf");
         assert_eq!(desc["category"], "pdf");
         assert!(desc.get("name").and_then(Value::as_str).is_some());
         assert!(desc.get("steps").is_some());
@@ -1151,7 +1148,10 @@ mod tests {
         assert!(desc.get("input").is_some());
         assert!(desc["input_schema"]["properties"]["files"].is_object());
         assert_eq!(desc["gap"]["branch"], "omni_utility_pdf");
-        assert!(desc["gapql_example"].as_str().unwrap().contains("gop_pdf("));
+        assert!(desc["gapql_example"]
+            .as_str()
+            .unwrap()
+            .contains("merge_pdf("));
         assert!(
             desc.get("examples").is_none(),
             "describe must not inject hardcoded text examples: {desc}"
@@ -1173,20 +1173,20 @@ mod tests {
     #[test]
     fn single_word_lexical_hits_meet_threshold() {
         let cases = [
-            ("uuid", "tao-uuid"),
-            ("qr", "ma-qr"),
-            ("qr chuyen nghiep", "tao-ma-qr-chuyen-nghiep"),
-            ("bmi", "tinh-chi-so-bmi"),
-            ("jwt", "giai-ma-jwt"),
-            ("hash", "tao-ma-bam-hash"),
-            ("regex", "kiem-tra-regex"),
-            ("lorem", "tao-van-ban-mau"),
-            ("camel", "kieu-camel-case"),
-            ("snake", "kieu-snake-case"),
-            ("slug", "tao-slug-url"),
-            ("base64", "ma-hoa-base64"),
-            ("json", "dinh-dang-json"),
-            ("password", "tao-mat-khau"),
+            ("uuid", "uuid-generator"),
+            ("qr", "qr-generator"),
+            ("qr chuyen nghiep", "pro-qr-generator"),
+            ("bmi", "bmi-calculator"),
+            ("jwt", "jwt-decode"),
+            ("hash", "hash-generator"),
+            ("regex", "regex-tester"),
+            ("lorem", "lorem-ipsum-generator"),
+            ("camel", "to-camel-case"),
+            ("snake", "to-snake-case"),
+            ("slug", "url-slug-generator"),
+            ("base64", "base64-encode"),
+            ("json", "format-json"),
+            ("password", "password-generator"),
         ];
         for (query, expected_slug) in cases {
             let r = route(query);
@@ -1215,7 +1215,7 @@ mod tests {
     #[test]
     fn batch_enforces_max_batch_size() {
         let too_many: Vec<Value> = (0..=MAX_BATCH_SIZE)
-            .map(|_| json!({"slug": "dem-tu", "input": {"text": "a"}}))
+            .map(|_| json!({"slug": "word-counter", "input": {"text": "a"}}))
             .collect();
         let err = execute_meta("omni_utility_batch", &json!({"calls": too_many}))
             .expect_err("batch > 32 must fail");
@@ -1230,7 +1230,7 @@ mod tests {
                 "steps": [
                     {
                         "id": "count",
-                        "slug": "dem-tu",
+                        "slug": "word-counter",
                         "depends_on": ["upper"],
                         "input": {
                             "text": "$upper/result/text"
@@ -1238,14 +1238,14 @@ mod tests {
                     },
                     {
                         "id": "upper",
-                        "slug": "chuyen-chu-hoa",
+                        "slug": "to-uppercase",
                         "input": {
                             "text": "xin chao omni-utility"
                         }
                     },
                     {
                         "id": "summary",
-                        "slug": "dem-ky-tu",
+                        "slug": "character-counter",
                         "depends_on": ["count"],
                         "input": {
                             "text": "so tu: $prev/result/words"
@@ -1270,7 +1270,7 @@ mod tests {
     #[test]
     fn task_enforces_step_limit_cycles_and_missing_deps() {
         let too_many: Vec<Value> = (0..=MAX_TASK_STEPS)
-            .map(|i| json!({"id": format!("s{i}"), "slug": "dem-tu", "input": {"text": "a"}}))
+            .map(|i| json!({"id": format!("s{i}"), "slug": "word-counter", "input": {"text": "a"}}))
             .collect();
         let err = execute_meta("omni_utility_task", &json!({"steps": too_many}))
             .expect_err("> 16 steps must fail");
@@ -1280,8 +1280,8 @@ mod tests {
             "omni_utility_task",
             &json!({
                 "steps": [
-                    {"id": "a", "slug": "dem-tu", "depends_on": ["b"], "input": {"text": "x"}},
-                    {"id": "b", "slug": "dem-tu", "depends_on": ["a"], "input": {"text": "y"}}
+                    {"id": "a", "slug": "word-counter", "depends_on": ["b"], "input": {"text": "x"}},
+                    {"id": "b", "slug": "word-counter", "depends_on": ["a"], "input": {"text": "y"}}
                 ]
             }),
         )
@@ -1292,7 +1292,7 @@ mod tests {
             "omni_utility_task",
             &json!({
                 "steps": [
-                    {"id": "a", "slug": "dem-tu", "depends_on": ["ghost"], "input": {"text": "x"}}
+                    {"id": "a", "slug": "word-counter", "depends_on": ["ghost"], "input": {"text": "x"}}
                 ]
             }),
         )
@@ -1337,7 +1337,7 @@ mod tests {
                         "type": "function",
                         "function": {
                             "name": "omni_utility_call",
-                            "arguments": "{\"slug\":\"dem-tu\",\"input\":{\"text\":\"a b\"}}"
+                            "arguments": "{\"slug\":\"word-counter\",\"input\":{\"text\":\"a b\"}}"
                         }
                     }
                 ])),
@@ -1371,7 +1371,7 @@ mod tests {
                 "type": "tool_use",
                 "id": "toolu_1",
                 "name": "omni_utility_call",
-                "input": {"slug": "dem-tu", "input": {"text": "a b"}}
+                "input": {"slug": "word-counter", "input": {"text": "a b"}}
             })
         );
 
@@ -1471,12 +1471,12 @@ mod tests {
                 "steps": [
                     {
                         "id": "extract",
-                        "slug": "chuyen-chu-hoa",
+                        "slug": "to-uppercase",
                         "input": {"text": "hello world"}
                     },
                     {
                         "id": "wrap",
-                        "slug": "dem-tu",
+                        "slug": "word-counter",
                         "depends_on": ["extract"],
                         "input": {"text": "prefix ${step.extract/result/text} suffix"}
                     }
@@ -1502,7 +1502,7 @@ mod tests {
                 content: String::new(),
                 tool_calls: Some(json!([
                     {"id": "t1", "type": "function", "function": {"name": "omni_utility_search", "arguments": {"query": "pdf"}}},
-                    {"id": "t2", "type": "function", "function": {"name": "omni_utility_describe", "arguments": {"slug": "gop-pdf"}}}
+                    {"id": "t2", "type": "function", "function": {"name": "omni_utility_describe", "arguments": {"slug": "merge-pdf"}}}
                 ])),
                 tool_call_id: None,
             },

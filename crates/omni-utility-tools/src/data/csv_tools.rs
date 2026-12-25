@@ -538,7 +538,7 @@ fn apply_csv_edit_op(
 
 pub(super) fn run_csv_tool(slug: &str, input: &Value) -> Result<Value> {
     match slug {
-        "xem-csv" => {
+        "csv-viewer" => {
             let (mut h, mut r) = parse_csv(input)?;
             if let Some(q) = str_field(input, &["search", "query"]).filter(|s| !s.is_empty()) {
                 let ql = q.to_ascii_lowercase();
@@ -554,7 +554,7 @@ pub(super) fn run_csv_tool(slug: &str, input: &Value) -> Result<Value> {
             }
             Ok(json!({"headers": h, "rows": r, "count": r.len()}))
         }
-        "trinh-sua-csv" => {
+        "csv-editor" => {
             let (mut h, mut r) = parse_csv(input)?;
             if let Some(ops) = input.get("ops").and_then(Value::as_array) {
                 for op_obj in ops {
@@ -573,16 +573,16 @@ pub(super) fn run_csv_tool(slug: &str, input: &Value) -> Result<Value> {
                 "json": rows_to_json_typed(&h, &r, false)
             }))
         }
-        "csv-sang-json" => {
+        "csv-to-json" => {
             let (h, r) = parse_csv(input)?;
             let nested = bool_or(input, "nested", false);
             Ok(json!({"json": rows_to_json_typed(&h, &r, nested)}))
         }
-        "csv-sang-tsv" | "tsv-sang-csv" | "doi-dau-phan-cach-csv" | "dinh-dang-csv" => {
+        "csv-to-tsv" | "tsv-to-csv" | "csv-delimiter-converter" | "format-csv" => {
             let raw = raw_csv_text(input)?;
-            let in_delim = if slug == "tsv-sang-csv" {
+            let in_delim = if slug == "tsv-to-csv" {
                 b'\t'
-            } else if slug == "doi-dau-phan-cach-csv" {
+            } else if slug == "csv-delimiter-converter" {
                 str_field(
                     input,
                     &["from_delimiter", "in_delimiter", "input_delimiter"],
@@ -592,9 +592,9 @@ pub(super) fn run_csv_tool(slug: &str, input: &Value) -> Result<Value> {
                 str_field(input, &["from_delimiter"]).map_or(b',', parse_delim_str)
             };
             let (h, r) = parse_csv_with_delim(input, in_delim)?;
-            let out_delim = if slug == "csv-sang-tsv" {
+            let out_delim = if slug == "csv-to-tsv" {
                 b'\t'
-            } else if slug == "doi-dau-phan-cach-csv" {
+            } else if slug == "csv-delimiter-converter" {
                 str_field(
                     input,
                     &[
@@ -610,7 +610,7 @@ pub(super) fn run_csv_tool(slug: &str, input: &Value) -> Result<Value> {
             } else {
                 str_field(input, &["delimiter", "sep"]).map_or(b',', parse_delim_str)
             };
-            let mode = if slug == "dinh-dang-csv" {
+            let mode = if slug == "format-csv" {
                 str_field(input, &["mode", "format"])
                     .unwrap_or("csv")
                     .to_ascii_lowercase()
@@ -623,7 +623,7 @@ pub(super) fn run_csv_tool(slug: &str, input: &Value) -> Result<Value> {
             }
             Ok(json!({"text": out}))
         }
-        "csv-sang-sql" => {
+        "csv-to-sql" => {
             let (h, r) = parse_csv(input)?;
             let dialect = str_field(input, &["dialect"])
                 .unwrap_or("mysql")
@@ -718,7 +718,7 @@ pub(super) fn run_csv_tool(slug: &str, input: &Value) -> Result<Value> {
             }
             Ok(json!({"sql": sql}))
         }
-        "lam-sach-csv" => {
+        "clean-csv" => {
             let (mut h, r) = parse_csv(input)?;
             let collapse_spaces = bool_or(input, "collapse_spaces", false);
             let drop_empty_rows = bool_or(input, "drop_empty_rows", false);
@@ -786,7 +786,7 @@ pub(super) fn run_csv_tool(slug: &str, input: &Value) -> Result<Value> {
                 json!({"text": write_csv(&h, &rows, csv_delim(input))?, "rows": rows.len(), "columns": h.len()}),
             )
         }
-        "xoa-dong-trung-csv" => {
+        "deduplicate-csv-rows" => {
             let (h, r) = parse_csv(input)?;
             let orig_len = r.len();
             let case_sensitive = bool_or(input, "case_sensitive", true);
@@ -842,7 +842,7 @@ pub(super) fn run_csv_tool(slug: &str, input: &Value) -> Result<Value> {
                 "remaining": out_rows.len()
             }))
         }
-        "gop-cot-csv" => {
+        "merge-csv-columns" => {
             let (h, mut r) = parse_csv(input)?;
             let cols: Vec<String> = input
                 .get("columns")
@@ -890,7 +890,7 @@ pub(super) fn run_csv_tool(slug: &str, input: &Value) -> Result<Value> {
             }
             Ok(json!({"text": write_csv(&nh, &r, csv_delim(input))?}))
         }
-        "tach-cot-csv" => {
+        "split-csv-column" => {
             let (h, r) = parse_csv(input)?;
             let col = str_field(input, &["column"])
                 .ok_or_else(|| ToolError::field("column", "thiếu cột"))?;
@@ -982,7 +982,7 @@ pub(super) fn run_csv_tool(slug: &str, input: &Value) -> Result<Value> {
             }
             Ok(json!({"text": write_csv(&out_h, &new_rows, csv_delim(input))?}))
         }
-        "xu-ly-o-trong-csv" => {
+        "handle-empty-csv-cells" => {
             let (h, mut r) = parse_csv(input)?;
             let fill = str_field(input, &["fill", "value"]).unwrap_or("");
             let drop_rows = bool_or(input, "drop_rows", false);
@@ -1088,7 +1088,7 @@ pub(super) fn run_csv_tool(slug: &str, input: &Value) -> Result<Value> {
             }
             Ok(json!({"text": write_csv(&h, &r, csv_delim(input))?, "rows": r.len()}))
         }
-        "phan-tich-csv" => {
+        "analyze-csv" => {
             let (h, r) = parse_csv(input)?;
             let treat_na = bool_or(input, "treat_na_tokens", true);
             let mut cols = Vec::new();
@@ -1166,7 +1166,7 @@ pub(super) fn run_csv_tool(slug: &str, input: &Value) -> Result<Value> {
             }))
         }
         _ => {
-            // kiem-tra-csv: return valid:false cleanly even on malformed quotes/records!
+            // validate-csv: return valid:false cleanly even on malformed quotes/records!
             let raw_orig = str_field(input, &["csv", "text", "content", "input", "value"])
                 .ok_or_else(|| ToolError::field("csv", "thiếu dữ liệu CSV"))?;
             let has_bom = raw_orig.starts_with('\u{feff}');

@@ -216,7 +216,7 @@ fn natural_cmp(a: &str, b: &str, case_sensitive: bool) -> std::cmp::Ordering {
 
 pub(super) fn line_transform(slug: &str, input: &Value, t: &str) -> Value {
     match slug {
-        "xoa-dong-trung-lap" => {
+        "deduplicate-lines" => {
             let case_sensitive = bool_or(input, "case_sensitive", true);
             let ignore_ws = bool_or(input, "ignore_whitespace", true);
             let mut seen = HashSet::new();
@@ -241,7 +241,7 @@ pub(super) fn line_transform(slug: &str, input: &Value, t: &str) -> Value {
                 .collect();
             json!({"text": out.join("\n")})
         }
-        "xoa-dong-trong" => {
+        "remove-blank-lines" => {
             let keep_one = bool_or(input, "keep_one", false);
             if keep_one {
                 let mut out = Vec::new();
@@ -262,7 +262,7 @@ pub(super) fn line_transform(slug: &str, input: &Value, t: &str) -> Value {
                 json!({"text": t.lines().filter(|l| !l.trim().is_empty()).collect::<Vec<_>>().join("\n")})
             }
         }
-        "xoa-khoang-trang-thua" => {
+        "collapse-whitespace" => {
             let out = t
                 .split('\n')
                 .map(|l| l.split_whitespace().collect::<Vec<_>>().join(" "))
@@ -270,7 +270,7 @@ pub(super) fn line_transform(slug: &str, input: &Value, t: &str) -> Value {
                 .join("\n");
             json!({"text": out})
         }
-        "cat-khoang-trang-dau-cuoi" => {
+        "trim-whitespace" => {
             let whole = bool_or(input, "whole", false);
             let side = str_field(input, &["side", "mode"]).unwrap_or("both");
             let trim_fn = |s: &str| -> String {
@@ -287,7 +287,7 @@ pub(super) fn line_transform(slug: &str, input: &Value, t: &str) -> Value {
             };
             json!({"text": out})
         }
-        "dao-nguoc-dong" => {
+        "reverse-lines" => {
             let mode = str_field(input, &["mode"]).unwrap_or("lines");
             let out = match mode {
                 "words" => t
@@ -300,14 +300,14 @@ pub(super) fn line_transform(slug: &str, input: &Value, t: &str) -> Value {
             };
             json!({"text": out})
         }
-        "xao-tron-dong" => {
+        "shuffle-lines" => {
             let mut v: Vec<&str> = t.lines().collect();
             let seed = u64_or(input, "seed", 42);
             let mut rng = <rand_chacha::ChaCha8Rng as rand::SeedableRng>::seed_from_u64(seed);
             v.shuffle(&mut rng);
             json!({"text": v.join("\n"), "seed": seed})
         }
-        "sap-xep-dong" => {
+        "sort-lines" => {
             let mut v: Vec<&str> = t.lines().collect();
             let desc = bool_or(input, "descending", false) || bool_or(input, "reverse", false);
             let numeric = bool_or(input, "numeric", false);
@@ -343,7 +343,7 @@ pub(super) fn line_transform(slug: &str, input: &Value, t: &str) -> Value {
             }
             json!({"text": v.join("\n")})
         }
-        "danh-so-dong" => {
+        "number-lines" => {
             let start = u64_or(input, "start", 1);
             let sep = str_field(input, &["separator"]).unwrap_or(". ");
             let pad = bool_or(input, "zero_pad", false);
@@ -364,7 +364,7 @@ pub(super) fn line_transform(slug: &str, input: &Value, t: &str) -> Value {
             }
             json!({"text": out})
         }
-        "xoa-the-html" => {
+        "strip-html-tags" => {
             let keep_newlines = bool_or(input, "keep_newlines", false);
             let pre = if keep_newlines {
                 RE_BLOCK_TAGS.replace_all(t, "\n").into_owned()
@@ -387,7 +387,7 @@ pub(super) fn line_transform(slug: &str, input: &Value, t: &str) -> Value {
             json!({"text": cleaned})
         }
         _ => {
-            // lam-sach-van-ban
+            // clean-text
             let mut s = t.replace(
                 [
                     '\u{feff}', '\u{200b}', '\u{200c}', '\u{200d}', '\u{00ad}', '\r',
@@ -464,7 +464,7 @@ fn format_vn_phone(digits_orig: &str, fmt: &str) -> String {
 
 pub(super) fn extract_tool(slug: &str, input: &Value, t: &str) -> Value {
     match slug {
-        "loc-email-tu-van-ban" => {
+        "extract-emails" => {
             let preserve_case = bool_or(input, "preserve_case", false);
             let domain_only = bool_or(input, "domain_only", false);
             let dedupe = bool_or(input, "dedupe", true);
@@ -491,7 +491,7 @@ pub(super) fn extract_tool(slug: &str, input: &Value, t: &str) -> Value {
                 .collect();
             json!({"items": v})
         }
-        "loc-link-tu-van-ban" => {
+        "extract-urls" => {
             let domain_only = bool_or(input, "domain_only", false);
             let bare_domains = bool_or(input, "include_bare_domains", false);
             let mut seen = HashSet::new();
@@ -526,7 +526,7 @@ pub(super) fn extract_tool(slug: &str, input: &Value, t: &str) -> Value {
             }
             json!({"items": v})
         }
-        "loc-link-markdown" => {
+        "extract-markdown-links" => {
             let include_images = bool_or(input, "include_images", false);
             let include_relative = bool_or(input, "include_relative", false);
             // Strip fenced code blocks before scanning Markdown links
@@ -576,7 +576,7 @@ pub(super) fn extract_tool(slug: &str, input: &Value, t: &str) -> Value {
             }
             json!({"items": items, "links": links})
         }
-        "loc-so-dien-thoai" => {
+        "extract-phone-numbers" => {
             let fmt = str_field(input, &["format"])
                 .unwrap_or("local")
                 .to_ascii_lowercase();
@@ -606,7 +606,7 @@ pub(super) fn extract_tool(slug: &str, input: &Value, t: &str) -> Value {
                 .collect();
             json!({"items": v})
         }
-        "loc-hashtag" => {
+        "extract-hashtags" => {
             let strip = bool_or(input, "strip_hash", false);
             let preserve_case = bool_or(input, "preserve_case", false);
             let allow_digits_only = bool_or(input, "allow_digits_only", true);
@@ -638,7 +638,7 @@ pub(super) fn extract_tool(slug: &str, input: &Value, t: &str) -> Value {
                 .collect();
             json!({"items": v})
         }
-        "loc-mention" => {
+        "extract-mentions" => {
             let strip = bool_or(input, "strip_at", false);
             let preserve_case = bool_or(input, "preserve_case", false);
             let mut seen = HashSet::new();
@@ -666,7 +666,7 @@ pub(super) fn extract_tool(slug: &str, input: &Value, t: &str) -> Value {
             json!({"items": v})
         }
         _ => {
-            // loc-so-tu-van-ban
+            // extract-numbers
             let locale = str_field(input, &["locale"])
                 .unwrap_or("")
                 .to_ascii_lowercase();

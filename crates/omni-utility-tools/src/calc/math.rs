@@ -322,7 +322,7 @@ fn from_roman(raw: &str) -> Result<i64> {
 
 pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
     let out = match slug {
-        "tinh-phan-tram" => {
+        "percentage-calculator" => {
             let a = num(input, &["a", "x", "value"], 0.0);
             let b = num(input, &["b", "y", "total"], 0.0);
             let mode = str_field(input, &["mode"]).unwrap_or("all");
@@ -351,7 +351,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
                 "sub": sub_res
             })
         }
-        "phan-tram-thay-doi" => {
+        "percentage-change-calculator" => {
             let old = num(input, &["old", "from"], 0.0);
             let new = num(input, &["new", "to"], 0.0);
             if old == 0.0 {
@@ -378,7 +378,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
                 "reverse_percent": round2(reverse_pct)
             })
         }
-        "tinh-trung-binh-cong" => {
+        "average-calculator" => {
             let mut nums = parse_locale_nums(input);
             if nums.is_empty() {
                 return Err(ToolError::field("values", "cần danh sách số"));
@@ -478,7 +478,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
                 "harmonic_mean": harm_mean
             })
         }
-        "trung-binh-co-trong-so" => {
+        "weighted-average-calculator" => {
             let mut pairs: Vec<(f64, f64)> = Vec::new();
             if let (Some(vs), Some(ws)) = (
                 input.get("values").and_then(Value::as_array),
@@ -522,7 +522,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
                 "details": pairs.iter().map(|(v, w)| json!({"value": v, "weight": w, "product": round4(v * w)})).collect::<Vec<_>>()
             })
         }
-        "tinh-ty-le" => {
+        "ratio-calculator" => {
             let mode = str_field(input, &["mode"]).unwrap_or("scale");
             let a = num(input, &["a"], 0.0);
             let b = num(input, &["b"], 0.0);
@@ -561,7 +561,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
                 "unit_ratio": format!("1:{}", round4(b / a))
             })
         }
-        "quy-tac-tam-suat" => {
+        "rule-of-three-calculator" => {
             let a = num(input, &["a"], 0.0);
             let b = num(input, &["b"], 0.0);
             let c = num(input, &["c"], 0.0);
@@ -580,7 +580,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
                 json!({"inverse": false, "x": round2(x), "exact": x, "ratio": format!("1:{}", b / a)})
             }
         }
-        "tinh-luy-thua" => {
+        "exponent-calculator" => {
             let base_raw = str_field(input, &["base", "a"]);
             let exp_raw = str_field(input, &["exponent", "n"]);
             if let (Some(bs), Some(es)) = (base_raw, exp_raw) {
@@ -615,7 +615,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
                 "nth_root": nth_root
             })
         }
-        "tinh-giai-thua" => {
+        "factorial-calculator" => {
             let n = int(input, &["n", "number"], 0);
             if !(0..=5000).contains(&n) {
                 return Err(ToolError::field("n", "n phải từ 0..5000"));
@@ -639,7 +639,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
                 "trailing_zeros": trailing_zeros
             })
         }
-        "tinh-phan-so" => {
+        "fraction-calculator" => {
             let op = str_field(input, &["op", "operation"])
                 .unwrap_or(
                     if input.get("c").is_some()
@@ -702,7 +702,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
                 "percent": round2(dec * 100.0)
             })
         }
-        "ucln-bcnn" => {
+        "gcd-lcm-calculator" => {
             let mut vals: Vec<BigUint> = Vec::new();
             if let Some(arr) = input
                 .get("numbers")
@@ -761,7 +761,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
                 "count": vals.len()
             })
         }
-        "tinh-logarit" => {
+        "logarithm-calculator" => {
             let x = num(input, &["x", "value"], 0.0);
             let base = if let Some(bs) = str_field(input, &["base"]) {
                 if bs.eq_ignore_ascii_case("e") {
@@ -789,7 +789,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
                 "log2": snap(x.log2())
             })
         }
-        "phep-chia-lay-du" => {
+        "modulo-calculator" => {
             let a = parse_bigint_str(input, &["a"], "0")?;
             let b = parse_bigint_str(input, &["b"], "1")?;
             if b.is_zero() {
@@ -817,7 +817,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
                 "truncated_quotient": to_j(&q_trunc)
             })
         }
-        "kiem-tra-so-nguyen-to" => {
+        "prime-checker" => {
             let n_bi = parse_bigint_str(input, &["n", "number"], "0")?;
             if n_bi < BigInt::zero() || n_bi > BigInt::from(u128::MAX) {
                 return Ok(ToolOutput::json(
@@ -889,19 +889,19 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
                 "next_prime": u128_j(next_prime)
             })
         }
-        "giai-phuong-trinh-bac-hai" => {
+        "quadratic-equation-solver" => {
             let a = num(input, &["a"], 0.0);
             let b = num(input, &["b"], 0.0);
             let c = num(input, &["c"], 0.0);
             if a == 0.0 {
                 if b == 0.0 {
                     if c == 0.0 {
-                        json!({"kind": "vo-so-nghiem"})
+                        json!({"kind": "infinite-solutions"})
                     } else {
-                        json!({"kind": "vo-nghiem"})
+                        json!({"kind": "no-solution"})
                     }
                 } else {
-                    json!({"kind": "bac-nhat", "x": -c / b})
+                    json!({"kind": "linear", "x": -c / b})
                 }
             } else {
                 let d = b * b - 4.0 * a * c;
@@ -911,7 +911,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
                 let vieta_prod = c / a;
                 if d.abs() < 1e-12 {
                     json!({
-                        "kind": "nghiem-kep",
+                        "kind": "double-root",
                         "delta": 0.0,
                         "x1": vx,
                         "x2": vx,
@@ -921,7 +921,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
                 } else if d < 0.0 {
                     let imag = (-d).sqrt() / (2.0 * a).abs();
                     json!({
-                        "kind": "nghiem-phuc",
+                        "kind": "complex-roots",
                         "delta": d,
                         "real": round4(vx),
                         "imag": round4(imag),
@@ -939,7 +939,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
                         ((-b + d.sqrt()) / (2.0 * a), (-b - d.sqrt()) / (2.0 * a))
                     };
                     json!({
-                        "kind": "hai-nghiem",
+                        "kind": "two-real-roots",
                         "delta": d,
                         "x1": x1,
                         "x2": x2,
@@ -949,7 +949,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
                 }
             }
         }
-        "doi-so-la-ma" => {
+        "roman-numeral-converter" => {
             if let Some(roman_in) = str_field(input, &["roman", "text"]) {
                 let t = roman_in.trim();
                 if let Ok(n) = t.parse::<i64>() {

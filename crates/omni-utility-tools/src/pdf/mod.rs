@@ -17,67 +17,67 @@ use serde_json::Value;
 use std::collections::HashSet;
 
 pub const SLUGS: &[&str] = &[
-    "gop-pdf",
-    "tach-pdf",
-    "quan-ly-trang-pdf",
-    "sap-xep-trang-pdf",
-    "xoa-trang-pdf",
-    "trich-trang-pdf",
-    "xoay-trang-pdf",
-    "dao-nguoc-trang-pdf",
-    "nhan-ban-trang-pdf",
-    "tach-trang-chan-le-pdf",
-    "xoa-trang-trong-pdf",
-    "xen-ke-trang-pdf",
-    "nen-pdf",
-    "so-sanh-pdf",
-    "chinh-sua-pdf",
-    "chu-thich-pdf",
-    "ky-ten-pdf",
-    "che-thong-tin-pdf",
-    "dat-mat-khau-pdf",
-    "go-mat-khau-pdf",
-    "gioi-han-quyen-pdf",
-    "doi-mat-khau-pdf",
-    "xoa-metadata-pdf",
-    "lam-phang-pdf",
-    "dem-trang-pdf",
-    "kich-thuoc-trang-pdf",
-    "phien-ban-pdf",
-    "cau-truc-pdf",
-    "phong-chu-pdf",
-    "phan-tich-dung-luong-pdf",
-    "soi-doi-tuong-pdf",
-    "kiem-tra-mau-pdf",
-    "tep-dinh-kem-pdf",
-    "pdf-sang-jpg",
-    "pdf-sang-png",
-    "pdf-sang-webp",
-    "chup-trang-pdf",
-    "trich-anh-tu-pdf",
-    "pdf-sang-van-ban",
-    "pdf-sang-html",
-    "dem-tu-pdf",
-    "danh-so-trang-pdf",
-    "dau-trang-chan-trang-pdf",
-    "danh-so-bates-pdf",
-    "dong-dau-ngay-pdf",
-    "chen-watermark-pdf",
-    "cat-le-pdf",
-    "doi-kho-giay-pdf",
-    "them-le-pdf",
-    "ghep-nhieu-trang-1-to-pdf",
-    "in-booklet-pdf",
-    "van-ban-sang-pdf",
-    "markdown-sang-pdf",
-    "html-sang-pdf",
-    "word-sang-pdf",
-    "powerpoint-sang-pdf",
-    "bo-cong-cu-pdf",
-    "doc-pdf",
-    "trinh-chieu-pdf",
-    "pdf-thanh-anh",
-    "anh-sang-pdf",
+    "merge-pdf",
+    "split-pdf",
+    "manage-pdf-pages",
+    "reorder-pdf-pages",
+    "delete-pdf-pages",
+    "extract-pdf-pages",
+    "rotate-pdf-pages",
+    "reverse-pdf-pages",
+    "duplicate-pdf-pages",
+    "split-pdf-odd-even",
+    "remove-blank-pdf-pages",
+    "interleave-pdf-pages",
+    "compress-pdf",
+    "compare-pdf",
+    "edit-pdf",
+    "annotate-pdf",
+    "sign-pdf",
+    "redact-pdf",
+    "protect-pdf",
+    "unlock-pdf",
+    "restrict-pdf-permissions",
+    "change-pdf-password",
+    "remove-pdf-metadata",
+    "flatten-pdf",
+    "count-pdf-pages",
+    "pdf-page-dimensions",
+    "pdf-version-checker",
+    "pdf-structure-inspector",
+    "pdf-font-inspector",
+    "pdf-size-analyzer",
+    "pdf-object-inspector",
+    "pdf-color-inspector",
+    "pdf-attachments",
+    "pdf-to-jpg",
+    "pdf-to-png",
+    "pdf-to-webp",
+    "snapshot-pdf-page",
+    "extract-pdf-images",
+    "pdf-to-text",
+    "pdf-to-html",
+    "count-pdf-words",
+    "number-pdf-pages",
+    "pdf-header-footer",
+    "pdf-bates-numbering",
+    "pdf-date-stamp",
+    "watermark-pdf",
+    "crop-pdf-margins",
+    "resize-pdf-pages",
+    "add-pdf-margins",
+    "pdf-nup-layout",
+    "pdf-booklet-imposition",
+    "text-to-pdf",
+    "markdown-to-pdf",
+    "html-to-pdf",
+    "word-to-pdf",
+    "powerpoint-to-pdf",
+    "pdf-toolkit",
+    "pdf-reader",
+    "pdf-presenter",
+    "pdf-to-images",
+    "images-to-pdf",
 ];
 
 pub(crate) const MAX_PAGE_RANGE: usize = 10_000;
@@ -373,62 +373,62 @@ pub(crate) fn unit_scale(unit: &str) -> f32 {
 /// Run a PDF tool.
 pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutput> {
     match slug {
-        "gop-pdf"
-        | "xen-ke-trang-pdf"
-        | "tach-pdf"
-        | "trich-trang-pdf"
-        | "quan-ly-trang-pdf"
-        | "sap-xep-trang-pdf"
-        | "xoa-trang-pdf"
-        | "dao-nguoc-trang-pdf"
-        | "nhan-ban-trang-pdf"
-        | "tach-trang-chan-le-pdf"
-        | "xoa-trang-trong-pdf"
-        | "xoay-trang-pdf" => pages::run_pages(slug, input, opts),
+        "merge-pdf"
+        | "interleave-pdf-pages"
+        | "split-pdf"
+        | "extract-pdf-pages"
+        | "manage-pdf-pages"
+        | "reorder-pdf-pages"
+        | "delete-pdf-pages"
+        | "reverse-pdf-pages"
+        | "duplicate-pdf-pages"
+        | "split-pdf-odd-even"
+        | "remove-blank-pdf-pages"
+        | "rotate-pdf-pages" => pages::run_pages(slug, input, opts),
 
-        "cat-le-pdf"
-        | "doi-kho-giay-pdf"
-        | "them-le-pdf"
-        | "ghep-nhieu-trang-1-to-pdf"
-        | "in-booklet-pdf" => layout::run_layout(slug, input, opts),
+        "crop-pdf-margins"
+        | "resize-pdf-pages"
+        | "add-pdf-margins"
+        | "pdf-nup-layout"
+        | "pdf-booklet-imposition" => layout::run_layout(slug, input, opts),
 
-        "go-mat-khau-pdf" | "dat-mat-khau-pdf" | "gioi-han-quyen-pdf" | "doi-mat-khau-pdf"
-        | "xoa-metadata-pdf" | "lam-phang-pdf" => crypto::run_security(slug, input, opts),
+        "unlock-pdf"
+        | "protect-pdf"
+        | "restrict-pdf-permissions"
+        | "change-pdf-password"
+        | "remove-pdf-metadata"
+        | "flatten-pdf" => crypto::run_security(slug, input, opts),
 
-        "van-ban-sang-pdf"
-        | "markdown-sang-pdf"
-        | "html-sang-pdf"
-        | "word-sang-pdf"
-        | "powerpoint-sang-pdf"
-        | "anh-sang-pdf" => create::run_create(slug, input, opts),
+        "text-to-pdf" | "markdown-to-pdf" | "html-to-pdf" | "word-to-pdf" | "powerpoint-to-pdf"
+        | "images-to-pdf" => create::run_create(slug, input, opts),
 
-        "chinh-sua-pdf"
-        | "chu-thich-pdf"
-        | "ky-ten-pdf"
-        | "che-thong-tin-pdf"
-        | "danh-so-trang-pdf"
-        | "dau-trang-chan-trang-pdf"
-        | "danh-so-bates-pdf"
-        | "dong-dau-ngay-pdf"
-        | "chen-watermark-pdf" => edit::run_edit(slug, input, opts),
+        "edit-pdf"
+        | "annotate-pdf"
+        | "sign-pdf"
+        | "redact-pdf"
+        | "number-pdf-pages"
+        | "pdf-header-footer"
+        | "pdf-bates-numbering"
+        | "pdf-date-stamp"
+        | "watermark-pdf" => edit::run_edit(slug, input, opts),
 
-        "nen-pdf"
-        | "dem-trang-pdf"
-        | "kich-thuoc-trang-pdf"
-        | "phien-ban-pdf"
-        | "cau-truc-pdf"
-        | "soi-doi-tuong-pdf"
-        | "phong-chu-pdf"
-        | "phan-tich-dung-luong-pdf"
-        | "kiem-tra-mau-pdf"
-        | "tep-dinh-kem-pdf"
-        | "so-sanh-pdf"
-        | "bo-cong-cu-pdf"
-        | "trinh-chieu-pdf"
-        | "doc-pdf" => inspect::run_inspect(slug, input, opts),
+        "compress-pdf"
+        | "count-pdf-pages"
+        | "pdf-page-dimensions"
+        | "pdf-version-checker"
+        | "pdf-structure-inspector"
+        | "pdf-object-inspector"
+        | "pdf-font-inspector"
+        | "pdf-size-analyzer"
+        | "pdf-color-inspector"
+        | "pdf-attachments"
+        | "compare-pdf"
+        | "pdf-toolkit"
+        | "pdf-presenter"
+        | "pdf-reader" => inspect::run_inspect(slug, input, opts),
 
-        "pdf-sang-jpg" | "pdf-sang-png" | "pdf-sang-webp" | "chup-trang-pdf" | "pdf-thanh-anh"
-        | "trich-anh-tu-pdf" | "pdf-sang-van-ban" | "pdf-sang-html" | "dem-tu-pdf" => {
+        "pdf-to-jpg" | "pdf-to-png" | "pdf-to-webp" | "snapshot-pdf-page" | "pdf-to-images"
+        | "extract-pdf-images" | "pdf-to-text" | "pdf-to-html" | "count-pdf-words" => {
             render::run_render(slug, input, opts)
         }
 
@@ -453,28 +453,28 @@ mod tests {
     #[test]
     fn vietnamese_unicode_stamps_edit_create_roundtrip() {
         let base = exec(
-            "van-ban-sang-pdf",
+            "text-to-pdf",
             json!({"text": "Xin chào Việt Nam: ă â đ ê ô ơ ư ế ệ ử ữ!"}),
         );
         let b64_pdf = STANDARD.encode(&base.artifacts[0].bytes);
 
         // Verify font check sees embedded TrueType font on inline /Resources!
-        let fonts = exec("phong-chu-pdf", json!({"file_base64": b64_pdf}));
+        let fonts = exec("pdf-font-inspector", json!({"file_base64": b64_pdf}));
         let f_arr = fonts.result["fonts"].as_array().expect("fonts");
         assert!(!f_arr.is_empty(), "expected non-empty fonts");
         assert!(f_arr.iter().any(|f| f["embedded"] == true));
 
         // Stamp Vietnamese watermark + header/footer + extract back cleanly!
         let wm = exec(
-            "chen-watermark-pdf",
+            "watermark-pdf",
             json!({"file_base64": b64_pdf, "text": "BẢN NHÁP ĐẶC BIỆT", "opacity": 0.3, "angle": 45}),
         );
         let hf = exec(
-            "dau-trang-chan-trang-pdf",
+            "pdf-header-footer",
             json!({"file_base64": STANDARD.encode(&wm.artifacts[0].bytes), "header_left": "Tài liệu · {n}/{total}", "footer_right": "Mật"}),
         );
         let txt = exec(
-            "pdf-sang-van-ban",
+            "pdf-to-text",
             json!({"file_base64": STANDARD.encode(&hf.artifacts[0].bytes)}),
         );
         let ext = txt.result["text"].as_str().unwrap_or("");
@@ -515,7 +515,7 @@ mod tests {
 
         // Encrypt with AES-256 (V5/R6).
         let enc = exec(
-            "dat-mat-khau-pdf",
+            "protect-pdf",
             json!({"file_base64": raw_b64, "password": "secret"}),
         );
         assert!(enc.result["algorithm"]
@@ -526,7 +526,7 @@ mod tests {
 
         // Extract text with password succeeds; wrong password fails!
         let dec_txt = exec(
-            "pdf-sang-van-ban",
+            "pdf-to-text",
             json!({"file_base64": enc_b64, "password": "secret"}),
         );
         assert!(dec_txt.result["text"]
@@ -534,7 +534,7 @@ mod tests {
             .unwrap()
             .contains("HELLO-AES256"));
         assert!(run(
-            "pdf-sang-van-ban",
+            "pdf-to-text",
             &json!({"file_base64": enc_b64, "password": "wrong"}),
             &ExecuteOptions::default()
         )
@@ -547,20 +547,20 @@ mod tests {
                 .is_ok());
         }
 
-        // gioi-han-quyen-pdf sets empty user password so readers/go-mat-khau-pdf open immediately.
+        // restrict-pdf-permissions sets empty user password so readers/unlock-pdf open immediately.
         let rest = exec(
-            "gioi-han-quyen-pdf",
+            "restrict-pdf-permissions",
             json!({"file_base64": raw_b64, "allow_print": false, "allow_copy": false}),
         );
         assert_eq!(rest.result["open_without_password"], true);
         let rest_b64 = STANDARD.encode(&rest.artifacts[0].bytes);
-        let unlocked = exec("go-mat-khau-pdf", json!({"file_base64": rest_b64}));
+        let unlocked = exec("unlock-pdf", json!({"file_base64": rest_b64}));
         assert_eq!(unlocked.result["decrypted"], true);
     }
 
     #[test]
     fn image_extract_flate_smask_indexed_and_compress() {
-        // Create RGBA PNG -> anh-sang-pdf -> trich-anh-tu-pdf -> nen-pdf
+        // Create RGBA PNG -> images-to-pdf -> extract-pdf-images -> compress-pdf
         let mut rgba = ::image::RgbaImage::new(64, 64);
         for (x, y, px) in rgba.enumerate_pixels_mut() {
             *px = ::image::Rgba([
@@ -575,11 +575,11 @@ mod tests {
             .write_to(&mut Cursor::new(&mut png_bytes), ::image::ImageFormat::Png)
             .unwrap();
         let pdf = exec(
-            "anh-sang-pdf",
+            "images-to-pdf",
             json!({"files": [{"file_base64": STANDARD.encode(&png_bytes)}]}),
         );
         let pdf_b64 = STANDARD.encode(&pdf.artifacts[0].bytes);
-        let ext = exec("trich-anh-tu-pdf", json!({"file_base64": pdf_b64}));
+        let ext = exec("extract-pdf-images", json!({"file_base64": pdf_b64}));
         assert_eq!(ext.result["images"], 1);
         assert_eq!(ext.artifacts[0].mime, "image/png");
         let extracted_img = ::image::load_from_memory(&ext.artifacts[0].bytes)
@@ -589,7 +589,7 @@ mod tests {
         assert!(extracted_img.get_pixel(8, 8).0[3] < 200);
 
         let comp = exec(
-            "nen-pdf",
+            "compress-pdf",
             json!({"file_base64": pdf_b64, "level": "strong", "max_dimension": 32}),
         );
         assert!(comp.result["after_bytes"].as_u64().unwrap() > 0);
@@ -606,13 +606,13 @@ mod tests {
             zw.finish().unwrap();
         }
         let docx_pdf = exec(
-            "word-sang-pdf",
+            "word-to-pdf",
             json!({"file_base64": STANDARD.encode(docx_buf.into_inner())}),
         );
         let b64_doc = STANDARD.encode(&docx_pdf.artifacts[0].bytes);
 
         let dup = exec(
-            "nhan-ban-trang-pdf",
+            "duplicate-pdf-pages",
             json!({"file_base64": b64_doc, "times": 4}),
         );
         assert_eq!(dup.result["pages"], 4);
@@ -625,35 +625,35 @@ mod tests {
         );
 
         let nup6 = exec(
-            "ghep-nhieu-trang-1-to-pdf",
+            "pdf-nup-layout",
             json!({"file_base64": STANDARD.encode(&dup.artifacts[0].bytes), "n": 6}),
         );
         assert_eq!(nup6.result["vector"], true);
         assert_eq!(nup6.result["n"], 6);
 
         let book = exec(
-            "in-booklet-pdf",
+            "pdf-booklet-imposition",
             json!({"file_base64": STANDARD.encode(&dup.artifacts[0].bytes)}),
         );
         assert_eq!(book.result["sheets"], 2);
         assert_eq!(book.result["vector"], true);
 
         let resized = exec(
-            "doi-kho-giay-pdf",
+            "resize-pdf-pages",
             json!({"file_base64": b64_doc, "paper_size": "A5"}),
         );
         assert_eq!(resized.result["vector"], true);
 
         let rot1 = exec(
-            "xoay-trang-pdf",
+            "rotate-pdf-pages",
             json!({"file_base64": b64_doc, "degrees": -90}),
         );
         let rot2 = exec(
-            "xoay-trang-pdf",
+            "rotate-pdf-pages",
             json!({"file_base64": STANDARD.encode(&rot1.artifacts[0].bytes), "degrees": -90}),
         );
         let dim = exec(
-            "kich-thuoc-trang-pdf",
+            "pdf-page-dimensions",
             json!({"file_base64": STANDARD.encode(&rot2.artifacts[0].bytes)}),
         );
         assert_eq!(dim.result["pages"][0]["rotate"], 180);
@@ -691,7 +691,7 @@ mod tests {
         doc.trailer.set("Root", cat);
         let flat_in = save(&mut doc).unwrap();
         let flat = exec(
-            "lam-phang-pdf",
+            "flatten-pdf",
             json!({"file_base64": STANDARD.encode(&flat_in)}),
         );
         assert_eq!(flat.result["flattened_annotations"], 1);
@@ -706,18 +706,18 @@ mod tests {
 
         // PII redaction test
         let pii_pdf = exec(
-            "van-ban-sang-pdf",
+            "text-to-pdf",
             json!({"text": "Email: alice@example.com Phone: 0912345678 CCCD: 079099001234"}),
         );
         let red_pii = exec(
-            "che-thong-tin-pdf",
+            "redact-pdf",
             json!({
                 "file_base64": STANDARD.encode(&pii_pdf.artifacts[0].bytes),
-                "pii": ["email", "phone", "cccd"]
+                "pii": ["email", "phone", "national_id"]
             }),
         );
         let after_pii = exec(
-            "pdf-sang-van-ban",
+            "pdf-to-text",
             json!({"file_base64": STANDARD.encode(&red_pii.artifacts[0].bytes)}),
         );
         let after_s = after_pii.result["text"].as_str().unwrap();

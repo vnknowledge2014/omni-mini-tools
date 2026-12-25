@@ -61,7 +61,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
     let bg_opt = str_field(input, &["background", "bg"]).and_then(|s| parse_color(s, 255));
 
     match slug {
-        "them-chu-thich-anh" => {
+        "annotate-image" => {
             let img = load(input, opts)?;
             let (iw, ih) = img.dimensions();
             let text = str_field(input, &["caption", "text"]).unwrap_or("");
@@ -225,7 +225,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 warnings: vec![],
             })
         }
-        "chen-chu-vao-anh" => {
+        "add-text-to-image" => {
             let img = load(input, opts)?;
             let (iw, ih) = img.dimensions();
             let mut layers: Vec<Value> = input
@@ -374,7 +374,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 warnings: vec![],
             })
         }
-        "tao-anh-meme" => {
+        "meme-generator" => {
             let img = load(input, opts)?;
             let (iw, ih) = img.dimensions();
             let uppercase = bool_or(input, "uppercase", true);
@@ -523,7 +523,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 warnings: vec![],
             })
         }
-        "dong-dau-anh" => {
+        "watermark-image" => {
             let files: Vec<Value> = if let Some(arr) = input.get("files").and_then(Value::as_array)
             {
                 arr.clone()
@@ -692,7 +692,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 warnings: vec![],
             })
         }
-        "che-thong-tin-anh" => {
+        "redact-image" => {
             let img = load(input, opts)?;
             let (iw, ih) = img.dimensions();
             let mut out = img.to_rgba8();
@@ -830,7 +830,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 warnings: vec![],
             })
         }
-        "ghep-nhieu-anh" | "ghep-anh-man-hinh-ngang" | "ghep-anh-man-hinh-doc" => {
+        "merge-images" | "stitch-images-horizontal" | "stitch-images-vertical" => {
             let files = input
                 .get("files")
                 .and_then(Value::as_array)
@@ -850,7 +850,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 return Err(ToolError::field("files", "không đọc được ảnh"));
             }
             let layout = str_field(input, &["layout", "direction", "mode"]).unwrap_or(match slug {
-                "ghep-anh-man-hinh-doc" => "vertical",
+                "stitch-images-vertical" => "vertical",
                 _ => "horizontal",
             });
             let gap = u64_or(input, "gap", 12).min(256) as u32;
@@ -1025,7 +1025,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 warnings: vec![],
             })
         }
-        "cat-anh-thanh-luoi" => {
+        "split-image-grid" => {
             let img = load(input, opts)?;
             let cols = u64_or(input, "columns", 3).clamp(1, 64) as u32;
             let rows = u64_or(input, "rows", 3).clamp(1, 64) as u32;
@@ -1068,7 +1068,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 warnings: vec![],
             })
         }
-        "tao-contact-sheet" => {
+        "contact-sheet-generator" => {
             let files = input
                 .get("files")
                 .and_then(Value::as_array)
@@ -1163,7 +1163,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 warnings: vec![],
             })
         }
-        "tao-sprite-sheet" => {
+        "sprite-sheet-generator" => {
             let files = input
                 .get("files")
                 .and_then(Value::as_array)

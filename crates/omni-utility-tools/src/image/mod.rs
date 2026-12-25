@@ -14,113 +14,113 @@ use omni_utility_core::{ErrorCode, ExecuteOptions, Result, ToolError, ToolOutput
 use serde_json::Value;
 
 pub const SLUGS: &[&str] = &[
-    "nen-anh",
-    "chuyen-dinh-dang-anh",
-    "doi-kich-thuoc-anh",
-    "them-chu-thich-anh",
-    "chen-chu-vao-anh",
-    "tao-anh-meme",
-    "dong-dau-anh",
-    "che-thong-tin-anh",
-    "ghep-nhieu-anh",
-    "ghep-anh-man-hinh-ngang",
-    "ghep-anh-man-hinh-doc",
-    "tao-contact-sheet",
-    "tao-sprite-sheet",
-    "cat-anh-thanh-luoi",
-    "xu-ly-anh-hang-loat",
-    "studio-anh-chup-man-hinh",
-    "khung-cua-so-macos",
-    "khung-cua-so-windows",
-    "mockup-trinh-duyet",
-    "mockup-dien-thoai",
-    "mockup-laptop",
-    "tao-favicon",
-    "tao-icon-ung-dung",
-    "anh-sang-ico",
-    "favicon-tu-chu",
-    "tao-anh-gia-lap",
-    "tao-hoa-tiet-svg",
-    "tao-nen-css",
-    "tao-mesh-gradient",
-    "tao-hinh-nen-gradient",
-    "tao-texture-nhieu",
-    "anh-sang-ascii",
-    "anh-sang-base64",
-    "ve-pixel-art",
-    "xem-metadata-anh",
-    "xoa-metadata-anh",
-    "xem-kich-thuoc-anh",
-    "trinh-xem-anh",
-    "so-sanh-hai-anh",
-    "lay-bang-mau-tu-anh",
-    "hut-mau-tu-anh",
-    "tach-chu-ky",
-    "chinh-sua-anh",
-    "avif-sang-jpg",
-    "avif-sang-png",
-    "bmp-sang-png",
-    "gif-sang-png",
-    "jpg-sang-png",
-    "jpg-sang-webp",
-    "png-sang-jpg",
-    "png-sang-webp",
-    "svg-sang-png",
-    "webp-sang-jpg",
-    "webp-sang-png",
-    "hieu-ung-anh",
-    "bo-loc-anh",
-    "anh-trang-den",
-    "anh-sepia",
-    "dao-mau-anh",
-    "lam-mo-anh",
-    "lam-net-anh",
-    "anh-dap-noi",
-    "tach-duong-vien-anh",
-    "giam-mau-anh",
-    "anh-solarize",
-    "anh-den-trang-nguong",
-    "anh-hai-tong-mau",
-    "doi-tong-mau-anh",
-    "chinh-gamma-anh",
-    "hieu-ung-toi-goc",
-    "them-hat-phim",
-    "anh-vo-diem-anh",
-    "anh-cham-in-luoi",
-    "anh-thanh-tranh-chi",
-    "phu-mau-anh",
-    "mo-phong-mu-mau-anh",
-    "cat-anh",
-    "cat-anh-tron",
-    "xoay-anh",
-    "lat-anh",
-    "bo-goc-anh",
-    "khung-vien-anh",
-    "cat-anh-hang-loat",
-    "doi-kich-thuoc-hang-loat",
-    "xoay-anh-hang-loat",
-    "bien-doi-anh",
-    "xoa-nen-anh",
-    "xoa-phong-xanh",
-    "xoa-nen-trang",
-    "toi-uu-anh-web",
-    "mo-phong-mu-mau",
-    "chup-anh-webcam",
-    "tao-gif-tu-anh",
-    "tach-khung-gif",
-    "chup-anh-ma-nguon",
-    "tao-anh-og",
-    "anh-bai-dang-instagram",
-    "anh-story-instagram",
-    "anh-bai-dang-x",
-    "anh-bia-x",
-    "anh-bai-dang-linkedin",
-    "anh-bia-linkedin",
-    "thumbnail-youtube",
-    "anh-bia-kenh-youtube",
-    "tao-anh-mang-xa-hoi",
-    "doi-co-anh-mang-xa-hoi",
-    "tao-anh-dai-dien",
+    "compress-image",
+    "convert-image-format",
+    "resize-image",
+    "annotate-image",
+    "add-text-to-image",
+    "meme-generator",
+    "watermark-image",
+    "redact-image",
+    "merge-images",
+    "stitch-images-horizontal",
+    "stitch-images-vertical",
+    "contact-sheet-generator",
+    "sprite-sheet-generator",
+    "split-image-grid",
+    "batch-image-processor",
+    "screenshot-studio",
+    "macos-window-frame",
+    "windows-window-frame",
+    "browser-mockup",
+    "phone-mockup",
+    "laptop-mockup",
+    "favicon-generator",
+    "app-icon-generator",
+    "image-to-ico",
+    "text-favicon-generator",
+    "placeholder-image-generator",
+    "svg-pattern-generator",
+    "css-pattern-background",
+    "mesh-gradient-generator",
+    "gradient-wallpaper-generator",
+    "noise-texture-generator",
+    "image-to-ascii",
+    "image-to-base64",
+    "pixel-art-drawer",
+    "image-metadata-viewer",
+    "remove-image-metadata",
+    "image-dimensions-viewer",
+    "image-viewer",
+    "compare-images",
+    "extract-image-palette",
+    "image-color-picker",
+    "extract-signature",
+    "image-editor",
+    "avif-to-jpg",
+    "avif-to-png",
+    "bmp-to-png",
+    "gif-to-png",
+    "jpg-to-png",
+    "jpg-to-webp",
+    "png-to-jpg",
+    "png-to-webp",
+    "svg-to-png",
+    "webp-to-jpg",
+    "webp-to-png",
+    "image-effects",
+    "image-filters",
+    "grayscale-image",
+    "sepia-image",
+    "invert-image-colors",
+    "blur-image",
+    "sharpen-image",
+    "emboss-image",
+    "edge-detect-image",
+    "posterize-image",
+    "solarize-image",
+    "threshold-image",
+    "duotone-image",
+    "hue-rotate-image",
+    "gamma-adjust-image",
+    "vignette-image",
+    "film-grain-image",
+    "pixelate-image",
+    "halftone-image",
+    "pencil-sketch-image",
+    "tint-image",
+    "simulate-image-colorblindness",
+    "crop-image",
+    "circle-crop-image",
+    "rotate-image",
+    "flip-image",
+    "round-image-corners",
+    "add-image-border",
+    "batch-crop-images",
+    "batch-resize-images",
+    "batch-rotate-images",
+    "transform-image",
+    "remove-image-background",
+    "chroma-key-image",
+    "remove-white-background",
+    "optimize-web-image",
+    "colorblindness-simulator",
+    "webcam-capture",
+    "images-to-gif",
+    "extract-gif-frames",
+    "code-snapshot",
+    "og-image-generator",
+    "instagram-post-image",
+    "instagram-story-image",
+    "x-post-image",
+    "x-banner-image",
+    "linkedin-post-image",
+    "linkedin-banner-image",
+    "youtube-thumbnail",
+    "youtube-channel-banner",
+    "social-image-designer",
+    "social-image-resizer",
+    "avatar-generator",
 ];
 
 /// Aspect-preserving cover crop exported for PDF and media modules.
@@ -131,118 +131,118 @@ pub fn fit_cover_public(img: &DynamicImage, w: u32, h: u32) -> DynamicImage {
 /// Run an image tool.
 pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutput> {
     match slug {
-        "nen-anh"
-        | "toi-uu-anh-web"
-        | "chuyen-dinh-dang-anh"
-        | "avif-sang-jpg"
-        | "avif-sang-png"
-        | "bmp-sang-png"
-        | "gif-sang-png"
-        | "jpg-sang-png"
-        | "jpg-sang-webp"
-        | "png-sang-jpg"
-        | "png-sang-webp"
-        | "svg-sang-png"
-        | "webp-sang-jpg"
-        | "webp-sang-png"
-        | "doi-kich-thuoc-anh" => codec_ops::run(slug, input, opts),
+        "compress-image"
+        | "optimize-web-image"
+        | "convert-image-format"
+        | "avif-to-jpg"
+        | "avif-to-png"
+        | "bmp-to-png"
+        | "gif-to-png"
+        | "jpg-to-png"
+        | "jpg-to-webp"
+        | "png-to-jpg"
+        | "png-to-webp"
+        | "svg-to-png"
+        | "webp-to-jpg"
+        | "webp-to-png"
+        | "resize-image" => codec_ops::run(slug, input, opts),
 
-        "them-chu-thich-anh"
-        | "chen-chu-vao-anh"
-        | "tao-anh-meme"
-        | "dong-dau-anh"
-        | "che-thong-tin-anh"
-        | "ghep-nhieu-anh"
-        | "ghep-anh-man-hinh-ngang"
-        | "ghep-anh-man-hinh-doc"
-        | "tao-contact-sheet"
-        | "tao-sprite-sheet"
-        | "cat-anh-thanh-luoi" => compose::run(slug, input, opts),
+        "annotate-image"
+        | "add-text-to-image"
+        | "meme-generator"
+        | "watermark-image"
+        | "redact-image"
+        | "merge-images"
+        | "stitch-images-horizontal"
+        | "stitch-images-vertical"
+        | "contact-sheet-generator"
+        | "sprite-sheet-generator"
+        | "split-image-grid" => compose::run(slug, input, opts),
 
-        "studio-anh-chup-man-hinh"
-        | "khung-cua-so-macos"
-        | "khung-cua-so-windows"
-        | "mockup-trinh-duyet"
-        | "mockup-dien-thoai"
-        | "mockup-laptop"
-        | "chup-anh-ma-nguon" => mockups::run(slug, input, opts),
+        "screenshot-studio"
+        | "macos-window-frame"
+        | "windows-window-frame"
+        | "browser-mockup"
+        | "phone-mockup"
+        | "laptop-mockup"
+        | "code-snapshot" => mockups::run(slug, input, opts),
 
-        "tao-favicon"
-        | "tao-icon-ung-dung"
-        | "anh-sang-ico"
-        | "favicon-tu-chu"
-        | "tao-anh-gia-lap"
-        | "tao-hoa-tiet-svg"
-        | "tao-nen-css"
-        | "tao-mesh-gradient"
-        | "tao-hinh-nen-gradient"
-        | "tao-texture-nhieu"
-        | "anh-sang-ascii"
-        | "anh-sang-base64"
-        | "ve-pixel-art"
-        | "tao-anh-og"
-        | "anh-bai-dang-instagram"
-        | "anh-story-instagram"
-        | "anh-bai-dang-x"
-        | "anh-bia-x"
-        | "anh-bai-dang-linkedin"
-        | "anh-bia-linkedin"
-        | "thumbnail-youtube"
-        | "anh-bia-kenh-youtube"
-        | "tao-anh-mang-xa-hoi"
-        | "doi-co-anh-mang-xa-hoi"
-        | "tao-anh-dai-dien" => generators::run(slug, input, opts),
+        "favicon-generator"
+        | "app-icon-generator"
+        | "image-to-ico"
+        | "text-favicon-generator"
+        | "placeholder-image-generator"
+        | "svg-pattern-generator"
+        | "css-pattern-background"
+        | "mesh-gradient-generator"
+        | "gradient-wallpaper-generator"
+        | "noise-texture-generator"
+        | "image-to-ascii"
+        | "image-to-base64"
+        | "pixel-art-drawer"
+        | "og-image-generator"
+        | "instagram-post-image"
+        | "instagram-story-image"
+        | "x-post-image"
+        | "x-banner-image"
+        | "linkedin-post-image"
+        | "linkedin-banner-image"
+        | "youtube-thumbnail"
+        | "youtube-channel-banner"
+        | "social-image-designer"
+        | "social-image-resizer"
+        | "avatar-generator" => generators::run(slug, input, opts),
 
-        "chinh-sua-anh"
-        | "hieu-ung-anh"
-        | "bo-loc-anh"
-        | "anh-trang-den"
-        | "anh-sepia"
-        | "dao-mau-anh"
-        | "lam-mo-anh"
-        | "lam-net-anh"
-        | "anh-dap-noi"
-        | "tach-duong-vien-anh"
-        | "giam-mau-anh"
-        | "anh-solarize"
-        | "anh-den-trang-nguong"
-        | "anh-hai-tong-mau"
-        | "doi-tong-mau-anh"
-        | "chinh-gamma-anh"
-        | "hieu-ung-toi-goc"
-        | "them-hat-phim"
-        | "anh-vo-diem-anh"
-        | "anh-cham-in-luoi"
-        | "anh-thanh-tranh-chi"
-        | "phu-mau-anh"
-        | "mo-phong-mu-mau-anh"
-        | "mo-phong-mu-mau" => filters::run(slug, input, opts),
+        "image-editor"
+        | "image-effects"
+        | "image-filters"
+        | "grayscale-image"
+        | "sepia-image"
+        | "invert-image-colors"
+        | "blur-image"
+        | "sharpen-image"
+        | "emboss-image"
+        | "edge-detect-image"
+        | "posterize-image"
+        | "solarize-image"
+        | "threshold-image"
+        | "duotone-image"
+        | "hue-rotate-image"
+        | "gamma-adjust-image"
+        | "vignette-image"
+        | "film-grain-image"
+        | "pixelate-image"
+        | "halftone-image"
+        | "pencil-sketch-image"
+        | "tint-image"
+        | "simulate-image-colorblindness"
+        | "colorblindness-simulator" => filters::run(slug, input, opts),
 
-        "cat-anh"
-        | "cat-anh-tron"
-        | "xoay-anh"
-        | "lat-anh"
-        | "bo-goc-anh"
-        | "khung-vien-anh"
-        | "cat-anh-hang-loat"
-        | "doi-kich-thuoc-hang-loat"
-        | "xoay-anh-hang-loat"
-        | "bien-doi-anh"
-        | "xu-ly-anh-hang-loat"
-        | "xoa-nen-anh"
-        | "xoa-phong-xanh"
-        | "xoa-nen-trang"
-        | "tach-chu-ky"
-        | "xem-metadata-anh"
-        | "xoa-metadata-anh"
-        | "xem-kich-thuoc-anh"
-        | "trinh-xem-anh"
-        | "so-sanh-hai-anh"
-        | "lay-bang-mau-tu-anh"
-        | "hut-mau-tu-anh"
-        | "chup-anh-webcam"
-        | "tao-gif-tu-anh"
-        | "tach-khung-gif" => transforms_bg::run(slug, input, opts),
+        "crop-image"
+        | "circle-crop-image"
+        | "rotate-image"
+        | "flip-image"
+        | "round-image-corners"
+        | "add-image-border"
+        | "batch-crop-images"
+        | "batch-resize-images"
+        | "batch-rotate-images"
+        | "transform-image"
+        | "batch-image-processor"
+        | "remove-image-background"
+        | "chroma-key-image"
+        | "remove-white-background"
+        | "extract-signature"
+        | "image-metadata-viewer"
+        | "remove-image-metadata"
+        | "image-dimensions-viewer"
+        | "image-viewer"
+        | "compare-images"
+        | "extract-image-palette"
+        | "image-color-picker"
+        | "webcam-capture"
+        | "images-to-gif"
+        | "extract-gif-frames" => transforms_bg::run(slug, input, opts),
 
         _ => Err(ToolError::new(
             ErrorCode::NotFound,
@@ -287,13 +287,13 @@ mod tests {
         }
         let b64 = make_png(img);
         let lossy = run(
-            "jpg-sang-webp",
+            "jpg-to-webp",
             &json!({"file_base64": b64, "quality": 50}),
             &ExecuteOptions::default(),
         )
         .unwrap();
         let lossless = run(
-            "jpg-sang-webp",
+            "jpg-to-webp",
             &json!({"file_base64": b64, "quality": 100}),
             &ExecuteOptions::default(),
         )
@@ -314,7 +314,7 @@ mod tests {
             ]);
         }
         let webp_alpha = run(
-            "png-sang-webp",
+            "png-to-webp",
             &json!({"file_base64": make_png(trans_grad), "quality": 70}),
             &ExecuteOptions::default(),
         )
@@ -326,7 +326,7 @@ mod tests {
         // Transparent RGBA -> JPEG must composite onto white, NOT black
         let trans = RgbaImage::from_pixel(16, 16, Rgba([0, 0, 0, 0]));
         let jpg_out = run(
-            "png-sang-jpg",
+            "png-to-jpg",
             &json!({"file_base64": make_png(trans)}),
             &ExecuteOptions::default(),
         )
@@ -340,7 +340,7 @@ mod tests {
     fn svg_renders_vietnamese_text_not_blank() {
         let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="240" height="80"><rect width="240" height="80" fill="#ffffff"/><text x="20" y="50" font-size="28" fill="#000000">Xin chào Việt Nam</text></svg>"##;
         let out = run(
-            "svg-sang-png",
+            "svg-to-png",
             &json!({"svg": svg}),
             &ExecuteOptions::default(),
         )
@@ -366,7 +366,7 @@ mod tests {
             .write_to(&mut Cursor::new(&mut avif_bytes), ImageFormat::Avif)
             .unwrap();
         let out = run(
-            "avif-sang-png",
+            "avif-to-png",
             &json!({"file_base64": STANDARD.encode(&avif_bytes)}),
             &ExecuteOptions::default(),
         )
@@ -389,7 +389,7 @@ mod tests {
         }
         let b64 = make_png(img);
         let nobg = run(
-            "xoa-nen-anh",
+            "remove-image-background",
             &json!({"file_base64": b64}),
             &ExecuteOptions::default(),
         )
@@ -401,7 +401,7 @@ mod tests {
         assert_eq!(dec.get_pixel(16, 16)[3], 255);
 
         let sig = run(
-            "tach-chu-ky",
+            "extract-signature",
             &json!({"file_base64": b64, "padding": 4}),
             &ExecuteOptions::default(),
         )
@@ -418,7 +418,7 @@ mod tests {
         let img = RgbaImage::from_pixel(32, 32, Rgba([30, 144, 255, 255]));
         let b64 = make_png(img);
         let ico_res = run(
-            "anh-sang-ico",
+            "image-to-ico",
             &json!({"file_base64": b64, "sizes": [16, 32, 48]}),
             &ExecuteOptions::default(),
         )
@@ -427,7 +427,7 @@ mod tests {
         assert_eq!(u16::from_le_bytes([ico_bytes[4], ico_bytes[5]]), 3);
 
         let sprite = run(
-            "tao-sprite-sheet",
+            "sprite-sheet-generator",
             &json!({"files": [
                 {"name": "hero.png", "file_base64": b64},
                 {"name": "coin.png", "file_base64": b64}
@@ -441,7 +441,7 @@ mod tests {
         assert_eq!(sprite.artifacts[2].mime, "application/json");
 
         let cvd = run(
-            "mo-phong-mu-mau",
+            "colorblindness-simulator",
             &json!({"palette": ["#ef4444", "#22c55e", "#0f172a"]}),
             &ExecuteOptions::default(),
         )
@@ -476,7 +476,7 @@ mod tests {
         let mut hashes = std::collections::HashSet::new();
         for preset in presets {
             let out = run(
-                "bo-loc-anh",
+                "image-filters",
                 &json!({"file_base64": b64, "preset": preset}),
                 &ExecuteOptions::default(),
             )
@@ -486,7 +486,7 @@ mod tests {
         assert_eq!(hashes.len(), presets.len(), "film presets collided");
 
         let sketch = run(
-            "anh-thanh-tranh-chi",
+            "pencil-sketch-image",
             &json!({"file_base64": b64, "colored": true, "radius": 4.0}),
             &ExecuteOptions::default(),
         )
@@ -495,7 +495,7 @@ mod tests {
 
         for dither in ["floyd-steinberg", "atkinson", "ordered"] {
             let q = run(
-                "giam-mau-anh",
+                "posterize-image",
                 &json!({"file_base64": b64, "levels": 4, "dither": dither}),
                 &ExecuteOptions::default(),
             )
@@ -504,7 +504,7 @@ mod tests {
         }
 
         let edited = run(
-            "chinh-sua-anh",
+            "image-editor",
             &json!({
                 "file_base64": b64,
                 "operations": [
@@ -532,7 +532,7 @@ mod tests {
 
         // Width-only resize preserves 2:1 aspect ratio
         let r = run(
-            "doi-kich-thuoc-anh",
+            "resize-image",
             &json!({"file_base64": b64, "width": 32}),
             &ExecuteOptions::default(),
         )
@@ -542,7 +542,7 @@ mod tests {
 
         // Arbitrary rotation expands bounding box
         let rot = run(
-            "xoay-anh",
+            "rotate-image",
             &json!({"file_base64": b64, "angle_deg": 45.0}),
             &ExecuteOptions::default(),
         )
@@ -551,7 +551,7 @@ mod tests {
 
         // Anti-aliased SDF rounded corners produce partial coverage alpha
         let rounded = run(
-            "bo-goc-anh",
+            "round-image-corners",
             &json!({"file_base64": b64, "radius": 14}),
             &ExecuteOptions::default(),
         )
@@ -564,7 +564,7 @@ mod tests {
 
         // Batch transforms actually transform
         let batch_rot = run(
-            "xoay-anh-hang-loat",
+            "batch-rotate-images",
             &json!({"files": [{"name": "a.png", "file_base64": b64}, {"name": "b.png", "file_base64": b64}], "degrees": 90}),
             &ExecuteOptions::default(),
         )
@@ -574,7 +574,7 @@ mod tests {
         assert_eq!(r0.dimensions(), (32, 64));
 
         let xform = run(
-            "bien-doi-anh",
+            "transform-image",
             &json!({"file_base64": b64, "degrees": 90, "aspect": "1:1"}),
             &ExecuteOptions::default(),
         )
@@ -584,12 +584,12 @@ mod tests {
 
         // 6 mockups produce distinct outputs
         let mockup_slugs = [
-            "studio-anh-chup-man-hinh",
-            "khung-cua-so-macos",
-            "khung-cua-so-windows",
-            "mockup-trinh-duyet",
-            "mockup-dien-thoai",
-            "mockup-laptop",
+            "screenshot-studio",
+            "macos-window-frame",
+            "windows-window-frame",
+            "browser-mockup",
+            "phone-mockup",
+            "laptop-mockup",
         ];
         let mut mset = std::collections::HashSet::new();
         for ms in mockup_slugs {
@@ -602,7 +602,7 @@ mod tests {
     #[test]
     fn code_snapshot_icons_patterns_social_and_pixel_art() {
         let code_out = run(
-            "chup-anh-ma-nguon",
+            "code-snapshot",
             &json!({"code": "fn main() {\n    let x = \"xin chào\";\n    // comment\n}", "language": "rust"}),
             &ExecuteOptions::default(),
         )
@@ -611,7 +611,7 @@ mod tests {
 
         // Pixel art keeps null/empty transparent
         let pix = run(
-            "ve-pixel-art",
+            "pixel-art-drawer",
             &json!({"grid": [[null, "#ff0000"], ["", "#00ff00"]], "scale": 4}),
             &ExecuteOptions::default(),
         )
@@ -625,7 +625,7 @@ mod tests {
         // App icon generates ZIP with iOS Contents.json and Android mipmap
         let src = make_png(RgbaImage::from_pixel(64, 64, Rgba([15, 118, 110, 255])));
         let app_icons = run(
-            "tao-icon-ung-dung",
+            "app-icon-generator",
             &json!({"file_base64": src}),
             &ExecuteOptions::default(),
         )
@@ -640,7 +640,7 @@ mod tests {
 
         // Avatar crops to circle
         let av = run(
-            "tao-anh-dai-dien",
+            "avatar-generator",
             &json!({"file_base64": src, "size": 128}),
             &ExecuteOptions::default(),
         )
@@ -652,7 +652,7 @@ mod tests {
 
         // OG compositing with bg image + badge + title
         let og = run(
-            "tao-anh-og",
+            "og-image-generator",
             &json!({"file_base64": src, "title": "Tiêu đề Tiếng Việt", "badge": "NEW", "footer": "example.com"}),
             &ExecuteOptions::default(),
         )

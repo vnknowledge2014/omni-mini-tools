@@ -266,7 +266,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn ngc_stdio_duplex_describe_health_and_query_dem_tu_roundtrip() {
+    async fn ngc_stdio_duplex_describe_health_and_query_word_count_roundtrip() {
         let dir = tempfile::tempdir().unwrap();
         let store = Arc::new(OmniUtilityArtifactStore::new(dir.path()).unwrap());
         let redactor = Arc::new(Redactor::default());
@@ -288,7 +288,7 @@ mod tests {
         drop(all_client);
         assert!(all_srv.await.unwrap().is_ok());
 
-        // Full NDJSON-RPC 2.0 roundtrip on `all` (527 ops): Health, Describe, Query(dem_tu).
+        // Full NDJSON-RPC 2.0 roundtrip on `all` (527 ops): Health, Describe, Query(word_counter).
         let conn = build_ngc_connector(Some("all"), store, redactor).unwrap();
         let core = build_ngc_server_core(conn);
         let (client_io, server_io) = tokio::io::duplex(256 * 1024);
@@ -309,7 +309,7 @@ mod tests {
                 "id": 3,
                 "method": "gap.ngc.Query",
                 "params": {
-                    "operation": "dem_tu",
+                    "operation": "word_counter",
                     "arguments": { "input": { "text": "xin chào thế giới" } }
                 }
             }),
@@ -350,7 +350,7 @@ mod tests {
             527
         );
 
-        // 3. Query dem_tu
+        // 3. Query word_counter
         cli_w
             .write_all(format!("{}\n", requests[2]).as_bytes())
             .await
@@ -383,7 +383,7 @@ mod tests {
         }
         assert!(
             saw_words_4,
-            "expected dem_tu result words == 4, saw: {seen:?}"
+            "expected word_counter result words == 4, saw: {seen:?}"
         );
 
         cli_w.shutdown().await.unwrap();

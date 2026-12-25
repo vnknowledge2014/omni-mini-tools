@@ -1023,31 +1023,31 @@ const VIETQR_BANKS: &[VietQrBank] = &[
 ];
 
 pub const SLUGS: &[&str] = &[
-    "ma-hoa-tep",
-    "giai-ma-tep",
-    "so-sanh-hai-tep",
-    "tim-tep-trung-lap",
-    "doi-ten-tep-hang-loat",
-    "nhan-dien-loai-tep",
-    "kiem-tra-tep",
-    "phan-tich-dung-luong",
-    "xem-cau-truc-thu-muc",
-    "tao-tep-zip",
-    "xem-noi-dung-zip",
-    "giai-nen-zip",
-    "tao-cum-mat-khau",
-    "tao-ma-pin",
-    "xem-exif-anh",
-    "xoa-exif-anh",
-    "tao-mat-khau",
-    "ma-qr",
-    "tao-ma-qr-chuyen-nghiep",
-    "quet-ma-qr",
-    "tao-ma-vach",
-    "tao-ma-ean",
-    "tao-ma-upc",
-    "qr-danh-thiep",
-    "qr-wifi",
+    "encrypt-file",
+    "decrypt-file",
+    "compare-files",
+    "find-duplicate-files",
+    "batch-rename-files",
+    "detect-file-type",
+    "inspect-file",
+    "analyze-storage-size",
+    "directory-tree-viewer",
+    "create-zip",
+    "list-zip-contents",
+    "extract-zip",
+    "passphrase-generator",
+    "pin-generator",
+    "image-exif-viewer",
+    "remove-image-exif",
+    "password-generator",
+    "qr-generator",
+    "pro-qr-generator",
+    "qr-barcode-scanner",
+    "barcode-generator",
+    "ean-barcode-generator",
+    "upc-barcode-generator",
+    "vcard-qr-generator",
+    "wifi-qr-generator",
     "vietqr",
 ];
 
@@ -1542,7 +1542,7 @@ fn scan_webp_xmp(data: &[u8]) -> Option<String> {
     None
 }
 
-/// Public EXIF extraction helper consumed by `image.rs` (`xem-metadata-anh`).
+/// Public EXIF extraction helper consumed by `image.rs` (`image-metadata-viewer`).
 pub fn exif_json_public(data: &[u8]) -> Result<Value> {
     exif_json(data)
 }
@@ -2735,7 +2735,7 @@ impl TreeNode {
 /// Run a file/QR/barcode tool.
 pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutput> {
     let out: Value = match slug {
-        "ma-hoa-tep" => {
+        "encrypt-file" => {
             let data = bytes(input, opts)?;
             let pw = password(input)?;
             let orig_name = file_name(input, "file");
@@ -2759,7 +2759,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 warnings: vec![],
             });
         }
-        "giai-ma-tep" => {
+        "decrypt-file" => {
             let data = bytes(input, opts)?;
             let pw = password(input)?;
             let format_tag = if data.starts_with(b"OMNIUENC") {
@@ -2794,7 +2794,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 warnings: vec![],
             });
         }
-        "so-sanh-hai-tep" => {
+        "compare-files" => {
             let a = match bytes_field(input, "left", Some("left_path"), opts) {
                 Ok(b) => b,
                 Err(e) if e.code == ErrorCode::NetworkDenied || e.code == ErrorCode::TooLarge => {
@@ -2905,7 +2905,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 "text_diff": text_diff,
             })
         }
-        "tim-tep-trung-lap" => {
+        "find-duplicate-files" => {
             let mut entries: Vec<(String, Vec<u8>)> = Vec::new();
             let mut errors = Vec::new();
             if let Some(dir) = str_field(input, &["dir", "path"]) {
@@ -3002,7 +3002,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 "csv": csv_lines.join("\n"),
             })
         }
-        "doi-ten-tep-hang-loat" => {
+        "batch-rename-files" => {
             let file_objs = input.get("files").and_then(Value::as_array).cloned();
             let names: Vec<String> = if let Some(arr) = input.get("names").and_then(Value::as_array)
             {
@@ -3174,7 +3174,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
             }
             json!({"mapping": mapping})
         }
-        "nhan-dien-loai-tep" => {
+        "detect-file-type" => {
             let data = bytes(input, opts)?;
             let fname = str_field(input, &["filename", "name"]);
             let kind = detect_file_kind(&data, fname);
@@ -3204,7 +3204,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 "warning": warning,
             })
         }
-        "kiem-tra-tep" => {
+        "inspect-file" => {
             let data = bytes(input, opts)?;
             let fname = str_field(input, &["filename", "name"]);
             let kind = detect_file_kind(&data, fname);
@@ -3318,7 +3318,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 "container": container,
             })
         }
-        "phan-tich-dung-luong" => {
+        "analyze-storage-size" => {
             let mut entries: Vec<(String, u64)> = Vec::new();
             if let Some(dir) = str_field(input, &["dir", "path"]) {
                 if !opts.allow_fs {
@@ -3430,7 +3430,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 "csv": csv_lines.join("\n"),
             })
         }
-        "xem-cau-truc-thu-muc" => {
+        "directory-tree-viewer" => {
             let mut entries: Vec<(String, u64)> = Vec::new();
             if let Some(dir) = str_field(input, &["dir", "path"]) {
                 if !opts.allow_fs {
@@ -3498,7 +3498,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 "total_bytes": root.total_size,
             })
         }
-        "tao-tep-zip" => {
+        "create-zip" => {
             let files = input
                 .get("files")
                 .and_then(Value::as_array)
@@ -3579,7 +3579,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 warnings,
             });
         }
-        "xem-noi-dung-zip" => {
+        "list-zip-contents" => {
             let data = bytes(input, opts)?;
             let mut archive = zip::ZipArchive::new(Cursor::new(data))
                 .map_err(|e| ToolError::new(ErrorCode::DecodeError, e.to_string()))?;
@@ -3688,7 +3688,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 "comment": (!comment.is_empty()).then_some(comment),
             })
         }
-        "giai-nen-zip" => {
+        "extract-zip" => {
             const MAX_EXTRACT_FILES: usize = 2000;
             let data = bytes(input, opts)?;
             let mut archive = zip::ZipArchive::new(Cursor::new(data))
@@ -3789,7 +3789,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 warnings,
             });
         }
-        "tao-cum-mat-khau" => {
+        "passphrase-generator" => {
             let word_count = u64_or(input, "words", 4).clamp(3, 16) as usize;
             let count = u64_or(input, "count", 1).clamp(1, 50) as usize;
             let sep = str_field(input, &["separator", "sep"]).unwrap_or("-");
@@ -3864,7 +3864,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 "crack_time": crack_time_estimate(bits),
             })
         }
-        "tao-ma-pin" => {
+        "pin-generator" => {
             if let Some(check_pin) = str_field(input, &["check", "pin"]) {
                 let weak_reason = is_weak_pin(check_pin);
                 let digits_only = check_pin.bytes().all(|b| b.is_ascii_digit());
@@ -3906,7 +3906,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 "crack_time": crack_time_estimate(bits),
             })
         }
-        "tao-mat-khau" => {
+        "password-generator" => {
             let len = u64_or(input, "length", 16).clamp(4, 128) as usize;
             let count = u64_or(input, "count", 1).clamp(1, 100) as usize;
             let use_lower = bool_flex(input, "lower", true);
@@ -3994,11 +3994,11 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 "crack_time": crack_time_estimate(bits),
             })
         }
-        "xem-exif-anh" => {
+        "image-exif-viewer" => {
             let data = bytes(input, opts)?;
             inspect_exif_full(&data)
         }
-        "xoa-exif-anh" => {
+        "remove-image-exif" => {
             let data = bytes(input, opts)?;
             let (cleaned, mime, default_name) = if data.starts_with(&[0xFF, 0xD8]) {
                 (jpeg_without_metadata(&data)?, "image/jpeg", "clean.jpg")
@@ -4023,12 +4023,12 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 warnings: vec![],
             });
         }
-        "tao-ma-qr-chuyen-nghiep" => return crate::qr_pro::run(input, opts),
-        "ma-qr" | "qr-danh-thiep" | "qr-wifi" | "vietqr" => {
+        "pro-qr-generator" => return crate::qr_pro::run(input, opts),
+        "qr-generator" | "vcard-qr-generator" | "wifi-qr-generator" | "vietqr" => {
             let mut extra_result = serde_json::Map::new();
             let mut extra_artifacts = Vec::new();
             let text = match slug {
-                "qr-wifi" => {
+                "wifi-qr-generator" => {
                     let ssid = str_field(input, &["ssid", "network"])
                         .map(str::trim)
                         .filter(|s| !s.is_empty())
@@ -4051,7 +4051,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                         format!("WIFI:T:{security};S:{ssid_esc};P:{pass_esc};H:{h_str};;")
                     }
                 }
-                "qr-danh-thiep" => {
+                "vcard-qr-generator" => {
                     let vcf = build_vcard_3(input);
                     let vcf_stem = str_field(input, &["filename", "file_name"])
                         .filter(|s| !s.trim().is_empty())
@@ -4167,12 +4167,12 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 eye_color,
             };
             let (svg, png, modules) = qr_build(&text, &qr_opts)?;
-            let default_stem = if slug == "qr-danh-thiep" {
+            let default_stem = if slug == "vcard-qr-generator" {
                 "qrcode"
             } else {
                 "qr"
             };
-            let name_keys: &[&str] = if matches!(slug, "qr-danh-thiep" | "vietqr") {
+            let name_keys: &[&str] = if matches!(slug, "vcard-qr-generator" | "vietqr") {
                 &["filename", "file_name"]
             } else {
                 &["filename", "name", "file_name"]
@@ -4213,7 +4213,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 warnings: vec![],
             });
         }
-        "quet-ma-qr" => {
+        "qr-barcode-scanner" => {
             use rxing::{
                 common::HybridBinarizer,
                 multi::{GenericMultipleBarcodeReader, MultipleBarcodeReader as _},
@@ -4318,15 +4318,15 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 "codes": codes,
             })
         }
-        "tao-ma-vach" | "tao-ma-ean" | "tao-ma-upc" => {
+        "barcode-generator" | "ean-barcode-generator" | "upc-barcode-generator" => {
             let raw_data = str_field(input, &["text", "value", "code"])
                 .map(str::trim)
                 .filter(|s| !s.is_empty())
                 .ok_or_else(|| ToolError::field("text", "thiếu nội dung"))?;
 
             let default_fmt = match slug {
-                "tao-ma-ean" => "EAN13",
-                "tao-ma-upc" => "UPCA",
+                "ean-barcode-generator" => "EAN13",
+                "upc-barcode-generator" => "UPCA",
                 _ => "CODE128",
             };
             let fmt_str = str_field(input, &["format", "type", "symbology"]).unwrap_or(default_fmt);
@@ -4513,7 +4513,7 @@ mod tests {
         let opts = ExecuteOptions::default();
         for lang in ["en", "vi", "mixed"] {
             let res = run(
-                "tao-cum-mat-khau",
+                "passphrase-generator",
                 &json!({"words": 5, "lang": lang, "capitalize": true, "add_number": true, "add_symbol": true, "count": 2}),
                 &opts,
             )
@@ -4526,7 +4526,7 @@ mod tests {
     fn omniuenc_file_encryption_and_legacy_fallback() {
         let opts = ExecuteOptions::default();
         let err = run(
-            "ma-hoa-tep",
+            "encrypt-file",
             &json!({"file_base64": b64(b"hello"), "password": ""}),
             &opts,
         )
@@ -4534,7 +4534,7 @@ mod tests {
         assert_eq!(err.code, ErrorCode::InvalidArgument);
 
         let enc = run(
-            "ma-hoa-tep",
+            "encrypt-file",
             &json!({"file_base64": b64(b"secret payload 123"), "filename": "secret-report.txt", "password": "strong-password"}),
             &opts,
         )
@@ -4544,7 +4544,7 @@ mod tests {
         assert_eq!(enc.result["iterations"], 310_000);
 
         let dec = run(
-            "giai-ma-tep",
+            "decrypt-file",
             &json!({"file_base64": b64(&enc.artifacts[0].bytes), "password": "strong-password"}),
             &opts,
         )
@@ -4555,7 +4555,7 @@ mod tests {
 
         let legacy = crate::crypto::encrypt_bytes("legacy-pw", b"legacy bytes").expect("legacy");
         let dec_leg = run(
-            "giai-ma-tep",
+            "decrypt-file",
             &json!({"file_base64": b64(&legacy), "filename": "old.txt.omnienc", "password": "legacy-pw"}),
             &opts,
         )
@@ -4588,8 +4588,12 @@ mod tests {
         // SOS + scan data + EOI
         jpg.extend_from_slice(&[0xFF, 0xDA, 0x00, 0x04, 0x01, 0x02, 0xAA, 0xBB, 0xFF, 0xD9]);
 
-        let out_jpg =
-            run("xoa-exif-anh", &json!({"file_base64": b64(&jpg)}), &opts).expect("jpeg strip");
+        let out_jpg = run(
+            "remove-image-exif",
+            &json!({"file_base64": b64(&jpg)}),
+            &opts,
+        )
+        .expect("jpeg strip");
         assert_eq!(out_jpg.artifacts[0].mime, "image/jpeg");
         let cleaned_jpg = &out_jpg.artifacts[0].bytes;
         assert!(cleaned_jpg.windows(4).any(|w| w == b"JFIF"));
@@ -4627,8 +4631,12 @@ mod tests {
         let rsz = (webp.len() - 8) as u32;
         webp[4..8].copy_from_slice(&rsz.to_le_bytes());
 
-        let out_webp =
-            run("xoa-exif-anh", &json!({"file_base64": b64(&webp)}), &opts).expect("webp strip");
+        let out_webp = run(
+            "remove-image-exif",
+            &json!({"file_base64": b64(&webp)}),
+            &opts,
+        )
+        .expect("webp strip");
         assert_eq!(out_webp.artifacts[0].mime, "image/webp");
         let cw = &out_webp.artifacts[0].bytes;
         assert!(!cw.windows(4).any(|w| w == b"EXIF" || w == b"XMP "));
@@ -4639,7 +4647,7 @@ mod tests {
 
         // Unsupported format returns ErrorCode::UnsupportedFormat
         let err = run(
-            "xoa-exif-anh",
+            "remove-image-exif",
             &json!({"file_base64": b64(b"II*\x00tiff-data")}),
             &opts,
         )
@@ -4682,7 +4690,7 @@ mod tests {
     fn qr_wifi_vcard_barcodes_and_scanner() {
         let opts = ExecuteOptions::default();
         let wifi = run(
-            "qr-wifi",
+            "wifi-qr-generator",
             &json!({"ssid": "Cafe:Wi;Fi", "password": "a\\b\"c;d", "security": "WPA", "hidden": true}),
             &opts,
         )
@@ -4691,7 +4699,7 @@ mod tests {
         assert!(wp.contains("WIFI:T:WPA;S:Cafe\\:Wi\\;Fi;P:a\\\\b\\\"c\\;d;H:true;;"));
 
         let vcard = run(
-            "qr-danh-thiep",
+            "vcard-qr-generator",
             &json!({
                 "name": "Nguyễn Văn An",
                 "org": "Infinite Agent Labs",
@@ -4712,13 +4720,18 @@ mod tests {
         assert_eq!(vcard.artifacts[1].filename, "qrcode.svg");
         assert_eq!(vcard.artifacts[2].filename, "vcard.vcf");
 
-        let ean = run("tao-ma-ean", &json!({"text": "893850597001"}), &opts).expect("ean893");
+        let ean = run(
+            "ean-barcode-generator",
+            &json!({"text": "893850597001"}),
+            &opts,
+        )
+        .expect("ean893");
         assert_eq!(ean.result["code"], "8938505970011");
         assert_eq!(ean.result["is_gs1_vietnam"], true);
         assert_eq!(ean.artifacts.len(), 2);
 
         let scanned = run(
-            "quet-ma-qr",
+            "qr-barcode-scanner",
             &json!({"file_base64": b64(&ean.artifacts[0].bytes)}),
             &opts,
         )
@@ -4742,7 +4755,7 @@ mod tests {
             zw.finish().unwrap();
         }
         let ext = run(
-            "giai-nen-zip",
+            "extract-zip",
             &json!({"file_base64": b64(&zbuf.into_inner())}),
             &opts,
         )
@@ -4753,7 +4766,7 @@ mod tests {
 
         // Compare prefix mismatch
         let cmp = run(
-            "so-sanh-hai-tep",
+            "compare-files",
             &json!({"left": b64(b"abc"), "right": b64(b"abcdef")}),
             &opts,
         )
@@ -4764,7 +4777,7 @@ mod tests {
 
         // Tree deduplication & root files
         let tree = run(
-            "xem-cau-truc-thu-muc",
+            "directory-tree-viewer",
             &json!({"paths": ["README.md", "a/b/1.txt", "a/b/2.txt"]}),
             &opts,
         )
@@ -4775,7 +4788,7 @@ mod tests {
 
         // Inspect entropy & hex header
         let insp = run(
-            "kiem-tra-tep",
+            "inspect-file",
             &json!({"file_base64": b64(b"hello\nworld")}),
             &opts,
         )
@@ -4788,9 +4801,14 @@ mod tests {
             .starts_with("68656c6c6f"));
 
         // Password class guarantee & PIN weak check
-        let pw = run("tao-mat-khau", &json!({"length": 12, "count": 5}), &opts).unwrap();
+        let pw = run(
+            "password-generator",
+            &json!({"length": 12, "count": 5}),
+            &opts,
+        )
+        .unwrap();
         assert_eq!(pw.result["passwords"].as_array().unwrap().len(), 5);
-        let pin = run("tao-ma-pin", &json!({"check": "1234"}), &opts).unwrap();
+        let pin = run("pin-generator", &json!({"check": "1234"}), &opts).unwrap();
         assert_eq!(pin.result["is_weak"], true);
     }
 }

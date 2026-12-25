@@ -1,6 +1,6 @@
 //! PDF document & image creation tools:
-//! `van-ban-sang-pdf`, `markdown-sang-pdf`, `html-sang-pdf`,
-//! `word-sang-pdf`, `powerpoint-sang-pdf`, `anh-sang-pdf`.
+//! `text-to-pdf`, `markdown-to-pdf`, `html-to-pdf`,
+//! `word-to-pdf`, `powerpoint-to-pdf`, `images-to-pdf`.
 
 use crate::common::*;
 use lopdf::{dictionary, Document, Object, ObjectId, Stream, StringFormat};
@@ -963,7 +963,7 @@ fn read_text_or_file(input: &Value, keys: &[&str], opts: &ExecuteOptions) -> Str
 
 pub(crate) fn run_create(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutput> {
     match slug {
-        "van-ban-sang-pdf" => {
+        "text-to-pdf" => {
             let raw = read_text_or_file(input, &["text", "content", "value", "source"], opts);
             let (pw, ph, margins, font_sz, lh) = resolve_page_layout_opts(input);
             let mono = str_field(input, &["font"]).is_some_and(|f| f.eq_ignore_ascii_case("mono"));
@@ -1000,7 +1000,7 @@ pub(crate) fn run_create(slug: &str, input: &Value, opts: &ExecuteOptions) -> Re
                 warnings: vec![],
             })
         }
-        "markdown-sang-pdf" => {
+        "markdown-to-pdf" => {
             let raw = read_text_or_file(input, &["markdown", "text", "content", "source"], opts);
             let (pw, ph, margins, font_sz, lh) = resolve_page_layout_opts(input);
             let blocks = parse_markdown_blocks(&raw, font_sz);
@@ -1015,7 +1015,7 @@ pub(crate) fn run_create(slug: &str, input: &Value, opts: &ExecuteOptions) -> Re
                 warnings: vec![],
             })
         }
-        "html-sang-pdf" => {
+        "html-to-pdf" => {
             let raw = read_text_or_file(input, &["html", "text", "content", "source"], opts);
             let (pw, ph, margins, font_sz, lh) = resolve_page_layout_opts(input);
             let blocks = parse_html_blocks(&raw, font_sz);
@@ -1030,7 +1030,7 @@ pub(crate) fn run_create(slug: &str, input: &Value, opts: &ExecuteOptions) -> Re
                 warnings: vec![],
             })
         }
-        "word-sang-pdf" => {
+        "word-to-pdf" => {
             let data = bytes(input, opts)?;
             let (pw, ph, margins, font_sz, lh) = resolve_page_layout_opts(input);
             let (blocks, chars) = parse_docx_blocks(&data, font_sz)?;
@@ -1045,11 +1045,11 @@ pub(crate) fn run_create(slug: &str, input: &Value, opts: &ExecuteOptions) -> Re
                 warnings: vec![],
             })
         }
-        "powerpoint-sang-pdf" => {
+        "powerpoint-to-pdf" => {
             let data = bytes(input, opts)?;
             pptx_to_pdf(&data)
         }
-        "anh-sang-pdf" => images_input_to_pdf(input, opts),
+        "images-to-pdf" => images_input_to_pdf(input, opts),
         _ => Err(ToolError::new(ErrorCode::NotFound, "unknown create slug")),
     }
 }
@@ -2934,7 +2934,7 @@ fn parse_pptx_slide(xml: &[u8], _slide_w: f32, _slide_h: f32) -> PptxSlideData {
 }
 
 // =========================================================================
-// anh-sang-pdf: Direct DCTDecode JPEG passthrough + EXIF orientation + SMask
+// images-to-pdf: Direct DCTDecode JPEG passthrough + EXIF orientation + SMask
 // =========================================================================
 
 fn read_exif_orientation(bytes: &[u8]) -> u32 {

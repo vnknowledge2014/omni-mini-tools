@@ -1,7 +1,7 @@
 //! PDF inspection, compression, comparison, attachment, and viewer/studio tools:
-//! `nen-pdf`, `dem-trang-pdf`, `kich-thuoc-trang-pdf`, `phien-ban-pdf`, `cau-truc-pdf`,
-//! `soi-doi-tuong-pdf`, `phong-chu-pdf`, `phan-tich-dung-luong-pdf`, `kiem-tra-mau-pdf`,
-//! `tep-dinh-kem-pdf`, `so-sanh-pdf`, `bo-cong-cu-pdf`, `trinh-chieu-pdf`, `doc-pdf`.
+//! `compress-pdf`, `count-pdf-pages`, `pdf-page-dimensions`, `pdf-version-checker`, `pdf-structure-inspector`,
+//! `pdf-object-inspector`, `pdf-font-inspector`, `pdf-size-analyzer`, `pdf-color-inspector`,
+//! `pdf-attachments`, `compare-pdf`, `pdf-toolkit`, `pdf-presenter`, `pdf-reader`.
 
 use crate::common::*;
 use lopdf::{dictionary, Document, Object, ObjectId, Stream};
@@ -26,26 +26,26 @@ use super::{
 
 pub(crate) fn run_inspect(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutput> {
     match slug {
-        "nen-pdf" => compress_pdf(input, opts),
-        "dem-trang-pdf" => count_pages(input, opts),
-        "kich-thuoc-trang-pdf" => page_dimensions(input, opts),
-        "phien-ban-pdf" => pdf_version(input, opts),
-        "cau-truc-pdf" => pdf_structure(input, opts),
-        "soi-doi-tuong-pdf" => inspect_objects(input, opts),
-        "phong-chu-pdf" => inspect_fonts(input, opts),
-        "phan-tich-dung-luong-pdf" => analyze_size(input, opts),
-        "kiem-tra-mau-pdf" => inspect_colors(input, opts),
-        "tep-dinh-kem-pdf" => manage_attachments(input, opts),
-        "so-sanh-pdf" => compare_pdfs(input, opts),
-        "bo-cong-cu-pdf" => studio_pdf(input, opts),
-        "trinh-chieu-pdf" => present_pdf(input, opts),
-        "doc-pdf" => view_pdf(input, opts),
+        "compress-pdf" => compress_pdf(input, opts),
+        "count-pdf-pages" => count_pages(input, opts),
+        "pdf-page-dimensions" => page_dimensions(input, opts),
+        "pdf-version-checker" => pdf_version(input, opts),
+        "pdf-structure-inspector" => pdf_structure(input, opts),
+        "pdf-object-inspector" => inspect_objects(input, opts),
+        "pdf-font-inspector" => inspect_fonts(input, opts),
+        "pdf-size-analyzer" => analyze_size(input, opts),
+        "pdf-color-inspector" => inspect_colors(input, opts),
+        "pdf-attachments" => manage_attachments(input, opts),
+        "compare-pdf" => compare_pdfs(input, opts),
+        "pdf-toolkit" => studio_pdf(input, opts),
+        "pdf-presenter" => present_pdf(input, opts),
+        "pdf-reader" => view_pdf(input, opts),
         _ => Err(ToolError::new(ErrorCode::NotFound, "unknown inspect slug")),
     }
 }
 
 // =========================================================================
-// nen-pdf: Real Image Re-compression + Downsampling + Prune
+// compress-pdf: Real Image Re-compression + Downsampling + Prune
 // =========================================================================
 
 fn compress_pdf(input: &Value, opts: &ExecuteOptions) -> Result<ToolOutput> {
@@ -239,7 +239,7 @@ fn compress_pdf(input: &Value, opts: &ExecuteOptions) -> Result<ToolOutput> {
 }
 
 // =========================================================================
-// dem-trang-pdf, kich-thuoc-trang-pdf, phien-ban-pdf
+// count-pdf-pages, pdf-page-dimensions, pdf-version-checker
 // =========================================================================
 
 fn count_pages(input: &Value, opts: &ExecuteOptions) -> Result<ToolOutput> {
@@ -513,7 +513,7 @@ fn doc_has_javascript(doc: &Document) -> bool {
 }
 
 // =========================================================================
-// cau-truc-pdf & soi-doi-tuong-pdf
+// pdf-structure-inspector & pdf-object-inspector
 // =========================================================================
 
 pub(crate) fn extract_outline_tree(doc: &Document) -> Vec<Value> {
@@ -905,7 +905,7 @@ fn inspect_objects(input: &Value, opts: &ExecuteOptions) -> Result<ToolOutput> {
 }
 
 // =========================================================================
-// phong-chu-pdf: Inline + Indirect + Form XObject Font Audit + Embedded Check
+// pdf-font-inspector: Inline + Indirect + Form XObject Font Audit + Embedded Check
 // =========================================================================
 
 fn check_font_embedded(doc: &Document, font_dict: &lopdf::Dictionary) -> (bool, Option<String>) {
@@ -1074,7 +1074,7 @@ fn inspect_fonts(input: &Value, opts: &ExecuteOptions) -> Result<ToolOutput> {
 }
 
 // =========================================================================
-// phan-tich-dung-luong-pdf
+// pdf-size-analyzer
 // =========================================================================
 
 fn analyze_size(input: &Value, opts: &ExecuteOptions) -> Result<ToolOutput> {
@@ -1183,13 +1183,13 @@ fn analyze_size(input: &Value, opts: &ExecuteOptions) -> Result<ToolOutput> {
 
     let mut recs = Vec::new();
     if images * 2 > total {
-        recs.push("Ảnh chiếm hơn 50% dung lượng — dùng `nen-pdf` để tối ưu ảnh".to_owned());
+        recs.push("Ảnh chiếm hơn 50% dung lượng — dùng `compress-pdf` để tối ưu ảnh".to_owned());
     }
     if fonts * 2 > total {
         recs.push("Font nhúng chiếm tỷ trọng lớn — có thể subset font nếu cần nhẹ hơn".to_owned());
     }
     if metadata > 32 * 1024 {
-        recs.push("Metadata XMP lớn — dùng `xoa-metadata-pdf` để dọn gọn".to_owned());
+        recs.push("Metadata XMP lớn — dùng `remove-pdf-metadata` để dọn gọn".to_owned());
     }
 
     Ok(ToolOutput::json(json!({
@@ -1214,7 +1214,7 @@ fn analyze_size(input: &Value, opts: &ExecuteOptions) -> Result<ToolOutput> {
 }
 
 // =========================================================================
-// kiem-tra-mau-pdf
+// pdf-color-inspector
 // =========================================================================
 
 fn collect_color_spaces_from_dict(
@@ -1430,7 +1430,7 @@ fn inspect_colors(input: &Value, opts: &ExecuteOptions) -> Result<ToolOutput> {
 }
 
 // =========================================================================
-// tep-dinh-kem-pdf: List, Extract, Add, Remove Embedded Files
+// pdf-attachments: List, Extract, Add, Remove Embedded Files
 // =========================================================================
 
 struct FoundAttachment {
@@ -1710,7 +1710,7 @@ fn manage_attachments(input: &Value, opts: &ExecuteOptions) -> Result<ToolOutput
 }
 
 // =========================================================================
-// so-sanh-pdf: Per-page text diff (similar) + metadata/dim diff + visual diff
+// compare-pdf: Per-page text diff (similar) + metadata/dim diff + visual diff
 // =========================================================================
 
 fn compare_pdfs(input: &Value, opts: &ExecuteOptions) -> Result<ToolOutput> {
@@ -1890,7 +1890,7 @@ fn compare_pdfs(input: &Value, opts: &ExecuteOptions) -> Result<ToolOutput> {
 }
 
 // =========================================================================
-// bo-cong-cu-pdf, trinh-chieu-pdf, doc-pdf (Un-collapsed Studio / Present / View)
+// pdf-toolkit, pdf-presenter, pdf-reader (Un-collapsed Studio / Present / View)
 // =========================================================================
 
 fn collect_page_sizes(doc: &Document) -> Vec<Value> {
@@ -1939,13 +1939,13 @@ fn studio_pdf(input: &Value, opts: &ExecuteOptions) -> Result<ToolOutput> {
             "has_outlines": !outlines.is_empty(),
             "was_encrypted": was_enc,
             "available_tools": [
-                "gop-pdf",
-                "tach-pdf",
-                "nen-pdf",
-                "xoay-trang-pdf",
-                "pdf-sang-van-ban",
-                "dat-mat-khau-pdf",
-                "che-thong-tin-pdf"
+                "merge-pdf",
+                "split-pdf",
+                "compress-pdf",
+                "rotate-pdf-pages",
+                "pdf-to-text",
+                "protect-pdf",
+                "redact-pdf"
             ]
         })));
     }

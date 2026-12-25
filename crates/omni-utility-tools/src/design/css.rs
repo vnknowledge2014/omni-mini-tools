@@ -56,7 +56,7 @@ pub fn run_css_tool(slug: &str, input: &Value) -> Result<ToolOutput> {
     let radius = f64_opt(input, &["radius"]).unwrap_or(12.0).max(0.0);
 
     match slug {
-        "tao-gradient-css" => {
+        "css-gradient-generator" => {
             let kind = str_field(input, &["type", "kind"])
                 .unwrap_or("linear")
                 .trim()
@@ -174,7 +174,7 @@ pub fn run_css_tool(slug: &str, input: &Value) -> Result<ToolOutput> {
                 warnings: Vec::new(),
             })
         }
-        "tao-bong-do-css" => {
+        "css-box-shadow-generator" => {
             let mut layers_desc = Vec::new();
             let mut parts = Vec::new();
             if let Some(arr) = input.get("layers").and_then(Value::as_array) {
@@ -221,7 +221,7 @@ pub fn run_css_tool(slug: &str, input: &Value) -> Result<ToolOutput> {
                 json!({"box_shadow": val, "layers": layers_desc, "css": css}),
             ))
         }
-        "bong-chu-css" => {
+        "css-text-shadow-generator" => {
             let preset = str_field(input, &["preset"]).unwrap_or("");
             let mut parts = Vec::new();
             let mut layers_desc = Vec::new();
@@ -261,7 +261,7 @@ pub fn run_css_tool(slug: &str, input: &Value) -> Result<ToolOutput> {
                 json!({"text_shadow": val, "layers": layers_desc, "css": css}),
             ))
         }
-        "bo-goc-css" => {
+        "css-border-radius-generator" => {
             let mode = str_field(input, &["mode"]).unwrap_or("simple");
             let unit = str_field(input, &["unit"]).unwrap_or("px");
             let val = if mode == "organic" || mode == "blob" || input.get("h1").is_some() {
@@ -292,7 +292,7 @@ pub fn run_css_tool(slug: &str, input: &Value) -> Result<ToolOutput> {
                 json!({"border_radius": val, "mode": mode, "css": css}),
             ))
         }
-        "hieu-ung-kinh-mo" => {
+        "css-glassmorphism-generator" => {
             let glass_col = parse_color(input, &["color", "background"]).unwrap_or(Rgb {
                 r: 255,
                 g: 255,
@@ -327,7 +327,7 @@ pub fn run_css_tool(slug: &str, input: &Value) -> Result<ToolOutput> {
                 "css": css
             })))
         }
-        "tao-neumorphism" => {
+        "css-neumorphism-generator" => {
             let base = parse_color(input, &["color", "background"]).unwrap_or(Rgb {
                 r: 224,
                 g: 229,
@@ -375,7 +375,7 @@ pub fn run_css_tool(slug: &str, input: &Value) -> Result<ToolOutput> {
                 "css": css
             })))
         }
-        "phong-cach-neo-brutalism" => {
+        "css-neobrutalism-generator" => {
             let bg = parse_color(input, &["color", "background"]).unwrap_or(Rgb {
                 r: 255,
                 g: 222,
@@ -409,7 +409,7 @@ pub fn run_css_tool(slug: &str, input: &Value) -> Result<ToolOutput> {
                 json!({"css": css, "background": bg.hex(), "border_color": border_col.hex(), "shadow_color": shadow_col.hex()}),
             ))
         }
-        "nen-nhieu-hat" => {
+        "grain-background-generator" => {
             let freq = f64_opt(input, &["frequency", "base_frequency"])
                 .unwrap_or(0.75)
                 .clamp(0.01, 2.0);
@@ -863,7 +863,7 @@ pub fn minify_css_safe(src: &str) -> (String, Vec<String>) {
     (out, warnings)
 }
 
-pub fn run_lam_dep_css(input: &Value) -> Result<ToolOutput> {
+pub fn run_css_beautifier(input: &Value) -> Result<ToolOutput> {
     let raw = text(input)?;
     let mode = str_field(input, &["mode", "action"])
         .unwrap_or("format")
@@ -895,7 +895,7 @@ pub fn run_lam_dep_css(input: &Value) -> Result<ToolOutput> {
     Ok(tool_out)
 }
 
-pub fn run_san_choi_css(input: &Value) -> Result<ToolOutput> {
+pub fn run_css_playground(input: &Value) -> Result<ToolOutput> {
     let template = str_field(input, &["template"]).unwrap_or("");
     let default_css = match template {
         "card" => ".card { max-width: 360px; padding: 24px; border-radius: 16px; border: 1px solid #e5e7eb; box-shadow: 0 12px 24px -12px rgba(0,0,0,.15); }",

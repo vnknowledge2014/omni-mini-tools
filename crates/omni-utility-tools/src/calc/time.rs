@@ -10,15 +10,15 @@ use chrono_tz::Tz;
 use omni_utility_core::{effective_now_utc, ExecuteOptions, Result, ToolError, ToolOutput};
 use serde_json::{json, Value};
 
-const CAN: [&str; 10] = [
+const HEAVENLY_STEMS: [&str; 10] = [
     "Giáp", "Ất", "Bính", "Đinh", "Mậu", "Kỷ", "Canh", "Tân", "Nhâm", "Quý",
 ];
-const CHI: [&str; 12] = [
+const EARTHLY_BRANCHES: [&str; 12] = [
     "Tý", "Sửu", "Dần", "Mão", "Thìn", "Tỵ", "Ngọ", "Mùi", "Thân", "Dậu", "Tuất", "Hợi",
 ];
 
 // Vietnamese Tet Nguyen Dan (Mung 1 Tet) Gregorian dates 2025-2035+
-const TET_DATES: [(i32, &str, &str); 12] = [
+const LUNAR_NEW_YEAR_DATES: [(i32, &str, &str); 12] = [
     (2025, "2025-01-29", "Tết Ất Tỵ 2025"),
     (2026, "2026-02-17", "Tết Bính Ngọ 2026"),
     (2027, "2027-02-06", "Tết Đinh Mùi 2027"),
@@ -33,7 +33,7 @@ const TET_DATES: [(i32, &str, &str); 12] = [
     (2036, "2036-01-28", "Tết Bính Thìn 2036"),
 ];
 
-const HUNG_KING_DATES: [(i32, &str); 11] = [
+const KINGS_COMMEMORATION_DATES: [(i32, &str); 11] = [
     (2025, "2025-04-07"),
     (2026, "2026-04-26"),
     (2027, "2027-04-16"),
@@ -47,9 +47,13 @@ const HUNG_KING_DATES: [(i32, &str); 11] = [
     (2035, "2035-04-17"),
 ];
 
-fn can_chi(year: i32) -> String {
+fn sexagenary_cycle(year: i32) -> String {
     let idx = (year - 4).rem_euclid(60) as usize;
-    format!("{} {}", CAN[idx % 10], CHI[idx % 12])
+    format!(
+        "{} {}",
+        HEAVENLY_STEMS[idx % 10],
+        EARTHLY_BRANCHES[idx % 12]
+    )
 }
 
 fn vn_weekday(wd: chrono::Weekday) -> &'static str {
@@ -273,7 +277,7 @@ fn parse_any_timestamp(input: &Value, opts: &ExecuteOptions) -> Result<DateTime<
 pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutput> {
     let now = effective_now_utc(opts);
     let out = match slug {
-        "tinh-tuoi" => {
+        "age-calculator" => {
             let birth = parse_date(input, &["birth", "date", "start"])?;
             let target = str_field(input, &["on", "target_date"])
                 .and_then(|s| NaiveDate::parse_from_str(s.trim(), "%Y-%m-%d").ok())
@@ -306,11 +310,11 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 "total_months": yy * 12 + mm,
                 "days_until_birthday": days_until_bday,
                 "birth_weekday": vn_weekday(birth.weekday()),
-                "tuoi_mu": target.year() - birth.year() + 1,
-                "can_chi": can_chi(birth.year())
+                "lunar_age": target.year() - birth.year() + 1,
+                "sexagenary_cycle": sexagenary_cycle(birth.year())
             })
         }
-        "khoang-cach-giua-hai-ngay" => {
+        "date-difference-calculator" => {
             let a = parse_date(input, &["start", "from", "date1"])?;
             let b = parse_date(input, &["end", "to", "date2"])?;
             let inclusive = bool_or(input, "inclusive", false);
@@ -338,7 +342,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 "inclusive": inclusive
             })
         }
-        "cong-tru-ngay" => {
+        "date-add-subtract" => {
             let a = parse_date(input, &["date", "start"])?;
             let sign = if str_field(input, &["op", "mode"]) == Some("sub") {
                 -1
@@ -380,7 +384,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 "day_of_year": cur.ordinal()
             })
         }
-        "dem-ngay-lam-viec" => {
+        "workday-counter" => {
             let a = parse_date(input, &["start", "from"])?;
             let b = parse_date(input, &["end", "to"])?;
             let include_sat = bool_or(input, "include_saturday", false);
@@ -450,7 +454,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 "include_saturday": include_sat
             })
         }
-        "tinh-thoi-luong" => {
+        "duration-calculator" => {
             if let (Some(s_raw), Some(e_raw)) =
                 (str_field(input, &["start"]), str_field(input, &["end"]))
             {
@@ -494,7 +498,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 })
             }
         }
-        "cong-tru-thoi-gian" => {
+        "time-add-subtract" => {
             if let Some(lines_txt) = str_field(input, &["durations", "lines", "text"]) {
                 let mut total_secs = 0.0_f64;
                 let mut steps = Vec::new();
@@ -549,7 +553,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 })
             }
         }
-        "tuan-thu-may" => {
+        "week-number-calculator" => {
             let d = parse_date(input, &["date"])?;
             let iso = d.iso_week();
             let dow = i64::from(d.weekday().num_days_from_monday());
@@ -575,7 +579,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 "days": days
             })
         }
-        "dinh-dang-iso-8601" => {
+        "iso-8601-formatter" => {
             let dt_utc = parse_any_timestamp(input, opts)?;
             let vn = FixedOffset::east_opt(7 * 3600).unwrap();
             let dt_vn = dt_utc.with_timezone(&vn);
@@ -592,7 +596,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 "ordinal": format!("{:04}-{:03}", dt_vn.year(), dt_vn.ordinal())
             })
         }
-        "thoi-gian-tuong-doi" => {
+        "relative-time-formatter" => {
             let target = parse_any_timestamp(input, opts)?;
             let diff_secs = (now - target).num_seconds();
             let abs = diff_secs.abs();
@@ -639,7 +643,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 "text": text
             })
         }
-        "dong-ho-bam-gio" => {
+        "stopwatch" => {
             if let Some(laps_arr) = input.get("laps").and_then(Value::as_array) {
                 let mut laps_out = Vec::new();
                 let mut total_ms = 0i64;
@@ -708,7 +712,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 })
             }
         }
-        "hen-gio-dem-nguoc" => {
+        "countdown-timer" => {
             let h = num(input, &["hours"], 0.0).max(0.0);
             let m = num(input, &["minutes"], 0.0).max(0.0);
             let s = num(input, &["seconds", "duration"], 0.0).max(0.0);
@@ -721,7 +725,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 "formatted": fmt_hms_signed(total)
             })
         }
-        "dem-nguoc-su-kien" => {
+        "event-countdown" => {
             let vn = FixedOffset::east_opt(7 * 3600).unwrap();
             let now_vn = now.with_timezone(&vn);
             let today_vn = now_vn.date_naive();
@@ -739,8 +743,8 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                             .to_owned(),
                         vn.from_local_datetime(&ndt).unwrap(),
                     )
-                } else if event_key == "hung_vuong" || event_key == "gio_to" {
-                    let found = HUNG_KING_DATES
+                } else if event_key == "founders_day" {
+                    let found = KINGS_COMMEMORATION_DATES
                         .iter()
                         .find_map(|&(y, ds)| {
                             let d = NaiveDate::parse_from_str(ds, "%Y-%m-%d").ok()?;
@@ -758,7 +762,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                     )
                 } else {
                     // Default to next Tet Nguyen Dan (2025..2036 lunar table)
-                    let (yr, d, label) = TET_DATES
+                    let (yr, d, label) = LUNAR_NEW_YEAR_DATES
                         .iter()
                         .find_map(|&(y, ds, lbl)| {
                             let d = NaiveDate::parse_from_str(ds, "%Y-%m-%d").ok()?;
@@ -789,7 +793,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
             let hours = (abs % 86_400) / 3600;
             let minutes = (abs % 3600) / 60;
             let seconds = abs % 60;
-            let upcoming_tet: Vec<Value> = TET_DATES
+            let upcoming_lunar_new_years: Vec<Value> = LUNAR_NEW_YEAR_DATES
                 .iter()
                 .filter(|&&(y, _, _)| y >= today_vn.year())
                 .take(5)
@@ -806,10 +810,10 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 "total_seconds": total_secs,
                 "past": past,
                 "formatted": format!("{days} ngày {hours:02}:{minutes:02}:{seconds:02}"),
-                "upcoming_tet": upcoming_tet
+                "upcoming_lunar_new_years": upcoming_lunar_new_years
             })
         }
-        "dong-ho-pomodoro" => {
+        "pomodoro-timer" => {
             let work = num(input, &["work"], 25.0).max(0.0) * 60.0;
             let brk = num(input, &["break"], 5.0).max(0.0) * 60.0;
             let long_brk = num(input, &["long_break"], 15.0).max(0.0) * 60.0;
@@ -843,7 +847,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 "timeline": timeline
             })
         }
-        "dong-ho-the-gioi" => {
+        "world-clock" => {
             let zones = input
                 .get("zones")
                 .and_then(Value::as_array)
@@ -891,7 +895,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
             }
             json!({"zones": out})
         }
-        "doi-mui-gio" => {
+        "timezone-converter" => {
             let raw = str_field(input, &["datetime", "time"])
                 .ok_or_else(|| ToolError::field("datetime", "thiếu thời gian"))?;
             let from = str_field(input, &["from"]).unwrap_or("Asia/Ho_Chi_Minh");

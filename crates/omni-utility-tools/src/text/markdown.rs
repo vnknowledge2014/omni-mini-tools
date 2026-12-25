@@ -163,8 +163,8 @@ fn format_markdown_text(text: &str) -> String {
 
 pub(super) fn markdown_tool(slug: &str, input: &Value, t: &str) -> Value {
     match slug {
-        "soan-thao-markdown" => json!({"text": t, "markdown": t, "html": render_markdown(t)}),
-        "xem-truoc-markdown" | "markdown-sang-html" => {
+        "markdown-editor" => json!({"text": t, "markdown": t, "html": render_markdown(t)}),
+        "markdown-preview" | "markdown-to-html" => {
             let html_body = render_markdown(t);
             if bool_or(input, "full_document", false) {
                 let title = html_escape(str_field(input, &["title"]).unwrap_or("Document"));
@@ -176,7 +176,7 @@ pub(super) fn markdown_tool(slug: &str, input: &Value, t: &str) -> Value {
                 json!({"html": html_body})
             }
         }
-        "html-sang-markdown" => {
+        "html-to-markdown" => {
             let mut md = html2md::parse_html(t);
             md = RE_HTML2MD_H1.replace_all(&md, "# $1").into_owned();
             md = RE_HTML2MD_H2.replace_all(&md, "## $1").into_owned();
@@ -196,7 +196,7 @@ pub(super) fn markdown_tool(slug: &str, input: &Value, t: &str) -> Value {
                 .into_owned();
             json!({"text": md.trim().to_owned()})
         }
-        "tao-muc-luc-markdown" => {
+        "markdown-toc-generator" => {
             let min_level = u64_or(input, "min_level", 2).clamp(1, 6) as usize;
             let max_level = u64_or(input, "max_level", 6).clamp(min_level as u64, 6) as usize;
             let numbered = bool_or(input, "numbered", false);

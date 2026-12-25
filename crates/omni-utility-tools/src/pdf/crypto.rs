@@ -1023,7 +1023,7 @@ fn build_permissions(input: &Value, default_allow_all: bool) -> i32 {
 
 pub(crate) fn run_security(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutput> {
     match slug {
-        "go-mat-khau-pdf" => {
+        "unlock-pdf" => {
             let (mut doc, _, was_enc) = super::load_doc(input, opts)?;
             let bytes = super::save(&mut doc)?;
             Ok(ToolOutput {
@@ -1036,11 +1036,11 @@ pub(crate) fn run_security(slug: &str, input: &Value, opts: &ExecuteOptions) -> 
                 warnings: vec![],
             })
         }
-        "dat-mat-khau-pdf" | "gioi-han-quyen-pdf" | "doi-mat-khau-pdf" => {
+        "protect-pdf" | "restrict-pdf-permissions" | "change-pdf-password" => {
             let (mut doc, _, _) = super::load_doc(input, opts)?;
             let cipher = parse_cipher(input);
 
-            let (user_pw, owner_pw, perms) = if slug == "gioi-han-quyen-pdf" {
+            let (user_pw, owner_pw, perms) = if slug == "restrict-pdf-permissions" {
                 // Readers open immediately (empty user password by default), enforcing /P bits!
                 let user = str_field(input, &["user_password"])
                     .unwrap_or("")
@@ -1055,7 +1055,7 @@ pub(crate) fn run_security(slug: &str, input: &Value, opts: &ExecuteOptions) -> 
                     });
                 let p = build_permissions(input, false);
                 (user, owner, p)
-            } else if slug == "doi-mat-khau-pdf" {
+            } else if slug == "change-pdf-password" {
                 let user = str_field(input, &["new_password", "user_password"])
                     .ok_or_else(|| {
                         ToolError::field("new_password", "thiếu mật khẩu mới `new_password`")
@@ -1098,7 +1098,7 @@ pub(crate) fn run_security(slug: &str, input: &Value, opts: &ExecuteOptions) -> 
                 warnings: vec![],
             })
         }
-        "xoa-metadata-pdf" => {
+        "remove-pdf-metadata" => {
             let (mut doc, data, _) = super::load_doc(input, opts)?;
             let inspect_only = bool_or(input, "inspect", false)
                 || str_field(input, &["action", "mode"]) == Some("inspect");
@@ -1177,7 +1177,7 @@ pub(crate) fn run_security(slug: &str, input: &Value, opts: &ExecuteOptions) -> 
                 warnings: vec![],
             })
         }
-        "lam-phang-pdf" => flatten_pdf(input, opts),
+        "flatten-pdf" => flatten_pdf(input, opts),
         _ => Err(ToolError::new(ErrorCode::NotFound, "unknown security slug")),
     }
 }

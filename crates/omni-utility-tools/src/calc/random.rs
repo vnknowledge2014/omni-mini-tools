@@ -388,7 +388,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
     };
 
     let out = match slug {
-        "vong-quay-ngau-nhien" => {
+        "random-wheel" => {
             let mut items: Vec<String> =
                 if let Some(arr) = input.get("items").and_then(Value::as_array) {
                     arr.iter()
@@ -437,7 +437,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
                 json!({"mode": "pick", "pick": picks[0], "picks": picks, "seed": explicit_seed})
             }
         }
-        "tao-so-ngau-nhien" => {
+        "random-number-generator" => {
             let preset = str_field(input, &["preset"]).unwrap_or("");
             let (min, max, count, unique) = match preset {
                 "vietlott_645" | "6/45" => (1i64, 45i64, 6usize, true),
@@ -503,7 +503,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
                 json!({"number": vals[0], "numbers": vals, "count": count, "seed": explicit_seed})
             }
         }
-        "gieo-xuc-xac" => {
+        "dice-roller" => {
             let (n, sides, modifier) = if let Some(not) = str_field(input, &["notation"]) {
                 parse_dice_notation(not)?
             } else {
@@ -530,7 +530,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
                 "seed": explicit_seed
             })
         }
-        "tao-ten-ngau-nhien" => {
+        "random-name-generator" => {
             let lang = str_field(input, &["lang", "language"])
                 .unwrap_or("vi")
                 .trim()

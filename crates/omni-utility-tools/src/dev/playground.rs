@@ -108,7 +108,7 @@ fn js_value_to_json(v: &JsValue, ctx: &mut Context) -> Value {
 }
 
 pub(super) fn run_playground(slug: &str, input: &Value) -> Result<ToolOutput> {
-    if slug == "chay-javascript" {
+    if slug == "javascript-runner" {
         let code = text(input)?;
         let safe_js = RE_SCRIPT_CLOSE
             .replace_all(&code, "<\\/script")
@@ -197,7 +197,7 @@ pub(super) fn run_playground(slug: &str, input: &Value) -> Result<ToolOutput> {
         });
     }
 
-    // `san-choi-html-css-js`: compose separate `html`, `css`, `js` fields cleanly (or `text` as HTML).
+    // `web-playground`: compose separate `html`, `css`, `js` fields cleanly (or `text` as HTML).
     let has_split =
         input.get("html").is_some() || input.get("css").is_some() || input.get("js").is_some();
     let html_part = str_field(input, &["html"])

@@ -444,10 +444,15 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
     let bg = str_field(input, &["background", "bg"]).and_then(|s| parse_color(s, 255));
 
     match slug {
-        "cat-anh" | "cat-anh-tron" | "xoay-anh" | "lat-anh" | "bo-goc-anh" | "khung-vien-anh" => {
+        "crop-image"
+        | "circle-crop-image"
+        | "rotate-image"
+        | "flip-image"
+        | "round-image-corners"
+        | "add-image-border" => {
             let img = load(input, opts)?;
             let out = match slug {
-                "cat-anh" => {
+                "crop-image" => {
                     if let Some((aw, ah)) =
                         str_field(input, &["aspect"]).and_then(parse_aspect_ratio)
                     {
@@ -463,7 +468,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                         img.crop_imm(x, y, w, h)
                     }
                 }
-                "cat-anh-tron" => {
+                "circle-crop-image" => {
                     let size = u64_or(input, "size", u64::from(img.width().min(img.height())))
                         .clamp(1, MAX_IMG_DIM) as u32;
                     let src = fit_cover(&img, size, size).to_rgba8();
@@ -491,7 +496,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                         bg,
                     ))
                 }
-                "xoay-anh" => {
+                "rotate-image" => {
                     let deg = input
                         .get("angle_deg")
                         .or_else(|| input.get("degrees"))
@@ -508,7 +513,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                     }
                     rot
                 }
-                "lat-anh" => {
+                "flip-image" => {
                     let v = bool_or(input, "vertical", false);
                     let h = bool_or(input, "horizontal", !v);
                     let both = str_field(input, &["mode", "direction"]) == Some("both") || (h && v);
@@ -520,7 +525,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                         img.fliph()
                     }
                 }
-                "bo-goc-anh" => {
+                "round-image-corners" => {
                     let src = img.to_rgba8();
                     let (w, h) = src.dimensions();
                     let r = f64_or(input, "radius", 32.0).clamp(0.0, f64::from(w.min(h)) * 0.5);
@@ -577,15 +582,15 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 warnings: vec![],
             })
         }
-        "cat-anh-hang-loat"
-        | "doi-kich-thuoc-hang-loat"
-        | "xoay-anh-hang-loat"
-        | "bien-doi-anh"
-        | "xu-ly-anh-hang-loat" => {
+        "batch-crop-images"
+        | "batch-resize-images"
+        | "batch-rotate-images"
+        | "transform-image"
+        | "batch-image-processor" => {
             let files: Vec<Value> = if let Some(arr) = input.get("files").and_then(Value::as_array)
             {
                 arr.clone()
-            } else if slug == "bien-doi-anh" && has_file_input(input) {
+            } else if slug == "transform-image" && has_file_input(input) {
                 vec![input.clone()]
             } else {
                 Vec::new()
@@ -601,7 +606,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 .or_else(|| input.get("degrees"))
                 .or_else(|| input.get("angle"))
                 .and_then(Value::as_f64)
-                .unwrap_or(if slug == "xoay-anh-hang-loat" {
+                .unwrap_or(if slug == "batch-rotate-images" {
                     90.0
                 } else {
                     0.0
@@ -609,7 +614,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
             let filter_type = filter_type_from_str(
                 str_field(input, &["filter", "resample"]).unwrap_or("lanczos3"),
             );
-            let rename_tpl = if slug == "xu-ly-anh-hang-loat" {
+            let rename_tpl = if slug == "batch-image-processor" {
                 str_field(input, &["template"])
                     .or_else(|| str_field(input, &["pattern"]).filter(|s| s.contains('{')))
             } else {
@@ -641,7 +646,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 };
 
                 let out = match slug {
-                    "cat-anh-hang-loat" => {
+                    "batch-crop-images" => {
                         let cropped = if let Some((aw, ah)) =
                             str_field(input, &["aspect"]).and_then(parse_aspect_ratio)
                         {
@@ -679,7 +684,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                             cropped
                         }
                     }
-                    "xoay-anh-hang-loat" => {
+                    "batch-rotate-images" => {
                         let mode = str_field(input, &["mode"]).unwrap_or("expand");
                         let mut rot = rotate_arbitrary(&img, deg, mode, bg);
                         if bool_or(input, "flip_h", false) {
@@ -690,7 +695,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                         }
                         rot
                     }
-                    "bien-doi-anh" => {
+                    "transform-image" => {
                         let mode = str_field(input, &["mode"]).unwrap_or("expand");
                         let mut cur = rotate_arbitrary(&img, deg, mode, bg);
                         if bool_or(input, "flip_h", false) {
@@ -731,7 +736,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                         cur
                     }
                     _ => {
-                        // doi-kich-thuoc-hang-loat & xu-ly-anh-hang-loat
+                        // batch-resize-images & batch-image-processor
                         let percent = input
                             .get("percent")
                             .and_then(Value::as_f64)
@@ -791,7 +796,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 warnings,
             })
         }
-        "xoa-nen-anh" | "xoa-phong-xanh" | "xoa-nen-trang" => {
+        "remove-image-background" | "chroma-key-image" | "remove-white-background" => {
             let img = load(input, opts)?;
             let src = img.to_rgba8();
             let tolerance = f64_or(input, "tolerance", 32.0).clamp(0.0, 255.0);
@@ -812,7 +817,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 .unwrap_or_default();
 
             let mut out = match slug {
-                "xoa-phong-xanh" => {
+                "chroma-key-image" => {
                     let key_mode = str_field(input, &["key", "color"]).unwrap_or("green");
                     let despill = f64_or(input, "despill", 0.8).clamp(0.0, 1.0);
                     let custom_key = if key_mode != "green" && key_mode != "blue" {
@@ -870,7 +875,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                     }
                     res
                 }
-                "xoa-nen-trang" => {
+                "remove-white-background" => {
                     let edge_only = bool_or(input, "edge_only", true);
                     if edge_only {
                         flood_fill_bg(&src, [255, 255, 255], tolerance, feather, &seeds)
@@ -929,7 +934,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 warnings: vec![],
             })
         }
-        "tach-chu-ky" => {
+        "extract-signature" => {
             let img = load(input, opts)?;
             let gray = img.to_luma8();
             let luma_slice = gray.as_raw();
@@ -998,7 +1003,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 warnings: vec![],
             })
         }
-        "xem-metadata-anh" => {
+        "image-metadata-viewer" => {
             let data = bytes(input, opts)?;
             let img = load_from_bytes(&data)?;
             let exif = crate::file::exif_json_public(&data).unwrap_or(Value::Null);
@@ -1015,7 +1020,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 "bytes": data.len(),
             })))
         }
-        "xoa-metadata-anh" => match crate::file::run("xoa-exif-anh", input, opts) {
+        "remove-image-metadata" => match crate::file::run("remove-image-exif", input, opts) {
             Ok(out) => Ok(out),
             Err(e) if e.code == ErrorCode::UnsupportedFormat => {
                 let data = bytes(input, opts)?;
@@ -1043,7 +1048,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
             }
             Err(e) => Err(e),
         },
-        "xem-kich-thuoc-anh" | "trinh-xem-anh" => {
+        "image-dimensions-viewer" | "image-viewer" => {
             let data = bytes(input, opts)?;
             let img = load_from_bytes(&data)?;
             let (w, h) = img.dimensions();
@@ -1055,7 +1060,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
             } else {
                 "square"
             };
-            if slug == "xem-kich-thuoc-anh" {
+            if slug == "image-dimensions-viewer" {
                 return Ok(ToolOutput::json(json!({
                     "width": w,
                     "height": h,
@@ -1066,7 +1071,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                     "bytes": data.len(),
                 })));
             }
-            // trinh-xem-anh: interactive preview transform + color/luminance inspection
+            // image-viewer: interactive preview transform + color/luminance inspection
             let mut view = img.clone();
             if let Some(deg) = input.get("rotate").and_then(Value::as_f64) {
                 view = rotate_arbitrary(&view, deg, "expand", bg);
@@ -1111,7 +1116,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 warnings: vec![],
             })
         }
-        "so-sanh-hai-anh" => {
+        "compare-images" => {
             let left_bytes = bytes_field(input, "left", Some("left_path"), opts)?;
             let right_bytes = bytes_field(input, "right", Some("right_path"), opts)?;
             let a = load_from_bytes(&left_bytes)?;
@@ -1195,7 +1200,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 warnings: vec![],
             })
         }
-        "lay-bang-mau-tu-anh" | "hut-mau-tu-anh" => {
+        "extract-image-palette" | "image-color-picker" => {
             let img = load(input, opts)?;
             let count = u64_or(input, "count", 8).clamp(2, 16) as usize;
             let small = img.resize_exact(96, 96, FilterType::Triangle).to_rgb8();
@@ -1276,7 +1281,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 .map(|(_, [r, g, b])| format!("#{r:02x}{g:02x}{b:02x}"))
                 .collect();
 
-            if slug == "hut-mau-tu-anh" {
+            if slug == "image-color-picker" {
                 let px = u64_or(input, "x", u64::from(img.width() / 2))
                     .min(u64::from(img.width().saturating_sub(1))) as u32;
                 let py = u64_or(input, "y", u64::from(img.height() / 2))
@@ -1336,7 +1341,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 warnings: vec![],
             })
         }
-        "chup-anh-webcam" => {
+        "webcam-capture" => {
             if has_file_input(input) {
                 let mut img = load(input, opts)?;
                 if bool_or(input, "mirror", false) {
@@ -1359,8 +1364,8 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
             )
             .hint("Dùng `path`/`file_base64` để xử lý ảnh đã chụp."))
         }
-        "tao-gif-tu-anh" | "tach-khung-gif" => {
-            if slug == "tach-khung-gif" {
+        "images-to-gif" | "extract-gif-frames" => {
+            if slug == "extract-gif-frames" {
                 let data = bytes(input, opts)?;
                 let decoder = image::codecs::gif::GifDecoder::new(Cursor::new(data))
                     .map_err(|e| ToolError::new(ErrorCode::DecodeError, e.to_string()))?;

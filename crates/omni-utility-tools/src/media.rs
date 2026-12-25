@@ -19,20 +19,20 @@ use std::sync::LazyLock;
 use std::time::{Duration, Instant};
 
 pub const SLUGS: &[&str] = &[
-    "xem-thong-tin-am-thanh",
-    "anh-song-am",
-    "pho-tan-so-am-thanh",
-    "song-binaural",
-    "tao-am-dtmf",
-    "quet-tan-so",
-    "ghi-am-giong-noi",
-    "quay-video-webcam",
-    "quay-man-hinh",
-    "tach-khung-hinh-video",
-    "anh-thu-nho-video",
-    "tao-am-tan-so",
-    "tao-tieng-on",
-    "may-danh-nhip",
+    "audio-info",
+    "audio-waveform-image",
+    "audio-spectrogram",
+    "binaural-beats",
+    "dtmf-tone-generator",
+    "frequency-sweep",
+    "voice-recorder",
+    "webcam-recorder",
+    "screen-recorder",
+    "extract-video-frames",
+    "video-thumbnail",
+    "tone-generator",
+    "noise-generator",
+    "metronome",
 ];
 
 static NOTO_FONT: LazyLock<Option<FontRef<'static>>> =
@@ -1453,7 +1453,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
     let rate = u64_or(input, "sample_rate", 44100).clamp(8000, 192_000) as u32;
     let duration = f64_or(input, "duration", 1.0).clamp(0.01, 120.0);
     let out: Value = match slug {
-        "xem-thong-tin-am-thanh" | "anh-song-am" | "pho-tan-so-am-thanh" => {
+        "audio-info" | "audio-waveform-image" | "audio-spectrogram" => {
             let data = bytes(input, opts)?;
             let fname_hint = str_field(input, &["filename", "name"]);
             let dec = decode_audio(&data, fname_hint)?;
@@ -1466,7 +1466,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
             };
             let mono = to_mono(&dec.samples, dec.channels);
 
-            if slug == "xem-thong-tin-am-thanh" {
+            if slug == "audio-info" {
                 let mut peak = 0.0f64;
                 let mut sum_sq = 0.0f64;
                 let mut sum = 0.0f64;
@@ -1560,7 +1560,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                     "tags": dec.tags,
                     "decode_errors": dec.decode_errors,
                 })
-            } else if slug == "anh-song-am" {
+            } else if slug == "audio-waveform-image" {
                 let width = u64_or(input, "width", 1200).clamp(128, 4096) as u32;
                 let height = u64_or(input, "height", 320).clamp(64, 2048) as u32;
                 let style = str_field(input, &["style"]).unwrap_or("mirror");
@@ -1642,7 +1642,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 });
             }
         }
-        "song-binaural" => {
+        "binaural-beats" => {
             let carrier_opt = input.get("carrier").and_then(Value::as_f64);
             let beat_opt = input.get("beat").and_then(Value::as_f64);
             let (left, right) = if input.get("left").is_some() || input.get("right").is_some() {
@@ -1691,7 +1691,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 warnings: vec!["Dùng tai nghe; không nghe liên tục quá lâu".to_owned()],
             });
         }
-        "tao-am-dtmf" => {
+        "dtmf-tone-generator" => {
             let digits = str_field(input, &["digits", "text"]).unwrap_or("123");
             let tone_ms = f64_or(input, "tone_ms", 120.0).clamp(10.0, 2000.0);
             let gap_ms = f64_or(input, "gap_ms", 60.0).clamp(0.0, 2000.0);
@@ -1761,7 +1761,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 warnings: vec![],
             });
         }
-        "quet-tan-so" => {
+        "frequency-sweep" => {
             let nyq = (f64::from(rate) / 2.0 - 1.0).max(20.0);
             let log = bool_or(input, "logarithmic", true);
             let mut start = f64_or(input, "start", 20.0);
@@ -1798,7 +1798,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 warnings: vec![],
             });
         }
-        "tao-am-tan-so" => {
+        "tone-generator" => {
             let nyq = (f64::from(rate) / 2.0 - 1.0).max(1.0);
             let raw_freq = f64_or(input, "frequency", 440.0);
             let mut warnings = Vec::new();
@@ -1838,7 +1838,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 warnings,
             });
         }
-        "tao-tieng-on" => {
+        "noise-generator" => {
             let amp = f64_or(input, "amplitude", 0.3).clamp(0.01, 0.95) as f32;
             let kind_raw =
                 str_field(input, &["kind", "color", "noise_type", "type"]).unwrap_or("white");
@@ -1917,7 +1917,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 warnings: vec![],
             });
         }
-        "may-danh-nhip" => {
+        "metronome" => {
             let bpm = f64_or(input, "bpm", 120.0).clamp(20.0, 300.0);
             let meter_str = str_field(input, &["meter", "time_signature"]).unwrap_or("4/4");
             let meter_beats = meter_str
@@ -2000,7 +2000,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 warnings: vec![],
             });
         }
-        "ghi-am-giong-noi" => {
+        "voice-recorder" => {
             match bytes(input, opts) {
                 Ok(data) => {
                     let dec = decode_audio(&data, str_field(input, &["filename", "name"]))?;
@@ -2117,7 +2117,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
             )
             .hint("Dùng `file_base64` hoặc `path` với dữ liệu ghi âm."));
         }
-        "quay-video-webcam" | "quay-man-hinh" => {
+        "webcam-recorder" | "screen-recorder" => {
             let frames = input
                 .get("frames")
                 .and_then(Value::as_array)
@@ -2199,7 +2199,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 warnings: vec![],
             });
         }
-        "tach-khung-hinh-video" | "anh-thu-nho-video" => {
+        "extract-video-frames" | "video-thumbnail" => {
             let frames_arr = input
                 .get("frames")
                 .and_then(Value::as_array)
@@ -2240,7 +2240,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                     .and_then(Value::as_u64)
                     .map(|v| v.clamp(16, 4096) as u32);
 
-                if slug == "anh-thu-nho-video" {
+                if slug == "video-thumbnail" {
                     let mode = str_field(input, &["mode"]).unwrap_or("grid");
                     let wants_single = mode == "single"
                         || (input.get("timestamp").is_some()
@@ -2346,7 +2346,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                     });
                 }
 
-                // tach-khung-hinh-video from video bytes via bounded ffmpeg.
+                // extract-video-frames from video bytes via bounded ffmpeg.
                 let count = u64_or(input, "count", 12).clamp(1, 100) as usize;
                 let interval = input
                     .get("interval")
@@ -2414,7 +2414,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 .hint("Truyền `file_base64`/`path` chứa video hoặc mảng `frames`."));
             }
 
-            if slug == "anh-thu-nho-video" {
+            if slug == "video-thumbnail" {
                 let want_grid = str_field(input, &["mode"])
                     .is_some_and(|m| m == "grid" || m == "contact_sheet")
                     || input.get("cols").is_some()
@@ -2538,12 +2538,7 @@ mod tests {
         let wav = stereo_440hz_wav(1.0, 44100);
         let wav_b64 = b64(&wav);
 
-        let info = run(
-            "xem-thong-tin-am-thanh",
-            &json!({"file_base64": wav_b64}),
-            &opts,
-        )
-        .expect("info");
+        let info = run("audio-info", &json!({"file_base64": wav_b64}), &opts).expect("info");
         assert_eq!(info.result["codec"], "PCM 16-bit");
         assert_eq!(info.result["channels"], 2);
         assert_eq!(info.result["sample_rate"], 44100);
@@ -2553,7 +2548,7 @@ mod tests {
         assert!((dom - 440.0).abs() < 2.0, "dominant_hz={dom}");
 
         let spec = run(
-            "pho-tan-so-am-thanh",
+            "audio-spectrogram",
             &json!({"file_base64": wav_b64, "width": 256, "height": 128}),
             &opts,
         )
@@ -2568,7 +2563,7 @@ mod tests {
             .starts_with(&[0x89, b'P', b'N', b'G']));
 
         let wf = run(
-            "anh-song-am",
+            "audio-waveform-image",
             &json!({"file_base64": wav_b64, "width": 320, "height": 120, "style": "bars", "color": "#38bdf8"}),
             &opts,
         )
@@ -2583,7 +2578,7 @@ mod tests {
 
         for kind in ["white", "pink", "brown"] {
             let n = run(
-                "tao-tieng-on",
+                "noise-generator",
                 &json!({"kind": kind, "duration": 0.2}),
                 &opts,
             )
@@ -2595,7 +2590,7 @@ mod tests {
 
         for wf in ["sine", "square", "triangle", "sawtooth"] {
             let t = run(
-                "tao-am-tan-so",
+                "tone-generator",
                 &json!({"waveform": wf, "frequency": 440.0, "duration": 0.1}),
                 &opts,
             )
@@ -2605,7 +2600,7 @@ mod tests {
         }
 
         let dtmf = run(
-            "tao-am-dtmf",
+            "dtmf-tone-generator",
             &json!({"digits": "123A*#,D", "tone_ms": 40, "gap_ms": 20}),
             &opts,
         )
@@ -2613,7 +2608,7 @@ mod tests {
         assert_eq!(dtmf.result["encoded"], "123A*#,D");
 
         let met = run(
-            "may-danh-nhip",
+            "metronome",
             &json!({"bpm": 120, "meter": "3/4", "bars": 2, "subdivision": 2}),
             &opts,
         )
@@ -2623,7 +2618,7 @@ mod tests {
 
         // Empty recording returns honest UnsupportedFormat
         assert_eq!(
-            run("ghi-am-giong-noi", &json!({}), &opts)
+            run("voice-recorder", &json!({}), &opts)
                 .expect_err("empty")
                 .code,
             ErrorCode::UnsupportedFormat
@@ -2632,7 +2627,7 @@ mod tests {
         // Stereo WAV buffer preserves 2 channels & 1.0s duration (no half-speed mono bug!)
         let stereo = stereo_440hz_wav(1.0, 22050);
         let rec = run(
-            "ghi-am-giong-noi",
+            "voice-recorder",
             &json!({"file_base64": b64(&stereo), "normalize": true}),
             &opts,
         )
@@ -2650,13 +2645,13 @@ mod tests {
 
         // Hardware capture without buffer returns UnsupportedFormat
         assert_eq!(
-            run("quay-video-webcam", &json!({}), &opts)
+            run("webcam-recorder", &json!({}), &opts)
                 .expect_err("webcam")
                 .code,
             ErrorCode::UnsupportedFormat
         );
         assert_eq!(
-            run("quay-man-hinh", &json!({}), &opts)
+            run("screen-recorder", &json!({}), &opts)
                 .expect_err("screen")
                 .code,
             ErrorCode::UnsupportedFormat
@@ -2669,7 +2664,7 @@ mod tests {
             .unwrap();
         let pb64 = b64(&png_bytes);
         let grid = run(
-            "anh-thu-nho-video",
+            "video-thumbnail",
             &json!({"frames": [pb64, pb64, pb64, pb64], "cols": 2, "rows": 2, "cell_width": 64, "cell_height": 48}),
             &opts,
         )
@@ -2712,7 +2707,7 @@ mod tests {
 
                 let vb64 = b64(&vbytes);
                 let ext = run(
-                    "tach-khung-hinh-video",
+                    "extract-video-frames",
                     &json!({"file_base64": vb64, "count": 3}),
                     &opts,
                 )
@@ -2721,7 +2716,7 @@ mod tests {
                 assert_eq!(ext.artifacts[0].mime, "image/png");
 
                 let sheet = run(
-                    "anh-thu-nho-video",
+                    "video-thumbnail",
                     &json!({"file_base64": vb64, "cols": 2, "rows": 2, "cell_width": 64, "cell_height": 48}),
                     &opts,
                 )
