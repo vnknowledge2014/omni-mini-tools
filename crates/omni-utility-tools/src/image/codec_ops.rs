@@ -190,14 +190,14 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                             artifacts.push(art);
                         }
                         Err(e) => {
-                            warnings.push(format!("ảnh {idx}: {}", e.message));
+                            warnings.push(format!("image {idx}: {}", e.message));
                         }
                     }
                 }
                 if artifacts.is_empty() {
                     return Err(ToolError::field(
                         "files",
-                        "không đọc được ảnh nào trong danh sách",
+                        "could not read any image in the list",
                     ));
                 }
                 if artifacts.len() > 1 || bool_or(input, "zip", false) {
@@ -290,7 +290,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                     let img = match load_from_bytes(&raw) {
                         Ok(im) => im,
                         Err(e) => {
-                            warnings.push(format!("ảnh {i}: {}", e.message));
+                            warnings.push(format!("image {i}: {}", e.message));
                             continue;
                         }
                     };
@@ -315,7 +315,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                     )?);
                 }
                 if artifacts.is_empty() {
-                    return Err(ToolError::field("files", "không chuyển đổi được ảnh nào"));
+                    return Err(ToolError::field("files", "could not convert any image"));
                 }
                 let count = artifacts.len();
                 if count > 1 || bool_or(input, "zip", false) {
@@ -367,13 +367,10 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
             } else if has_file_input(input) {
                 let b = bytes(input, opts)?;
                 String::from_utf8(b).map_err(|e| {
-                    ToolError::new(
-                        ErrorCode::DecodeError,
-                        format!("SVG UTF-8 không hợp lệ: {e}"),
-                    )
+                    ToolError::new(ErrorCode::DecodeError, format!("invalid SVG UTF-8: {e}"))
                 })?
             } else {
-                return Err(ToolError::field("svg", "thiếu SVG"));
+                return Err(ToolError::field("svg", "missing SVG"));
             };
             let scale_opt = input
                 .get("scale")

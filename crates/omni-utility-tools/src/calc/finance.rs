@@ -113,7 +113,10 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
                 0.0
             };
             if p <= 0.0 || months_f <= 0.0 {
-                return Err(ToolError::field("principal", "cần số tiền và kỳ hạn > 0"));
+                return Err(ToolError::field(
+                    "principal",
+                    "principal and term must be > 0",
+                ));
             }
             let months = (months_f.round() as usize).clamp(1, 600);
             let method = str_field(input, &["method", "type"]).unwrap_or("annuity");
@@ -178,7 +181,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
             if loan_amount <= 0.0 || months_f <= 0.0 {
                 return Err(ToolError::field(
                     "price",
-                    "cần giá trị khoản vay và kỳ hạn > 0",
+                    "loan amount and term must be > 0",
                 ));
             }
             let months = (months_f.round() as usize).clamp(1, 600);
@@ -358,7 +361,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
             if start <= 0.0 || end < 0.0 || years <= 0.0 {
                 return Err(ToolError::field(
                     "start",
-                    "cần start > 0, end >= 0 và years > 0",
+                    "start > 0, end >= 0, and years > 0 are required",
                 ));
             }
             let cagr = (end / start).powf(1.0 / years) - 1.0;
@@ -403,7 +406,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
         "rule-of-72-calculator" => {
             let rate = num(input, &["rate"], 0.0);
             if rate <= 0.0 {
-                return Err(ToolError::field("rate", "lãi suất phải > 0"));
+                return Err(ToolError::field("rate", "interest rate must be > 0"));
             }
             let base = (1.0 + pct(rate)).ln();
             json!({
@@ -429,7 +432,10 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
             if mode == "duration" {
                 let pmt = num(input, &["monthly", "payment"], 0.0);
                 if pmt <= 0.0 && current < goal {
-                    return Err(ToolError::field("monthly", "khoản góp mỗi tháng phải > 0"));
+                    return Err(ToolError::field(
+                        "monthly",
+                        "monthly contribution must be > 0",
+                    ));
                 }
                 let mut bal = current;
                 let mut months = 0usize;
@@ -450,7 +456,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
             } else {
                 let months = num(input, &["months"], 0.0);
                 if months <= 0.0 {
-                    return Err(ToolError::field("months", "số tháng phải > 0"));
+                    return Err(ToolError::field("months", "number of months must be > 0"));
                 }
                 let fv_cur = current * (1.0 + r).powf(months);
                 let needed = (goal - fv_cur).max(0.0);
@@ -475,7 +481,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
             let gain = num(input, &["gain", "revenue", "return"], 0.0);
             let years = num(input, &["years"], 0.0);
             if cost <= 0.0 {
-                return Err(ToolError::field("cost", "chi phí đầu tư phải > 0"));
+                return Err(ToolError::field("cost", "investment cost must be > 0"));
             }
             let profit = gain - cost;
             let roi = profit / cost * 100.0;
@@ -727,7 +733,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
             if units.len() < 2 {
                 return Err(ToolError::field(
                     "qty1",
-                    "cần ít nhất 2 sản phẩm có số lượng > 0",
+                    "at least 2 items with quantity > 0 are required",
                 ));
             }
             let min_u = units.iter().map(|x| x.3).fold(f64::INFINITY, f64::min);
@@ -808,7 +814,10 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
             let variable = num(input, &["variable", "variable_cost"], 0.0);
             let target = num(input, &["target", "target_profit"], 0.0).max(0.0);
             if price <= variable {
-                return Err(ToolError::field("price", "giá phải lớn hơn biến phí"));
+                return Err(ToolError::field(
+                    "price",
+                    "price must be greater than variable cost",
+                ));
             }
             let cm = price - variable;
             let units = (fixed / cm).ceil();
@@ -828,7 +837,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
             let spend = num(input, &["spend", "cost"], 0.0);
             let gross_margin = num(input, &["margin", "gross_margin"], 0.0);
             if spend == 0.0 {
-                return Err(ToolError::field("spend", "chi phí > 0"));
+                return Err(ToolError::field("spend", "spend must be > 0"));
             }
             let roas = revenue / spend;
             let acos = if revenue > 0.0 {
@@ -857,7 +866,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
         "markup-calculator" => {
             let cost = num(input, &["cost"], 0.0);
             if cost <= 0.0 {
-                return Err(ToolError::field("cost", "giá vốn > 0"));
+                return Err(ToolError::field("cost", "cost must be > 0"));
             }
             let mode = str_field(input, &["mode"]).unwrap_or(if input.get("markup").is_some() {
                 "from_markup"
@@ -880,7 +889,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
                 "from_margin" => {
                     let mg = num(input, &["margin"], 0.0);
                     if mg >= 100.0 {
-                        return Err(ToolError::field("margin", "biên lợi nhuận phải < 100%"));
+                        return Err(ToolError::field("margin", "profit margin must be < 100%"));
                     }
                     let pr = cost / (1.0 - pct(mg));
                     let mk = (pr - cost) / cost * 100.0;
@@ -930,7 +939,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
             let visitors = num(input, &["visitors", "total"], 0.0);
             let aov = num(input, &["aov"], 0.0);
             if visitors == 0.0 {
-                return Err(ToolError::field("visitors", "tổng > 0"));
+                return Err(ToolError::field("visitors", "total must be > 0"));
             }
             let rate = conversions / visitors * 100.0;
             json!({
@@ -1046,7 +1055,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
                 "monthly_table": monthly_table
             })
         }
-        _ => return Err(ToolError::field("slug", "finance handler không hỗ trợ")),
+        _ => return Err(ToolError::field("slug", "unsupported finance handler")),
     };
     Ok(ToolOutput::json(out))
 }

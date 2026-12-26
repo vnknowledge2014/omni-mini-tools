@@ -43,7 +43,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
             let h_cm = num(input, &["height", "cm"], 0.0);
             let h = h_cm / 100.0;
             if w <= 0.0 || h <= 0.0 {
-                return Err(ToolError::field("height", "cân nặng và chiều cao phải > 0"));
+                return Err(ToolError::field("height", "weight and height must be > 0"));
             }
             let bmi = w / (h * h);
             let scale = str_field(input, &["scale", "standard"])
@@ -53,30 +53,30 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
             let is_asian = scale != "who";
             let (label, min_bmi, max_bmi) = if is_asian {
                 let lbl = if bmi < 18.5 {
-                    "thiếu cân"
+                    "underweight"
                 } else if bmi < 23.0 {
-                    "bình thường"
+                    "normal"
                 } else if bmi < 25.0 {
-                    "thừa cân"
+                    "overweight"
                 } else if bmi < 30.0 {
-                    "béo phì độ I"
+                    "obese class I"
                 } else {
-                    "béo phì độ II"
+                    "obese class II"
                 };
                 (lbl, 18.5, 22.9)
             } else {
                 let lbl = if bmi < 18.5 {
-                    "thiếu cân"
+                    "underweight"
                 } else if bmi < 25.0 {
-                    "bình thường"
+                    "normal"
                 } else if bmi < 30.0 {
-                    "thừa cân"
+                    "overweight"
                 } else if bmi < 35.0 {
-                    "béo phì độ I"
+                    "obese class I"
                 } else if bmi < 40.0 {
-                    "béo phì độ II"
+                    "obese class II"
                 } else {
-                    "béo phì độ III"
+                    "obese class III"
                 };
                 (lbl, 18.5, 24.9)
             };
@@ -145,13 +145,13 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
                 } else {
                     return Err(ToolError::field(
                         "distance",
-                        "cần quãng đường và thời gian/pace > 0",
+                        "distance and time/pace must be > 0",
                     ));
                 }
             } else {
                 return Err(ToolError::field(
                     "distance",
-                    "quãng đường và thời gian phải > 0",
+                    "distance and time must be > 0",
                 ));
             };
 
@@ -183,7 +183,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
             let h = num(input, &["height"], 1080.0).max(1.0);
             let inches = num(input, &["inches", "diagonal"], 24.0);
             if inches <= 0.0 {
-                return Err(ToolError::field("inches", "kích thước đường chéo phải > 0"));
+                return Err(ToolError::field("inches", "diagonal size must be > 0"));
             }
             let ppi = (w * w + h * h).sqrt() / inches;
             let aspect = reduce(w as i64, h as i64);
@@ -211,7 +211,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
         _ => {
             return Err(ToolError::field(
                 "slug",
-                "health/screen handler không hỗ trợ",
+                "unsupported health/screen handler",
             ))
         }
     };

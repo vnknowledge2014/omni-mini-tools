@@ -158,12 +158,12 @@ fn parse_ip_flexible(raw: &str) -> Result<IpAddr> {
     if let Ok(n) = s.parse::<u128>() {
         return Ok(IpAddr::V6(Ipv6Addr::from(n)));
     }
-    Err(ToolError::field("ip", "IP không hợp lệ"))
+    Err(ToolError::field("ip", "invalid IP"))
 }
 
 pub(super) fn convert_ip(input: &Value) -> Result<Value> {
     let raw =
-        str_field(input, &["ip", "text"]).ok_or_else(|| ToolError::field("ip", "thiếu IP"))?;
+        str_field(input, &["ip", "text"]).ok_or_else(|| ToolError::field("ip", "missing IP"))?;
     let ip = parse_ip_flexible(raw)?;
     match ip {
         IpAddr::V4(v4) => {
@@ -249,13 +249,13 @@ fn range_to_cidrs_v6(start: u128, end: u128) -> Vec<String> {
 fn parse_range_bounds(input: &Value) -> Result<(IpAddr, IpAddr)> {
     if let (Some(s), Some(e)) = (str_field(input, &["start"]), str_field(input, &["end"])) {
         let a = IpAddr::from_str(s.trim())
-            .map_err(|_| ToolError::field("start", "IP bắt đầu không hợp lệ"))?;
-        let b = IpAddr::from_str(e.trim())
-            .map_err(|_| ToolError::field("end", "IP kết thúc không hợp lệ"))?;
+            .map_err(|_| ToolError::field("start", "invalid start IP"))?;
+        let b =
+            IpAddr::from_str(e.trim()).map_err(|_| ToolError::field("end", "invalid end IP"))?;
         return Ok((a, b));
     }
     let raw = str_field(input, &["range", "cidr", "ip", "text"])
-        .ok_or_else(|| ToolError::field("range", "thiếu dải IP hoặc CIDR"))?
+        .ok_or_else(|| ToolError::field("range", "missing IP range or CIDR"))?
         .trim();
     if let Ok(net) = ipnet::IpNet::from_str(raw) {
         return Ok((net.network(), net.broadcast()));
@@ -266,13 +266,13 @@ fn parse_range_bounds(input: &Value) -> Result<(IpAddr, IpAddr)> {
         .or_else(|| raw.split_once(','))
     {
         let start = IpAddr::from_str(a.trim())
-            .map_err(|_| ToolError::field("range", "IP bắt đầu không hợp lệ"))?;
-        let end = IpAddr::from_str(b.trim())
-            .map_err(|_| ToolError::field("range", "IP kết thúc không hợp lệ"))?;
+            .map_err(|_| ToolError::field("range", "invalid start IP"))?;
+        let end =
+            IpAddr::from_str(b.trim()).map_err(|_| ToolError::field("range", "invalid end IP"))?;
         return Ok((start, end));
     }
     let single =
-        IpAddr::from_str(raw).map_err(|_| ToolError::field("range", "dải IP không hợp lệ"))?;
+        IpAddr::from_str(raw).map_err(|_| ToolError::field("range", "invalid IP range"))?;
     Ok((single, single))
 }
 
@@ -313,7 +313,7 @@ pub(super) fn range_to_cidr(input: &Value) -> Result<Value> {
         }
         _ => Err(ToolError::field(
             "range",
-            "IP bắt đầu và kết thúc phải cùng IPv4 hoặc IPv6",
+            "start and end IPs must both be IPv4 or both be IPv6",
         )),
     }
 }
@@ -332,38 +332,38 @@ fn netmask_to_prefix_v4(mask: Ipv4Addr) -> Option<u8> {
 
 fn parse_cidr_input(input: &Value, default_v6_prefix: u8) -> Result<ipnet::IpNet> {
     let raw = str_field(input, &["cidr", "ip", "range", "text"])
-        .ok_or_else(|| ToolError::field("cidr", "thiếu CIDR/IP"))?
+        .ok_or_else(|| ToolError::field("cidr", "missing CIDR/IP"))?
         .trim();
     if let Some(mask_str) = str_field(input, &["netmask", "mask"]) {
-        let ip = IpAddr::from_str(raw).map_err(|_| ToolError::field("cidr", "IP không hợp lệ"))?;
+        let ip = IpAddr::from_str(raw).map_err(|_| ToolError::field("cidr", "invalid IP"))?;
         if let IpAddr::V4(v4) = ip {
             let mask = Ipv4Addr::from_str(mask_str.trim())
-                .map_err(|_| ToolError::field("netmask", "netmask không hợp lệ"))?;
+                .map_err(|_| ToolError::field("netmask", "invalid netmask"))?;
             let prefix = netmask_to_prefix_v4(mask)
-                .ok_or_else(|| ToolError::field("netmask", "netmask không liên tục"))?;
+                .ok_or_else(|| ToolError::field("netmask", "non-contiguous netmask"))?;
             return ipnet::IpNet::new(IpAddr::V4(v4), prefix)
-                .map_err(|_| ToolError::field("cidr", "CIDR không hợp lệ"));
+                .map_err(|_| ToolError::field("cidr", "invalid CIDR"));
         }
     }
     if let Some((ip_part, mask_part)) = raw.split_once(char::is_whitespace) {
-        let ip = IpAddr::from_str(ip_part.trim())
-            .map_err(|_| ToolError::field("cidr", "IP không hợp lệ"))?;
+        let ip =
+            IpAddr::from_str(ip_part.trim()).map_err(|_| ToolError::field("cidr", "invalid IP"))?;
         if let IpAddr::V4(v4) = ip {
             let mask = Ipv4Addr::from_str(mask_part.trim())
-                .map_err(|_| ToolError::field("cidr", "netmask không hợp lệ"))?;
+                .map_err(|_| ToolError::field("cidr", "invalid netmask"))?;
             let prefix = netmask_to_prefix_v4(mask)
-                .ok_or_else(|| ToolError::field("cidr", "netmask không liên tục"))?;
+                .ok_or_else(|| ToolError::field("cidr", "non-contiguous netmask"))?;
             return ipnet::IpNet::new(IpAddr::V4(v4), prefix)
-                .map_err(|_| ToolError::field("cidr", "CIDR không hợp lệ"));
+                .map_err(|_| ToolError::field("cidr", "invalid CIDR"));
         }
     }
     let normalized = if raw.contains('/') {
         raw.to_owned()
     } else {
-        let ip = IpAddr::from_str(raw).map_err(|_| ToolError::field("cidr", "IP không hợp lệ"))?;
+        let ip = IpAddr::from_str(raw).map_err(|_| ToolError::field("cidr", "invalid IP"))?;
         format!("{ip}/{}", if ip.is_ipv4() { 32 } else { default_v6_prefix })
     };
-    ipnet::IpNet::from_str(&normalized).map_err(|_| ToolError::field("cidr", "CIDR không hợp lệ"))
+    ipnet::IpNet::from_str(&normalized).map_err(|_| ToolError::field("cidr", "invalid CIDR"))
 }
 
 pub(super) fn subnet_calc(input: &Value) -> Result<Value> {
@@ -446,7 +446,7 @@ pub(super) fn ipv6_calc(input: &Value) -> Result<Value> {
         ipnet::IpNet::V4(v4) => {
             let mapped = v4.addr().to_ipv6_mapped();
             let v6 = ipnet::Ipv6Net::new(mapped, 96)
-                .map_err(|_| ToolError::field("cidr", "không chuyển được IPv6"))?;
+                .map_err(|_| ToolError::field("cidr", "failed to convert IPv6"))?;
             ipv6_info(v6, input)
         }
     }
@@ -462,7 +462,7 @@ pub(super) fn split_cidr(input: &Value) -> Result<Value> {
     {
         let p = p as u8;
         if p < net.prefix_len() || p > max_len {
-            return Err(ToolError::field("target_prefix", "prefix mới không hợp lệ"));
+            return Err(ToolError::field("target_prefix", "invalid target prefix"));
         }
         p
     } else if let Some(hosts) = input.get("hosts").and_then(Value::as_u64) {
@@ -473,7 +473,7 @@ pub(super) fn split_cidr(input: &Value) -> Result<Value> {
         };
         let p = max_len.saturating_sub(needed);
         if p < net.prefix_len() {
-            return Err(ToolError::field("hosts", "subnet gốc quá nhỏ"));
+            return Err(ToolError::field("hosts", "source subnet is too small"));
         }
         p
     } else {
@@ -482,16 +482,16 @@ pub(super) fn split_cidr(input: &Value) -> Result<Value> {
         let p = net
             .prefix_len()
             .checked_add(add_bits)
-            .ok_or_else(|| ToolError::field("parts", "không chia được"))?;
+            .ok_or_else(|| ToolError::field("parts", "cannot split subnet"))?;
         if p > max_len {
-            return Err(ToolError::field("parts", "không đủ bit để chia"));
+            return Err(ToolError::field("parts", "not enough bits to split"));
         }
         p
     };
     let limit = u64_or(input, "parts", 1024).clamp(1, 1024) as usize;
     let subs: Vec<ipnet::IpNet> = net
         .subnets(new_prefix)
-        .map_err(|_| ToolError::field("parts", "không chia được"))?
+        .map_err(|_| ToolError::field("parts", "cannot split subnet"))?
         .take(limit)
         .collect();
     let subnets: Vec<String> = subs.iter().map(ToString::to_string).collect();

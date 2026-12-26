@@ -247,12 +247,7 @@ impl System1 {
                 continue;
             }
             if let Some(meta) = omni_utility_core::get(slug) {
-                let short_desc = meta
-                    .description
-                    .split(". Miễn phí")
-                    .next()
-                    .unwrap_or("")
-                    .to_owned();
+                let short_desc = meta.description.clone();
                 out.push(laya::LayaCandidate {
                     slug: slug.clone(),
                     label: meta.name.clone(),
@@ -518,7 +513,7 @@ impl System1 {
         } else if self.config.auto_build {
             self.tool_embeddings(true).await?
         } else {
-            return Err("embedding cache chưa có; chạy `omni-utility system1 build`".to_owned());
+            return Err("embedding cache not found; run `omni-utility system1 build`".to_owned());
         };
         let q = self.embed(&[query.to_owned()]).await?;
         let Some(qv) = q.first() else {
@@ -622,15 +617,15 @@ fn resolve_openai_embeddings_url(base_url: &str) -> String {
 fn parse_f32_vector(row: &Value) -> Result<Vec<f32>, String> {
     let arr = row
         .as_array()
-        .ok_or_else(|| "embedding không phải mảng".to_owned())?;
+        .ok_or_else(|| "embedding is not an array".to_owned())?;
     let mut out = Vec::with_capacity(arr.len());
     for item in arr {
         let v = item
             .as_f64()
-            .ok_or_else(|| "phần tử embedding không phải số hữu hạn".to_owned())?;
+            .ok_or_else(|| "embedding element is not a finite number".to_owned())?;
         let f = v as f32;
         if !f.is_finite() {
-            return Err("phần tử embedding vượt quá giới hạn f32".to_owned());
+            return Err("embedding element exceeds f32 range".to_owned());
         }
         out.push(f);
     }
@@ -641,7 +636,7 @@ fn parse_ollama_embeddings(value: &Value, expected: usize) -> Result<Vec<Vec<f32
     let arr = value
         .get("embeddings")
         .and_then(Value::as_array)
-        .ok_or_else(|| "response thiếu embeddings".to_owned())?;
+        .ok_or_else(|| "response is missing embeddings".to_owned())?;
     if arr.len() != expected {
         return Err(format!(
             "embed count mismatch: expected {expected}, got {}",
@@ -655,7 +650,7 @@ fn parse_openai_embeddings(value: &Value, expected: usize) -> Result<Vec<Vec<f32
     let data = value
         .get("data")
         .and_then(Value::as_array)
-        .ok_or_else(|| "response thiếu data embeddings".to_owned())?;
+        .ok_or_else(|| "response is missing data embeddings".to_owned())?;
     if data.len() != expected {
         return Err(format!(
             "openai embed count mismatch: expected {expected}, got {}",
@@ -671,20 +666,20 @@ fn parse_openai_embeddings(value: &Value, expected: usize) -> Result<Vec<Vec<f32
             None => pos,
         };
         if idx >= expected {
-            return Err(format!("openai embedding index {idx} ngoài phạm vi"));
+            return Err(format!("openai embedding index {idx} out of range"));
         }
         if ordered[idx].is_some() {
-            return Err(format!("openai embedding trùng index {idx}"));
+            return Err(format!("duplicate openai embedding index {idx}"));
         }
         let emb = item
             .get("embedding")
-            .ok_or_else(|| format!("openai embedding mục {idx} thiếu trường `embedding`"))?;
+            .ok_or_else(|| format!("openai embedding entry {idx} is missing `embedding` field"))?;
         ordered[idx] = Some(parse_f32_vector(emb)?);
     }
     ordered
         .into_iter()
         .enumerate()
-        .map(|(i, v)| v.ok_or_else(|| format!("openai embedding thiếu index {i}")))
+        .map(|(i, v)| v.ok_or_else(|| format!("openai embedding is missing index {i}")))
         .collect()
 }
 
@@ -1098,7 +1093,7 @@ mod tests {
         });
 
         assert!(!s1.cache_ready());
-        let candidates = s1.hybrid_candidates("gop pdf", 12);
+        let candidates = s1.hybrid_candidates("merge pdf", 12);
         assert!(!candidates.is_empty());
         assert!(candidates.len() <= 8);
         assert!(candidates.iter().any(|c| c.slug == "merge-pdf"));

@@ -186,7 +186,7 @@ pub(super) fn parse_date(input: &Value, keys: &[&str]) -> Result<NaiveDate> {
     let raw = str_field(input, keys).unwrap_or("");
     NaiveDate::parse_from_str(raw.trim(), "%Y-%m-%d")
         .or_else(|_| NaiveDate::parse_from_str(raw.trim(), "%d/%m/%Y"))
-        .map_err(|_| ToolError::field(keys[0], "ngày không hợp lệ (YYYY-MM-DD)"))
+        .map_err(|_| ToolError::field(keys[0], "invalid date (YYYY-MM-DD)"))
 }
 
 pub(super) fn hsl_to_rgb(h: f64, s: f64, l: f64) -> (u8, u8, u8) {
@@ -295,7 +295,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
         "scientific-calculator" => eval::run(input),
         _ => Err(ToolError::new(
             ErrorCode::NotFound,
-            format!("calc handler không có `{slug}`"),
+            format!("calc handler does not support `{slug}`"),
         )),
     }
 }

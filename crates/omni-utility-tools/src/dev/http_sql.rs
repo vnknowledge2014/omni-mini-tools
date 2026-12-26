@@ -129,7 +129,7 @@ fn parse_http_request(input: &Value) -> Result<ParsedRequest> {
             i += 1;
         }
         if url.is_empty() {
-            return Err(ToolError::field("curl", "không tìm thấy URL"));
+            return Err(ToolError::field("curl", "URL not found"));
         }
         if force_get {
             method = "GET".to_owned();
@@ -139,7 +139,7 @@ fn parse_http_request(input: &Value) -> Result<ParsedRequest> {
         Ok((method, url, headers, body))
     } else {
         let url = str_field(input, &["url"])
-            .ok_or_else(|| ToolError::field("url", "thiếu URL"))?
+            .ok_or_else(|| ToolError::field("url", "missing URL"))?
             .to_owned();
         let method = str_field(input, &["method"])
             .unwrap_or("GET")
@@ -308,7 +308,7 @@ pub(super) fn curl_convert_or_gen(slug: &str, input: &Value) -> Result<Value> {
 pub(super) fn http_request_tool(input: &Value) -> Result<Value> {
     let (method, url, headers, body) = parse_http_request(input)?;
     let http_method = http::Method::from_bytes(method.as_bytes())
-        .map_err(|_| ToolError::field("method", format!("method HTTP không hợp lệ: {method}")))?;
+        .map_err(|_| ToolError::field("method", format!("invalid HTTP method: {method}")))?;
     let timeout_secs = u64_or(input, "timeout_secs", 15).clamp(1, 30);
     let max_redirects = if bool_or(input, "follow_redirects", false) {
         u64_or(input, "max_redirects", 3).min(3) as usize

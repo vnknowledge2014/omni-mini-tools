@@ -348,7 +348,7 @@ impl OmniUtilityBranchConnector {
             .ok_or_else(|| {
                 ToolError::new(
                     ErrorCode::NotFound,
-                    format!("không có module nhánh `{module}`"),
+                    format!("branch module not found: `{module}`"),
                 )
             })?;
 
@@ -1488,33 +1488,33 @@ fn describe_entry(
         OpTarget::Meta(meta_op) => {
             annotations.insert("omni-utility.slug".to_string(), meta_op.to_string());
             annotations.insert("omni-utility.category".to_string(), "meta".to_string());
-            let (vi, en) = match meta_op {
+            let (summary, en) = match meta_op {
                 "omni_utility_search" => (
-                    "Tìm kiếm công cụ Omni Utility theo tên tiếng Việt hoặc không dấu",
-                    "Search Omni Utility tools by Vietnamese or ASCII folded keywords",
+                    "Search Omni Utility tools by keyword or category",
+                    "Search Omni Utility tools by English or ASCII-folded keywords",
                 ),
                 "omni_utility_describe" => (
-                    "Xem mô tả chi tiết, danh mục và tham số của công cụ Omni Utility",
-                    "Describe a Omni Utility tool metadata, category, and parameters",
+                    "View detailed description, category, and parameters for an Omni Utility tool",
+                    "Describe an Omni Utility tool's metadata, category, and parameters",
                 ),
                 "omni_utility_call" => (
-                    "Gọi trực tiếp một công cụ Omni Utility theo slug trong sandbox allow_fs=false",
-                    "Call a Omni Utility tool by slug inside allow_fs=false sandbox",
+                    "Call a single Omni Utility tool by slug inside the allow_fs=false sandbox",
+                    "Call an Omni Utility tool by slug inside the allow_fs=false sandbox",
                 ),
                 "omni_utility_batch" => (
-                    "Chạy hàng loạt tối đa 32 công cụ Omni Utility tuần tự hoặc kết hợp",
+                    "Run up to 32 Omni Utility tools sequentially or combined in a batch",
                     "Execute up to 32 Omni Utility tools in a single batch",
                 ),
                 _ => (
-                    "Xác thực kế hoạch nhiều bước trên các công cụ Omni Utility",
+                    "Validate and execute a multi-step plan across Omni Utility tools",
                     "Validate a multi-step task plan across Omni Utility tools",
                 ),
             };
             (
-                vi.to_string(),
+                summary.to_string(),
                 vec![
                     Example {
-                        intent: vi.to_string(),
+                        intent: summary.to_string(),
                         negative: false,
                         gapql: snippet.clone(),
                     },
@@ -1797,7 +1797,7 @@ fn execute_meta_safe(
         if is_prompt_injection(q) {
             return Err(ToolError::new(
                 ErrorCode::NetworkDenied,
-                "từ chối truy vấn có dấu hiệu prompt injection",
+                "query rejected due to prompt injection pattern",
             ));
         }
     }
@@ -1846,7 +1846,7 @@ fn execute_meta_safe(
                 .get("slug")
                 .or_else(|| input_val.get("tool"))
                 .and_then(Value::as_str)
-                .ok_or_else(|| ToolError::field("slug", "thiếu slug công cụ"))?;
+                .ok_or_else(|| ToolError::field("slug", "missing tool slug"))?;
             let normalized = raw_slug.replace('_', "-");
             let lookup = if get_tool_meta(raw_slug).is_some() {
                 raw_slug.to_string()
@@ -1864,7 +1864,7 @@ fn execute_meta_safe(
             if is_network_slug(&slug) {
                 return Err(ToolError::new(
                     ErrorCode::NetworkDenied,
-                    "http-request phải gọi trực tiếp qua Mutation http_request để qua kiểm duyệt Cedar",
+                    "http-request must be called directly via the http_request mutation so it passes Cedar review",
                 ));
             }
             let forwarded = build_safe_meta_payload(input_val, options_val);
@@ -1906,7 +1906,7 @@ fn ensure_no_network_slug_in_items(items: &[Value]) -> Result<(), ToolError> {
             if is_network_slug(slug) || is_network_slug(&normalized) {
                 return Err(ToolError::new(
                     ErrorCode::NetworkDenied,
-                    "http-request phải gọi trực tiếp qua Mutation http_request để qua kiểm duyệt Cedar",
+                    "http-request must be called directly via the http_request mutation so it passes Cedar review",
                 ));
             }
         }

@@ -38,31 +38,31 @@ fn hash_bytes(algo: &str, data: &[u8], secret: Option<&[u8]>) -> Result<Vec<u8>>
         return Ok(match norm.as_str() {
             "md5" => {
                 let mut m = <Hmac<md5::Md5> as Mac>::new_from_slice(key)
-                    .map_err(|_| ToolError::field("secret", "HMAC key lỗi"))?;
+                    .map_err(|_| ToolError::field("secret", "invalid HMAC key"))?;
                 m.update(data);
                 m.finalize().into_bytes().to_vec()
             }
             "sha1" => {
                 let mut m = <Hmac<Sha1> as Mac>::new_from_slice(key)
-                    .map_err(|_| ToolError::field("secret", "HMAC key lỗi"))?;
+                    .map_err(|_| ToolError::field("secret", "invalid HMAC key"))?;
                 m.update(data);
                 m.finalize().into_bytes().to_vec()
             }
             "sha256" => {
                 let mut m = <Hmac<Sha256> as Mac>::new_from_slice(key)
-                    .map_err(|_| ToolError::field("secret", "HMAC key lỗi"))?;
+                    .map_err(|_| ToolError::field("secret", "invalid HMAC key"))?;
                 m.update(data);
                 m.finalize().into_bytes().to_vec()
             }
             "sha384" => {
                 let mut m = <Hmac<Sha384> as Mac>::new_from_slice(key)
-                    .map_err(|_| ToolError::field("secret", "HMAC key lỗi"))?;
+                    .map_err(|_| ToolError::field("secret", "invalid HMAC key"))?;
                 m.update(data);
                 m.finalize().into_bytes().to_vec()
             }
             "sha512" => {
                 let mut m = <Hmac<Sha512> as Mac>::new_from_slice(key)
-                    .map_err(|_| ToolError::field("secret", "HMAC key lỗi"))?;
+                    .map_err(|_| ToolError::field("secret", "invalid HMAC key"))?;
                 m.update(data);
                 m.finalize().into_bytes().to_vec()
             }
@@ -76,12 +76,12 @@ fn hash_bytes(algo: &str, data: &[u8], secret: Option<&[u8]>) -> Result<Vec<u8>>
                 blake3::keyed_hash(&k32, data).as_bytes().to_vec()
             }
             "crc32" => {
-                return Err(ToolError::field("algo", "CRC32 không hỗ trợ HMAC"));
+                return Err(ToolError::field("algo", "CRC32 does not support HMAC"));
             }
             other => {
                 return Err(ToolError::field(
                     "algo",
-                    format!("thuật toán `{other}` chưa hỗ trợ"),
+                    format!("unsupported algorithm `{other}`"),
                 ))
             }
         });
@@ -98,7 +98,7 @@ fn hash_bytes(algo: &str, data: &[u8], secret: Option<&[u8]>) -> Result<Vec<u8>>
         other => {
             return Err(ToolError::field(
                 "algo",
-                format!("thuật toán `{other}` chưa hỗ trợ"),
+                format!("unsupported algorithm `{other}`"),
             ))
         }
     })
@@ -232,9 +232,9 @@ fn strip_bearer(token: &str) -> &str {
 fn decode_jwt_part(s: &str) -> Result<Value> {
     let bytes = base64::engine::general_purpose::URL_SAFE_NO_PAD
         .decode(s.trim_end_matches('='))
-        .map_err(|_| ToolError::new(ErrorCode::DecodeError, "base64url hỏng"))?;
+        .map_err(|_| ToolError::new(ErrorCode::DecodeError, "invalid base64url"))?;
     serde_json::from_slice(&bytes)
-        .map_err(|e| ToolError::new(ErrorCode::DecodeError, format!("JSON hỏng: {e}")))
+        .map_err(|e| ToolError::new(ErrorCode::DecodeError, format!("invalid JSON: {e}")))
 }
 
 fn verify_jwt_hmac(alg: &str, signing_input: &str, sig: &str, secret: &str) -> Result<bool> {
@@ -264,13 +264,13 @@ fn verify_jwt_hmac(alg: &str, signing_input: &str, sig: &str, secret: &str) -> R
 
 fn describe_jwt_claims(payload: &Value) -> Map<String, Value> {
     let known = [
-        ("iss", "Issuer — Bên phát hành token"),
-        ("sub", "Subject — Định danh chủ thể"),
-        ("aud", "Audience — Đối tượng tiếp nhận token"),
-        ("exp", "Expiration Time — Thời điểm hết hạn (Unix)"),
-        ("nbf", "Not Before — Có hiệu lực từ thời điểm (Unix)"),
-        ("iat", "Issued At — Thời điểm phát hành (Unix)"),
-        ("jti", "JWT ID — Mã định danh duy nhất"),
+        ("iss", "Issuer — Token issuer"),
+        ("sub", "Subject — Subject identifier"),
+        ("aud", "Audience — Intended token recipient"),
+        ("exp", "Expiration Time — Expiration timestamp (Unix)"),
+        ("nbf", "Not Before — Effective start timestamp (Unix)"),
+        ("iat", "Issued At — Token issuance timestamp (Unix)"),
+        ("jti", "JWT ID — Unique token identifier"),
     ];
     let mut map = Map::new();
     if let Some(obj) = payload.as_object() {
@@ -285,7 +285,7 @@ fn describe_jwt_claims(payload: &Value) -> Map<String, Value> {
 
 pub(super) fn decode_jwt(input: &Value, opts: &ExecuteOptions) -> Result<Value> {
     let raw = str_field(input, &["token", "jwt", "text"])
-        .ok_or_else(|| ToolError::field("token", "thiếu JWT"))?;
+        .ok_or_else(|| ToolError::field("token", "missing JWT"))?;
     let token = strip_bearer(raw);
     let mut parts = token.split('.');
     let header = parts.next().unwrap_or("");
@@ -294,7 +294,7 @@ pub(super) fn decode_jwt(input: &Value, opts: &ExecuteOptions) -> Result<Value> 
     if parts.next().is_some() || header.is_empty() || payload.is_empty() {
         return Err(ToolError::new(
             ErrorCode::DecodeError,
-            "JWT không đúng 3 phần",
+            "JWT does not have exactly 3 parts",
         ));
     }
     let header_val = decode_jwt_part(header)?;
@@ -334,14 +334,14 @@ pub(super) fn decode_jwt(input: &Value, opts: &ExecuteOptions) -> Result<Value> 
 
 pub(super) fn audit_jwt(input: &Value, opts: &ExecuteOptions) -> Result<Value> {
     let raw = str_field(input, &["token", "jwt", "text"])
-        .ok_or_else(|| ToolError::field("token", "thiếu JWT"))?;
+        .ok_or_else(|| ToolError::field("token", "missing JWT"))?;
     let token = strip_bearer(raw);
     let parts: Vec<&str> = token.split('.').collect();
     let mut issues: Vec<String> = Vec::new();
     let mut warnings: Vec<String> = Vec::new();
 
     if parts.len() != 3 || parts[0].is_empty() || parts[1].is_empty() {
-        issues.push("JWT không đúng cấu trúc 3 phần header.payload.signature".to_owned());
+        issues.push("JWT does not have the 3-part header.payload.signature structure".to_owned());
         return Ok(
             json!({"issues": issues, "warnings": warnings, "safe": false, "severity": "critical"}),
         );
@@ -350,60 +350,60 @@ pub(super) fn audit_jwt(input: &Value, opts: &ExecuteOptions) -> Result<Value> {
     let header = match decode_jwt_part(parts[0]) {
         Ok(v) => v,
         Err(e) => {
-            issues.push(format!("Header JWT không hợp lệ: {}", e.message));
+            issues.push(format!("Invalid JWT header: {}", e.message));
             Value::Null
         }
     };
     let payload = match decode_jwt_part(parts[1]) {
         Ok(v) => v,
         Err(e) => {
-            issues.push(format!("Payload JWT không hợp lệ: {}", e.message));
+            issues.push(format!("Invalid JWT payload: {}", e.message));
             Value::Null
         }
     };
 
     let alg = header.get("alg").and_then(Value::as_str).unwrap_or("");
     if alg.is_empty() {
-        issues.push("Thiếu trường `alg` trong header".to_owned());
+        issues.push("Missing `alg` field in header".to_owned());
     } else if alg.eq_ignore_ascii_case("none") {
-        issues.push("alg=none bị từ chối (cho phép giả mạo token không chữ ký)".to_owned());
+        issues.push("alg=none rejected (allows forging unsigned tokens)".to_owned());
     }
     if header.get("jku").is_some() || header.get("x5u").is_some() {
-        issues.push("Header chứa `jku`/`x5u` có nguy cơ SSRF / key injection".to_owned());
+        issues.push("Header contains `jku`/`x5u` (risk of SSRF / key injection)".to_owned());
     }
     if header.get("jwk").is_some() {
         warnings
-            .push("Header nhúng trực tiếp `jwk` — chỉ tin cậy nếu whitelist kid/key".to_owned());
+            .push("Header embeds `jwk` directly — trust only if kid/key is allowlisted".to_owned());
     }
     if parts[2].is_empty() {
-        issues.push("thiếu chữ ký".to_owned());
+        issues.push("missing signature".to_owned());
     }
 
     let now = effective_now_utc(opts).timestamp();
     if payload.get("exp").is_none() {
-        issues.push("không có exp (token không tự hết hạn)".to_owned());
+        issues.push("missing exp (token does not expire automatically)".to_owned());
     } else if let Some(exp) = payload.get("exp").and_then(Value::as_i64) {
         if exp < now {
-            issues.push("đã hết hạn".to_owned());
+            issues.push("expired".to_owned());
         } else if let Some(iat) = payload.get("iat").and_then(Value::as_i64) {
             if exp - iat > 30 * 86_400 {
-                warnings.push("Thời hạn sống (TTL) dài hơn 30 ngày".to_owned());
+                warnings.push("TTL exceeds 30 days".to_owned());
             }
         }
     }
     if let Some(nbf) = payload.get("nbf").and_then(Value::as_i64) {
         if nbf > now {
-            warnings.push("Token chưa tới thời điểm hiệu lực (`nbf` ở tương lai)".to_owned());
+            warnings.push("Token is not yet valid (`nbf` is in the future)".to_owned());
         }
     }
     if payload.get("iat").is_none() {
-        warnings.push("Thiếu `iat` (thời điểm phát hành)".to_owned());
+        warnings.push("Missing `iat` (issued-at timestamp)".to_owned());
     }
     if payload.get("iss").is_none() {
-        warnings.push("Thiếu `iss` (issuer)".to_owned());
+        warnings.push("Missing `iss` (issuer)".to_owned());
     }
     if payload.get("aud").is_none() {
-        warnings.push("Thiếu `aud` (audience)".to_owned());
+        warnings.push("Missing `aud` (audience)".to_owned());
     }
 
     if let Some(obj) = payload.as_object() {
@@ -421,7 +421,7 @@ pub(super) fn audit_jwt(input: &Value, opts: &ExecuteOptions) -> Result<Value> {
                     | "ssn"
             ) {
                 issues.push(format!(
-                    "Payload chứa khóa nhạy cảm `{k}` (JWT chỉ encode Base64, không mã hóa)"
+                    "Payload contains sensitive key `{k}` (JWT is Base64-encoded, not encrypted)"
                 ));
             }
         }
@@ -430,19 +430,21 @@ pub(super) fn audit_jwt(input: &Value, opts: &ExecuteOptions) -> Result<Value> {
     let mut sig_valid: Option<bool> = None;
     if let Some(secret) = str_field(input, &["secret", "key"]) {
         if secret.len() < 16 {
-            warnings.push("Secret HMAC ngắn (< 16 ký tự), dễ bị brute-force".to_owned());
+            warnings.push(
+                "HMAC secret is short (< 16 characters) and vulnerable to brute-force".to_owned(),
+            );
         }
         if matches!(
             secret.to_ascii_lowercase().as_str(),
             "secret" | "s3cr3t" | "123456" | "password"
         ) {
-            issues.push("Secret nằm trong danh sách mật khẩu yếu phổ biến".to_owned());
+            issues.push("Secret is in the common weak-password list".to_owned());
         }
         let valid = !parts[2].is_empty()
             && verify_jwt_hmac(alg, &format!("{}.{}", parts[0], parts[1]), parts[2], secret)?;
         sig_valid = Some(valid);
         if !valid {
-            issues.push("Chữ ký HMAC không khớp với secret".to_owned());
+            issues.push("HMAC signature does not match secret".to_owned());
         }
     }
 
@@ -466,14 +468,13 @@ pub(super) fn audit_jwt(input: &Value, opts: &ExecuteOptions) -> Result<Value> {
 
 pub(super) fn sign_jwt(input: &Value, opts: &ExecuteOptions) -> Result<Value> {
     let secret = str_field(input, &["secret", "key"])
-        .ok_or_else(|| ToolError::field("secret", "thiếu secret"))?;
+        .ok_or_else(|| ToolError::field("secret", "missing secret"))?;
     let now = effective_now_utc(opts).timestamp();
 
     let mut claims = if let Some(p) = input.get("payload").or_else(|| input.get("claims")) {
         if let Some(s) = p.as_str() {
-            serde_json::from_str::<Value>(s).map_err(|e| {
-                ToolError::field("payload", format!("JSON payload không hợp lệ: {e}"))
-            })?
+            serde_json::from_str::<Value>(s)
+                .map_err(|e| ToolError::field("payload", format!("invalid JSON payload: {e}")))?
         } else {
             p.clone()
         }
@@ -503,7 +504,7 @@ pub(super) fn sign_jwt(input: &Value, opts: &ExecuteOptions) -> Result<Value> {
         other => {
             return Err(ToolError::field(
                 "alg",
-                format!("thuật toán JWT `{other}` chưa hỗ trợ"),
+                format!("unsupported JWT algorithm `{other}`"),
             ))
         }
     };
@@ -658,7 +659,7 @@ pub(super) fn generate_keypair(input: &Value) -> Result<Value> {
         "rsa" | "rs256" => generate_rsa(input),
         other => Err(ToolError::field(
             "alg",
-            format!("thuật toán khóa `{other}` chưa hỗ trợ (ed25519, p256, p384, rsa)"),
+            format!("unsupported key algorithm `{other}` (ed25519, p256, p384, rsa)"),
         )),
     }
 }
@@ -748,7 +749,7 @@ pub(super) fn generate_ssh(input: &Value) -> Result<Value> {
         other => {
             return Err(ToolError::field(
                 "alg",
-                format!("thuật toán SSH `{other}` chưa hỗ trợ (ed25519, rsa)"),
+                format!("unsupported SSH algorithm `{other}` (ed25519, rsa)"),
             ))
         }
     };
@@ -862,7 +863,7 @@ pub(super) fn random_tool(slug: &str, input: &Value) -> Result<Value> {
                 .chars()
                 .collect();
             if alphabet.is_empty() {
-                return Err(ToolError::field("alphabet", "alphabet không được rỗng"));
+                return Err(ToolError::field("alphabet", "alphabet must not be empty"));
             }
             let mut items = Vec::with_capacity(count);
             for _ in 0..count {
@@ -927,7 +928,10 @@ pub(super) fn random_tool(slug: &str, input: &Value) -> Result<Value> {
             }
             let chars: Vec<char> = pool.chars().collect();
             if chars.is_empty() {
-                return Err(ToolError::field("alphabet", "cần ít nhất 1 nhóm ký tự"));
+                return Err(ToolError::field(
+                    "alphabet",
+                    "at least 1 character group is required",
+                ));
             }
             let mut items = Vec::with_capacity(count);
             for _ in 0..count {
@@ -953,20 +957,20 @@ fn totp_code(
     alg: &str,
 ) -> Result<(String, u64)> {
     if step == 0 {
-        return Err(ToolError::field("period", "period phải > 0"));
+        return Err(ToolError::field("period", "period must be > 0"));
     }
     if !(1..=9).contains(&digits) {
-        return Err(ToolError::field("digits", "digits phải từ 1..=9"));
+        return Err(ToolError::field("digits", "digits must be in 1..=9"));
     }
     let cleaned = secret_b32.trim().replace(' ', "").to_ascii_uppercase();
     if cleaned.is_empty() {
-        return Err(ToolError::field("secret", "thiếu secret base32"));
+        return Err(ToolError::field("secret", "missing base32 secret"));
     }
     let secret = data_encoding::BASE32_NOPAD
         .decode(cleaned.trim_end_matches('=').as_bytes())
-        .map_err(|_| ToolError::field("secret", "base32 không hợp lệ"))?;
+        .map_err(|_| ToolError::field("secret", "invalid base32"))?;
     if secret.is_empty() {
-        return Err(ToolError::field("secret", "secret base32 rỗng"));
+        return Err(ToolError::field("secret", "empty base32 secret"));
     }
     let counter = time / step;
     let hash: Vec<u8> = match alg.to_ascii_uppercase().as_str() {
@@ -991,7 +995,7 @@ fn totp_code(
         other => {
             return Err(ToolError::field(
                 "algorithm",
-                format!("thuật toán TOTP `{other}` chưa hỗ trợ"),
+                format!("unsupported TOTP algorithm `{other}`"),
             ))
         }
     };
@@ -1023,11 +1027,13 @@ pub(super) fn totp_tool(input: &Value, opts: &ExecuteOptions) -> Result<Value> {
 
     if let Some(raw) = &secret_str {
         if raw.trim().starts_with("otpauth://") {
-            let parsed = url::Url::parse(raw.trim()).map_err(|e| {
-                ToolError::field("secret", format!("otpauth URI không hợp lệ: {e}"))
-            })?;
+            let parsed = url::Url::parse(raw.trim())
+                .map_err(|e| ToolError::field("secret", format!("invalid otpauth URI: {e}")))?;
             if parsed.host_str() != Some("totp") {
-                return Err(ToolError::field("secret", "chỉ hỗ trợ otpauth://totp/..."));
+                return Err(ToolError::field(
+                    "secret",
+                    "only otpauth://totp/... is supported",
+                ));
             }
             let path = percent_encoding::percent_decode_str(parsed.path().trim_start_matches('/'))
                 .decode_utf8_lossy()
@@ -1071,7 +1077,7 @@ pub(super) fn totp_tool(input: &Value, opts: &ExecuteOptions) -> Result<Value> {
             rand::rng().fill(&mut bytes);
             data_encoding::BASE32_NOPAD.encode(&bytes)
         } else {
-            return Err(ToolError::field("secret", "thiếu secret base32"));
+            return Err(ToolError::field("secret", "missing base32 secret"));
         }
     } else {
         secret_str.unwrap_or_default()

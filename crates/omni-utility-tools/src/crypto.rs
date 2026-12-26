@@ -72,7 +72,7 @@ pub fn encrypt_bytes(password: &str, data: &[u8]) -> Result<Vec<u8>> {
     let cipher = Aes256Gcm::new(&Key::<Aes256Gcm>::from(key));
     let ct = cipher
         .encrypt(Nonce::from_slice(&nonce), data)
-        .map_err(|_| ToolError::new(ErrorCode::EncodeError, "không mã hoá được"))?;
+        .map_err(|_| ToolError::new(ErrorCode::EncodeError, "encryption failed"))?;
 
     let mut raw = Vec::with_capacity(33 + ct.len());
     raw.push(1u8);
@@ -96,7 +96,7 @@ pub fn decrypt_bytes(password: &str, payload: &str) -> Result<Vec<u8>> {
     } else {
         return Err(ToolError::new(
             ErrorCode::DecodeError,
-            "không phải định dạng OMNIU1",
+            "not in OMNIU1 format",
         ));
     };
 
@@ -108,14 +108,14 @@ pub fn decrypt_bytes(password: &str, payload: &str) -> Result<Vec<u8>> {
     if raw.len() < 49 || raw[0] != 1 {
         return Err(ToolError::new(
             ErrorCode::DecodeError,
-            "chuỗi OMNIU1 không đúng định dạng hoặc bị cắt",
+            "malformed or truncated OMNIU1 payload",
         ));
     }
     let iter = u32::from_be_bytes([raw[1], raw[2], raw[3], raw[4]]);
     if !(MIN_ITER..=MAX_ITER).contains(&iter) {
         return Err(ToolError::new(
             ErrorCode::DecodeError,
-            "số vòng lặp PBKDF2 không hợp lệ",
+            "invalid PBKDF2 iteration count",
         ));
     }
     let salt = &raw[5..21];
@@ -125,47 +125,57 @@ pub fn decrypt_bytes(password: &str, payload: &str) -> Result<Vec<u8>> {
     let cipher = Aes256Gcm::new(&Key::<Aes256Gcm>::from(key));
     cipher
         .decrypt(Nonce::from_slice(nonce), ct)
-        .map_err(|_| ToolError::new(ErrorCode::DecodeError, "sai mật khẩu hoặc dữ liệu hỏng"))
+        .map_err(|_| ToolError::new(ErrorCode::DecodeError, "wrong password or corrupted data"))
 }
 
 fn decrypt_legacy_omniu1(password: &str, body: &str) -> Result<Vec<u8>> {
     let mut parts = body.split('.');
     let salt_s = parts
         .next()
-        .ok_or_else(|| ToolError::new(ErrorCode::DecodeError, "thiếu salt OMNIU1"))?;
+        .ok_or_else(|| ToolError::new(ErrorCode::DecodeError, "missing OMNIU1 salt"))?;
     let nonce_s = parts
         .next()
-        .ok_or_else(|| ToolError::new(ErrorCode::DecodeError, "thiếu nonce OMNIU1"))?;
+        .ok_or_else(|| ToolError::new(ErrorCode::DecodeError, "missing OMNIU1 nonce"))?;
     let ct_s = parts
         .next()
-        .ok_or_else(|| ToolError::new(ErrorCode::DecodeError, "thiếu ciphertext OMNIU1"))?;
+        .ok_or_else(|| ToolError::new(ErrorCode::DecodeError, "missing OMNIU1 ciphertext"))?;
     if parts.next().is_some() {
         return Err(ToolError::new(
             ErrorCode::DecodeError,
-            "định dạng OMNIU1 thừa phân đoạn",
+            "extra segments in OMNIU1 payload",
         ));
     }
     let salt = unb64_url(salt_s)?;
     if salt.len() != 16 {
-        return Err(ToolError::new(ErrorCode::DecodeError, "salt sai"));
+        return Err(ToolError::new(
+            ErrorCode::DecodeError,
+            "invalid salt length",
+        ));
     }
     let nonce = unb64_url(nonce_s)?;
     if nonce.len() != 12 {
-        return Err(ToolError::new(ErrorCode::DecodeError, "nonce sai"));
+        return Err(ToolError::new(
+            ErrorCode::DecodeError,
+            "invalid nonce length",
+        ));
     }
     let ct = unb64_url(ct_s)?;
     let key = derive_text_key(password, &salt, LEGACY_TEXT_ITER, false);
     let cipher = Aes256Gcm::new(&Key::<Aes256Gcm>::from(key));
     cipher
         .decrypt(Nonce::from_slice(&nonce), ct.as_ref())
-        .map_err(|_| ToolError::new(ErrorCode::DecodeError, "sai mật khẩu hoặc dữ liệu hỏng"))
+        .map_err(|_| ToolError::new(ErrorCode::DecodeError, "wrong password or corrupted data"))
 }
 
 /// Decrypt a UTF-8 text payload produced by [`encrypt_text`] (web or legacy format).
 pub fn decrypt_text(password: &str, payload: &str) -> Result<String> {
     let pt = decrypt_bytes(password, payload)?;
-    String::from_utf8(pt)
-        .map_err(|_| ToolError::new(ErrorCode::DecodeError, "plaintext không phải UTF-8"))
+    String::from_utf8(pt).map_err(|_| {
+        ToolError::new(
+            ErrorCode::DecodeError,
+            "decrypted plaintext is not valid UTF-8",
+        )
+    })
 }
 
 /// Encrypt a file into the binary `OMNIUENC` v1 container used by `example.com`.
@@ -173,7 +183,7 @@ pub fn encrypt_file(password: &str, filename: &str, data: &[u8]) -> Result<Vec<u
     use aes_gcm::aead::rand_core::RngCore as _;
 
     if password.is_empty() {
-        return Err(ToolError::field("password", "thiếu mật khẩu"));
+        return Err(ToolError::field("password", "missing password"));
     }
     let mut salt = [0u8; 16];
     let mut iv_base = [0u8; 8];
@@ -213,8 +223,9 @@ pub fn encrypt_file(password: &str, filename: &str, data: &[u8]) -> Result<Vec<u
 
     for (idx, chunk) in stream.chunks(chunk_size).enumerate() {
         let is_last = idx + 1 == total_chunks;
-        let idx_u32 = u32::try_from(idx)
-            .map_err(|_| ToolError::new(ErrorCode::TooLarge, "tệp quá lớn để mã hóa theo chunk"))?;
+        let idx_u32 = u32::try_from(idx).map_err(|_| {
+            ToolError::new(ErrorCode::TooLarge, "file too large for chunked encryption")
+        })?;
         let nonce = chunk_nonce(&iv_base, idx_u32);
         let aad = chunk_aad(&header, idx_u32, is_last);
         let enc = cipher
@@ -225,7 +236,7 @@ pub fn encrypt_file(password: &str, filename: &str, data: &[u8]) -> Result<Vec<u
                     aad: &aad,
                 },
             )
-            .map_err(|_| ToolError::new(ErrorCode::EncodeError, "không mã hoá được tệp"))?;
+            .map_err(|_| ToolError::new(ErrorCode::EncodeError, "file encryption failed"))?;
         out.extend_from_slice(&enc);
     }
     Ok(out)
@@ -237,30 +248,30 @@ pub fn decrypt_file(password: &str, data: &[u8]) -> Result<DecryptedFile> {
         if data.len() < 42 + 16 {
             return Err(ToolError::new(
                 ErrorCode::DecodeError,
-                "tệp OMNIUENC bị thiếu dữ liệu hoặc hỏng",
+                "truncated or corrupted OMNIUENC file",
             ));
         }
         if data[8] != FILE_VERSION {
             return Err(ToolError::new(
                 ErrorCode::UnsupportedFormat,
-                format!("phiên bản OMNIUENC {} chưa hỗ trợ", data[8]),
+                format!("unsupported OMNIUENC version {}", data[8]),
             ));
         }
         let header: [u8; 42] = data[0..42]
             .try_into()
-            .map_err(|_| ToolError::new(ErrorCode::DecodeError, "header OMNIUENC hỏng"))?;
+            .map_err(|_| ToolError::new(ErrorCode::DecodeError, "corrupted OMNIUENC header"))?;
         let iter = u32::from_be_bytes([header[10], header[11], header[12], header[13]]);
         let salt = &header[14..30];
         let iv_base: [u8; 8] = header[30..38]
             .try_into()
-            .map_err(|_| ToolError::new(ErrorCode::DecodeError, "iv_base hỏng"))?;
+            .map_err(|_| ToolError::new(ErrorCode::DecodeError, "corrupted iv_base"))?;
         let chunk_size = u32::from_be_bytes([header[38], header[39], header[40], header[41]]);
         if !(MIN_ITER..=MAX_ITER).contains(&iter)
             || !(MIN_CHUNK_SIZE..=MAX_CHUNK_SIZE).contains(&chunk_size)
         {
             return Err(ToolError::new(
                 ErrorCode::DecodeError,
-                "tham số header OMNIUENC không hợp lệ",
+                "invalid OMNIUENC header parameters",
             ));
         }
 
@@ -275,7 +286,7 @@ pub fn decrypt_file(password: &str, data: &[u8]) -> Result<DecryptedFile> {
         for (idx, chunk) in body.chunks(enc_stride).enumerate() {
             let is_last = idx + 1 == total_chunks;
             let idx_u32 = u32::try_from(idx)
-                .map_err(|_| ToolError::new(ErrorCode::TooLarge, "quá nhiều chunk OMNIUENC"))?;
+                .map_err(|_| ToolError::new(ErrorCode::TooLarge, "too many OMNIUENC chunks"))?;
             let nonce = chunk_nonce(&iv_base, idx_u32);
             let aad = chunk_aad(&header, idx_u32, is_last);
             let pt = cipher
@@ -289,7 +300,7 @@ pub fn decrypt_file(password: &str, data: &[u8]) -> Result<DecryptedFile> {
                 .map_err(|_| {
                     ToolError::new(
                         ErrorCode::DecodeError,
-                        "sai mật khẩu hoặc tệp OMNIUENC đã bị hỏng",
+                        "wrong password or corrupted OMNIUENC file",
                     )
                 })?;
             plain.extend_from_slice(&pt);
@@ -298,14 +309,14 @@ pub fn decrypt_file(password: &str, data: &[u8]) -> Result<DecryptedFile> {
         if plain.len() < 10 {
             return Err(ToolError::new(
                 ErrorCode::DecodeError,
-                "header metadata bên trong OMNIUENC bị thiếu",
+                "missing internal OMNIUENC metadata header",
             ));
         }
         let name_len = u16::from_be_bytes([plain[0], plain[1]]) as usize;
         if plain.len() < 10 + name_len {
             return Err(ToolError::new(
                 ErrorCode::DecodeError,
-                "metadata tên tệp OMNIUENC bị cắt",
+                "truncated OMNIUENC filename metadata",
             ));
         }
         let raw_name = std::str::from_utf8(&plain[2..2 + name_len]).ok();
@@ -315,13 +326,13 @@ pub fn decrypt_file(password: &str, data: &[u8]) -> Result<DecryptedFile> {
         let expected_size = u64::from_be_bytes(
             plain[2 + name_len..10 + name_len]
                 .try_into()
-                .map_err(|_| ToolError::new(ErrorCode::DecodeError, "kích thước OMNIUENC hỏng"))?,
+                .map_err(|_| ToolError::new(ErrorCode::DecodeError, "corrupted OMNIUENC size"))?,
         );
         let payload = plain.split_off(10 + name_len);
         if payload.len() as u64 != expected_size {
             return Err(ToolError::new(
                 ErrorCode::DecodeError,
-                "kích thước sau giải mã không khớp metadata OMNIUENC",
+                "decrypted size does not match OMNIUENC metadata",
             ));
         }
         return Ok(DecryptedFile {
@@ -332,7 +343,10 @@ pub fn decrypt_file(password: &str, data: &[u8]) -> Result<DecryptedFile> {
 
     if data.starts_with(TEXT_MAGIC.as_bytes()) {
         let s = std::str::from_utf8(data).map_err(|_| {
-            ToolError::new(ErrorCode::DecodeError, "tệp mã hóa OMNIU1 không phải UTF-8")
+            ToolError::new(
+                ErrorCode::DecodeError,
+                "OMNIU1 encrypted file is not valid UTF-8",
+            )
         })?;
         let bytes = decrypt_bytes(password, s)?;
         return Ok(DecryptedFile {
@@ -343,7 +357,7 @@ pub fn decrypt_file(password: &str, data: &[u8]) -> Result<DecryptedFile> {
 
     Err(ToolError::new(
         ErrorCode::DecodeError,
-        "không phải tệp mã hóa OMNIUENC hoặc OMNIU1",
+        "not an OMNIUENC or OMNIU1 encrypted file",
     ))
 }
 
@@ -366,5 +380,5 @@ fn unb64_url(s: &str) -> Result<Vec<u8>> {
     use base64::Engine as _;
     base64::engine::general_purpose::URL_SAFE_NO_PAD
         .decode(s)
-        .map_err(|_| ToolError::new(ErrorCode::DecodeError, "base64url hỏng"))
+        .map_err(|_| ToolError::new(ErrorCode::DecodeError, "invalid base64url"))
 }

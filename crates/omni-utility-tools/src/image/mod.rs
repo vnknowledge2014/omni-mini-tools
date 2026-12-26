@@ -246,7 +246,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
 
         _ => Err(ToolError::new(
             ErrorCode::NotFound,
-            format!("image handler không có `{slug}`"),
+            format!("image handler does not support `{slug}`"),
         )),
     }
 }

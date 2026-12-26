@@ -567,7 +567,7 @@ fn tokenize_css(src: &str) -> (Vec<CssTok>, Vec<String>) {
                 i += 2;
             } else {
                 i = n;
-                warnings.push("Chú thích /* chưa đóng".to_owned());
+                warnings.push("Unclosed /* comment".to_owned());
             }
             toks.push(CssTok::Comment {
                 text: chars[start..i].iter().collect(),
@@ -593,7 +593,7 @@ fn tokenize_css(src: &str) -> (Vec<CssTok>, Vec<String>) {
                 i += 1;
             }
             if !closed {
-                warnings.push("Chuỗi ký tự chưa đóng ngoặc kép/đơn".to_owned());
+                warnings.push("Unclosed single/double-quoted string".to_owned());
             }
             toks.push(CssTok::Str(chars[start..i].iter().collect()));
             continue;
@@ -716,7 +716,7 @@ pub fn format_css_safe(src: &str, indent_unit: &str) -> (String, Vec<String>) {
             }
             CssTok::RBrace => {
                 if depth == 0 {
-                    warnings.push("Thừa dấu đóng ngoặc `}`".to_owned());
+                    warnings.push("Extra closing brace `}`".to_owned());
                 }
                 depth = depth.saturating_sub(1);
                 push_trimmed_space(&mut out);
@@ -770,7 +770,7 @@ pub fn format_css_safe(src: &str, indent_unit: &str) -> (String, Vec<String>) {
         }
     }
     if depth > 0 {
-        warnings.push(format!("Thiếu {depth} dấu đóng ngoặc `}}`"));
+        warnings.push(format!("Missing {depth} closing brace(s) `}}`"));
     }
     (out.trim().to_owned(), warnings)
 }
@@ -812,7 +812,7 @@ pub fn minify_css_safe(src: &str) -> (String, Vec<String>) {
             }
             CssTok::RBrace => {
                 if depth == 0 {
-                    warnings.push("Thừa dấu đóng ngoặc `}`".to_owned());
+                    warnings.push("Extra closing brace `}`".to_owned());
                 }
                 depth = depth.saturating_sub(1);
                 push_trimmed_space(&mut out);
@@ -858,7 +858,7 @@ pub fn minify_css_safe(src: &str) -> (String, Vec<String>) {
         }
     }
     if depth > 0 {
-        warnings.push(format!("Thiếu {depth} dấu đóng ngoặc `}}`"));
+        warnings.push(format!("Missing {depth} closing brace(s) `}}`"));
     }
     (out, warnings)
 }
@@ -909,15 +909,12 @@ pub fn run_css_playground(input: &Value) -> Result<ToolOutput> {
     )
     .unwrap_or(default_css);
     if css.is_empty() && str_field(input, &["html"]).is_none() && template.is_empty() {
-        return Err(ToolError::field(
-            "text",
-            "thiếu trường văn bản `text` hoặc `css`",
-        ));
+        return Err(ToolError::field("text", "missing `text` or `css` field"));
     }
     let raw_html = str_field(input, &["html"]).unwrap_or(match template {
         "grid" => "<div class=\"grid\"><div class=\"cell\">1</div><div class=\"cell\">2</div><div class=\"cell\">3</div></div>",
         "button" => "<button class=\"btn\">Omni Utility CSS</button>",
-        _ => "<h1>CSS playground</h1><p>Chỉnh HTML &amp; CSS ở đây.</p><div class=\"card preview\">Preview</div>",
+        _ => "<h1>CSS playground</h1><p>Edit HTML &amp; CSS here.</p><div class=\"card preview\">Preview</div>",
     });
     // Strip all scripts/event handlers safely via ammonia
     let safe_body = ammonia::Builder::default()

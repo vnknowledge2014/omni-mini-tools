@@ -7,7 +7,8 @@ fn every_registered_slug_has_a_handler() {
     let mut missing = Vec::new();
     for slug in omni_utility_core::registry().keys() {
         if let Err(err) = omni_utility_tools::execute(slug, &json!({}), &opts) {
-            if err.message.contains("handler không có") || err.message.contains("chưa có handler")
+            if err.message.contains("handler does not support")
+                || err.message.contains("no handler registered")
             {
                 missing.push(format!("{slug}: {}", err.message));
             }

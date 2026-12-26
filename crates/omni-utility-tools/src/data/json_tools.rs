@@ -8,12 +8,11 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 pub(super) fn json_text(input: &Value) -> Result<String> {
     str_field(input, &["json", "text", "content", "input", "value"])
         .map(ToOwned::to_owned)
-        .ok_or_else(|| ToolError::field("json", "thiếu JSON đầu vào"))
+        .ok_or_else(|| ToolError::field("json", "missing JSON input"))
 }
 
 pub(super) fn parse_json_str(raw: &str) -> Result<Value> {
-    serde_json::from_str(raw)
-        .map_err(|e| ToolError::field("json", format!("JSON không hợp lệ: {e}")))
+    serde_json::from_str(raw).map_err(|e| ToolError::field("json", format!("invalid JSON: {e}")))
 }
 
 pub(super) fn parse_json(input: &Value) -> Result<Value> {
@@ -30,7 +29,7 @@ pub(super) fn parse_json(input: &Value) -> Result<Value> {
             }
         }
     }
-    Err(ToolError::field("json", "thiếu JSON đầu vào"))
+    Err(ToolError::field("json", "missing JSON input"))
 }
 
 pub(super) fn sort_keys(v: &Value, desc: bool, recursive: bool, sort_arrays: bool) -> Value {
@@ -264,7 +263,7 @@ pub(super) fn unflatten_json(
         if parts.len() > MAX_DEPTH {
             return Err(ToolError::field(
                 "json",
-                format!("độ sâu khóa vượt giới hạn {MAX_DEPTH}"),
+                format!("key nesting depth exceeds limit {MAX_DEPTH}"),
             ));
         }
         insert_unflatten_path(&mut root, &parts, val);
@@ -473,9 +472,8 @@ pub(super) fn json_schema_tool(input: &Value) -> Result<Value> {
     if mode != "generate" {
         if let Some(raw_schema) = input.get("schema").filter(|s| !s.is_null()) {
             let schema_val = if let Some(s) = raw_schema.as_str() {
-                serde_json::from_str::<Value>(s).map_err(|e| {
-                    ToolError::field("schema", format!("JSON schema không hợp lệ: {e}"))
-                })?
+                serde_json::from_str::<Value>(s)
+                    .map_err(|e| ToolError::field("schema", format!("invalid JSON schema: {e}")))?
             } else {
                 raw_schema.clone()
             };
@@ -496,7 +494,7 @@ pub(super) fn json_schema_tool(input: &Value) -> Result<Value> {
                     .should_validate_formats(true)
                     .build(&schema_val),
             }
-            .map_err(|e| ToolError::field("schema", format!("Schema không hợp lệ: {e}")))?;
+            .map_err(|e| ToolError::field("schema", format!("invalid schema: {e}")))?;
 
             let mut errors = Vec::new();
             let mut details = Vec::new();
@@ -547,9 +545,9 @@ pub(super) fn json_to_csv_opts(value: &Value, delim: u8, flatten_nested: bool) -
         value.clone()
     };
 
-    let arr = target
-        .as_array()
-        .ok_or_else(|| ToolError::field("json", "cần mảng object để chuyển CSV"))?;
+    let arr = target.as_array().ok_or_else(|| {
+        ToolError::field("json", "an array of objects is required to convert to CSV")
+    })?;
     let mut flat_rows: Vec<Map<String, Value>> = Vec::with_capacity(arr.len());
     let mut headers = Vec::new();
     let mut seen = BTreeSet::new();
@@ -597,7 +595,7 @@ pub(super) fn json_to_sql_opts(input: &Value) -> Result<Value> {
     };
     let rows = v
         .as_array()
-        .ok_or_else(|| ToolError::field("json", "cần mảng object"))?;
+        .ok_or_else(|| ToolError::field("json", "an array of objects is required"))?;
     let dialect = str_field(input, &["dialect"])
         .unwrap_or("ansi")
         .to_ascii_lowercase();
@@ -631,7 +629,7 @@ pub(super) fn json_to_sql_opts(input: &Value) -> Result<Value> {
         }
     }
     if headers.is_empty() {
-        return Err(ToolError::field("json", "cần mảng object"));
+        return Err(ToolError::field("json", "an array of objects is required"));
     }
     let mut types = Vec::new();
     for h in &headers {
@@ -1018,7 +1016,7 @@ pub(super) fn compare_json(input: &Value) -> Result<Value> {
     let parse_side = |v: &Value, field: &str| -> Result<Value> {
         if let Some(s) = v.as_str() {
             serde_json::from_str(s)
-                .map_err(|e| ToolError::field(field, format!("JSON không hợp lệ: {e}")))
+                .map_err(|e| ToolError::field(field, format!("invalid JSON: {e}")))
         } else {
             Ok(v.clone())
         }
@@ -1026,11 +1024,11 @@ pub(super) fn compare_json(input: &Value) -> Result<Value> {
     let left_raw = input
         .get("left")
         .or_else(|| input.get("a"))
-        .ok_or_else(|| ToolError::field("left", "thiếu JSON trái"))?;
+        .ok_or_else(|| ToolError::field("left", "missing left JSON"))?;
     let right_raw = input
         .get("right")
         .or_else(|| input.get("b"))
-        .ok_or_else(|| ToolError::field("right", "thiếu JSON phải"))?;
+        .ok_or_else(|| ToolError::field("right", "missing right JSON"))?;
 
     let a = parse_side(left_raw, "left")?;
     let b = parse_side(right_raw, "right")?;
@@ -1172,7 +1170,7 @@ pub(super) fn repair_json(raw: &str) -> Result<Value> {
     }
 
     serde_json::from_str::<Value>(&out)
-        .map_err(|e| ToolError::field("json", format!("không thể sửa JSON: {e}")))
+        .map_err(|e| ToolError::field("json", format!("cannot repair JSON: {e}")))
 }
 
 fn json_stats(v: &Value) -> (usize, usize, usize, usize) {
@@ -1365,7 +1363,7 @@ pub(super) fn unescape_json_str(input: &Value) -> Result<Value> {
             format!("\"{cur}\"")
         };
         cur = serde_json::from_str::<String>(&candidate)
-            .map_err(|e| ToolError::field("json", format!("chuỗi escape không hợp lệ: {e}")))?;
+            .map_err(|e| ToolError::field("json", format!("invalid escape sequence: {e}")))?;
     }
     match serde_json::from_str::<Value>(&cur) {
         Ok(v) if !v.is_string() => {

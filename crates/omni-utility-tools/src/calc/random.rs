@@ -300,32 +300,35 @@ fn parse_dice_notation(raw: &str) -> Result<(i64, i64, i64)> {
     let (dice_part, mod_val) = if let Some(idx) = s.rfind('+') {
         let m: i64 = s[idx + 1..]
             .parse()
-            .map_err(|_| ToolError::field("notation", "ký hiệu xúc xắc không hợp lệ"))?;
+            .map_err(|_| ToolError::field("notation", "invalid dice notation"))?;
         (&s[..idx], m)
     } else if let Some(idx) = s.rfind('-') {
         let m: i64 = s[idx..]
             .parse()
-            .map_err(|_| ToolError::field("notation", "ký hiệu xúc xắc không hợp lệ"))?;
+            .map_err(|_| ToolError::field("notation", "invalid dice notation"))?;
         (&s[..idx], m)
     } else {
         (s.as_str(), 0)
     };
     let (cnt_s, sides_s) = dice_part.split_once('d').ok_or_else(|| {
-        ToolError::field("notation", "ký hiệu xúc xắc phải có dạng NdS, ví dụ 3d6+2")
+        ToolError::field(
+            "notation",
+            "dice notation must be in NdS format, e.g. 3d6+2",
+        )
     })?;
     let count = if cnt_s.is_empty() {
         1
     } else {
         cnt_s
             .parse::<i64>()
-            .map_err(|_| ToolError::field("notation", "số viên xúc xắc không hợp lệ"))?
+            .map_err(|_| ToolError::field("notation", "invalid number of dice"))?
     };
     let sides = if sides_s == "%" {
         100
     } else {
         sides_s
             .parse::<i64>()
-            .map_err(|_| ToolError::field("notation", "số mặt xúc xắc không hợp lệ"))?
+            .map_err(|_| ToolError::field("notation", "invalid number of die sides"))?
     };
     Ok((count.clamp(1, 100), sides.clamp(2, 1_000_000), mod_val))
 }
@@ -412,7 +415,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
                 items.retain(|x| seen.insert(x.clone()));
             }
             if items.is_empty() {
-                return Err(ToolError::field("items", "cần danh sách"));
+                return Err(ToolError::field("items", "item list is required"));
             }
             let mode = str_field(input, &["mode"]).unwrap_or("pick");
             if mode == "shuffle" {
@@ -450,7 +453,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
                 ),
             };
             if min > max {
-                return Err(ToolError::field("min", "min không được lớn hơn max"));
+                return Err(ToolError::field("min", "min must not be greater than max"));
             }
             let decimals = int(input, &["decimals"], 0).clamp(0, 6) as u32;
             let sort = str_field(input, &["sort"]).unwrap_or("");
@@ -473,7 +476,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
                 if unique && (count as u128) > span {
                     return Err(ToolError::field(
                         "count",
-                        "count vượt quá số giá trị duy nhất trong khoảng",
+                        "count exceeds the number of unique values in range",
                     ));
                 }
                 let mut vals: Vec<i64> = if unique {

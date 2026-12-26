@@ -282,7 +282,7 @@ fn count_pages(input: &Value, opts: &ExecuteOptions) -> Result<ToolOutput> {
 
     let data = bytes(input, opts)?;
     let mut doc = Document::load_mem(&data)
-        .map_err(|e| ToolError::new(ErrorCode::DecodeError, format!("PDF không hợp lệ: {e}")))?;
+        .map_err(|e| ToolError::new(ErrorCode::DecodeError, format!("invalid PDF: {e}")))?;
     if doc.trailer.get(b"Encrypt").is_ok() {
         if let Some(pw) = str_field(input, &["password", "old_password"]) {
             super::crypto::decrypt_document(&mut doc, pw)?;
@@ -400,7 +400,7 @@ fn extract_catalog_xmp(doc: &Document) -> Option<String> {
 fn pdf_version(input: &Value, opts: &ExecuteOptions) -> Result<ToolOutput> {
     let data = bytes(input, opts)?;
     let mut doc = Document::load_mem(&data)
-        .map_err(|e| ToolError::new(ErrorCode::DecodeError, format!("PDF không hợp lệ: {e}")))?;
+        .map_err(|e| ToolError::new(ErrorCode::DecodeError, format!("invalid PDF: {e}")))?;
 
     let enc_info = inspect_encryption(&doc);
     if enc_info.is_some() {
@@ -789,7 +789,7 @@ fn inspect_objects(input: &Value, opts: &ExecuteOptions) -> Result<ToolOutput> {
     if let Some(oid) = parse_object_id_param(input) {
         let obj = doc
             .get_object(oid)
-            .map_err(|_| ToolError::field("object_id", "không tìm thấy đối tượng PDF"))?;
+            .map_err(|_| ToolError::field("object_id", "PDF object not found"))?;
         let decompress = bool_or(input, "decompress", true);
         let mut detail = json!({
             "id": format!("{} {}", oid.0, oid.1),
@@ -1183,13 +1183,19 @@ fn analyze_size(input: &Value, opts: &ExecuteOptions) -> Result<ToolOutput> {
 
     let mut recs = Vec::new();
     if images * 2 > total {
-        recs.push("Ảnh chiếm hơn 50% dung lượng — dùng `compress-pdf` để tối ưu ảnh".to_owned());
+        recs.push(
+            "Images account for over 50% of file size — use `compress-pdf` to optimize them"
+                .to_owned(),
+        );
     }
     if fonts * 2 > total {
-        recs.push("Font nhúng chiếm tỷ trọng lớn — có thể subset font nếu cần nhẹ hơn".to_owned());
+        recs.push(
+            "Embedded fonts take a large share of file size — subsetting fonts can reduce size"
+                .to_owned(),
+        );
     }
     if metadata > 32 * 1024 {
-        recs.push("Metadata XMP lớn — dùng `remove-pdf-metadata` để dọn gọn".to_owned());
+        recs.push("XMP metadata is large — use `remove-pdf-metadata` to strip it".to_owned());
     }
 
     Ok(ToolOutput::json(json!({
@@ -1574,7 +1580,10 @@ fn manage_attachments(input: &Value, opts: &ExecuteOptions) -> Result<ToolOutput
                 .cloned()
                 .unwrap_or_default();
             if to_add.is_empty() {
-                return Err(ToolError::field("files", "cần cung cấp tệp để đính kèm"));
+                return Err(ToolError::field(
+                    "files",
+                    "at least one file is required to attach",
+                ));
             }
             let mut added_names = Vec::new();
             let mut new_pairs: Vec<(String, ObjectId)> = Vec::new();
@@ -1612,7 +1621,7 @@ fn manage_attachments(input: &Value, opts: &ExecuteOptions) -> Result<ToolOutput
                 .trailer
                 .get(b"Root")
                 .and_then(Object::as_reference)
-                .map_err(|_| ToolError::new(ErrorCode::Internal, "PDF thiếu catalog"))?;
+                .map_err(|_| ToolError::new(ErrorCode::Internal, "PDF is missing catalog"))?;
             let mut names_arr: Vec<Object> = Vec::new();
             if let Ok(cat) = doc.get_dictionary(cat_id) {
                 if let Some(names_d) = cat.get(b"Names").ok().and_then(|o| deref_dict(&doc, o)) {
@@ -1718,9 +1727,9 @@ fn compare_pdfs(input: &Value, opts: &ExecuteOptions) -> Result<ToolOutput> {
     let b_bytes = bytes_field(input, "right", Some("right_path"), opts)?;
 
     let mut doc_a = Document::load_mem(&a_bytes)
-        .map_err(|e| ToolError::new(ErrorCode::DecodeError, format!("PDF trái: {e}")))?;
+        .map_err(|e| ToolError::new(ErrorCode::DecodeError, format!("left PDF: {e}")))?;
     let mut doc_b = Document::load_mem(&b_bytes)
-        .map_err(|e| ToolError::new(ErrorCode::DecodeError, format!("PDF phải: {e}")))?;
+        .map_err(|e| ToolError::new(ErrorCode::DecodeError, format!("right PDF: {e}")))?;
 
     if doc_a.trailer.get(b"Encrypt").is_ok() {
         let pw = str_field(input, &["left_password", "password"]).unwrap_or("");
@@ -1960,7 +1969,7 @@ fn studio_pdf(input: &Value, opts: &ExecuteOptions) -> Result<ToolOutput> {
             .catalog()
             .and_then(|c| c.get(b"Pages"))
             .and_then(Object::as_reference)
-            .map_err(|_| ToolError::new(ErrorCode::Internal, "PDF thiếu Pages"))?;
+            .map_err(|_| ToolError::new(ErrorCode::Internal, "PDF is missing Pages"))?;
         (d, pr, ObjectId::default())
     } else {
         new_pdf()?
@@ -2151,7 +2160,8 @@ fn view_pdf(input: &Value, opts: &ExecuteOptions) -> Result<ToolOutput> {
     let mut artifacts = Vec::new();
     let mut warnings = Vec::new();
     if is_scanned {
-        warnings.push("PDF không chứa lớp văn bản (có thể là file scan).".to_owned());
+        warnings
+            .push("PDF does not contain a text layer (it may be a scanned document).".to_owned());
     }
     if bool_or(input, "render", false) {
         let nums: Vec<u32> = if input.get("pages").is_some() || input.get("range").is_some() {

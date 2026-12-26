@@ -92,9 +92,9 @@ fn parse_url_tolerant(raw: &str) -> Result<url::Url> {
     }
     if !trimmed.contains("://") && trimmed.contains('.') {
         return url::Url::parse(&format!("https://{trimmed}"))
-            .map_err(|e| ToolError::field("url", format!("URL không hợp lệ: {e}")));
+            .map_err(|e| ToolError::field("url", format!("invalid URL: {e}")));
     }
-    Err(ToolError::field("url", "URL không hợp lệ"))
+    Err(ToolError::field("url", "invalid URL"))
 }
 
 fn decode_query_string_raw(raw_q: &str) -> Value {
@@ -155,7 +155,7 @@ fn parse_git_url(raw: &str) -> Result<Value> {
             let clean_path = path_raw.trim_start_matches('/').trim_end_matches(".git");
             let segs: Vec<&str> = clean_path.split('/').filter(|s| !s.is_empty()).collect();
             if segs.len() < 2 {
-                return Err(ToolError::field("url", "SSH Git URL thiếu owner/repo"));
+                return Err(ToolError::field("url", "SSH Git URL is missing owner/repo"));
             }
             let (owner, repo, provider) =
                 if host.contains("azure") && segs.len() >= 4 && segs[0] == "v3" {
@@ -331,7 +331,7 @@ pub(super) fn url_tools(slug: &str, input: &Value) -> Result<Value> {
     match slug {
         "query-string-parser" => {
             let raw = str_field(input, &["query", "url", "text"])
-                .ok_or_else(|| ToolError::field("query", "thiếu query string hoặc URL"))?;
+                .ok_or_else(|| ToolError::field("query", "missing query string or URL"))?;
             let q_part = if let Some((_, after_q)) = raw.split_once('?') {
                 after_q.split('#').next().unwrap_or(after_q)
             } else {
@@ -463,7 +463,7 @@ pub(super) fn url_tools(slug: &str, input: &Value) -> Result<Value> {
                 return Ok(json!({"urls": cleaned, "count": cleaned.len()}));
             }
             let raw = str_field(input, &["url", "text"])
-                .ok_or_else(|| ToolError::field("url", "thiếu URL"))?;
+                .ok_or_else(|| ToolError::field("url", "missing URL"))?;
             let (cleaned, removed) = clean_one(raw)?;
             Ok(json!({
                 "url": cleaned,
@@ -473,13 +473,13 @@ pub(super) fn url_tools(slug: &str, input: &Value) -> Result<Value> {
         }
         "github-url-parser" => {
             let raw = str_field(input, &["url", "text"])
-                .ok_or_else(|| ToolError::field("url", "thiếu URL Git/GitHub"))?;
+                .ok_or_else(|| ToolError::field("url", "missing Git/GitHub URL"))?;
             parse_git_url(raw)
         }
         _ => {
             // url-parser
             let raw = str_field(input, &["url", "text"])
-                .ok_or_else(|| ToolError::field("url", "thiếu URL"))?;
+                .ok_or_else(|| ToolError::field("url", "missing URL"))?;
             let u = parse_url_tolerant(raw)?;
             let params: BTreeMap<String, Vec<String>> =
                 u.query_pairs().fold(BTreeMap::new(), |mut m, (k, v)| {
@@ -675,253 +675,253 @@ const GIT_COMMANDS: &[GitCmd] = &[
     GitCmd {
         command: "git init",
         category: "init",
-        desc: "Khởi tạo kho Git mới tại thư mục hiện tại",
+        desc: "Initialize a new Git repository in the current directory",
         danger: "safe",
     },
     GitCmd {
         command: "git clone <url>",
         category: "init",
-        desc: "Sao chép kho lưu trữ từ xa về máy",
+        desc: "Clone a remote repository to your local machine",
         danger: "safe",
     },
     GitCmd {
         command: "git clone --depth 1 <url>",
         category: "init",
-        desc: "Clone nông chỉ lấy commit mới nhất",
+        desc: "Shallow clone with only the latest commit",
         danger: "safe",
     },
     GitCmd {
         command: "git status -sb",
         category: "inspect",
-        desc: "Xem trạng thái nhánh và thay đổi gọn gàng",
+        desc: "Show branch status and working changes concisely",
         danger: "safe",
     },
     GitCmd {
         command: "git diff",
         category: "inspect",
-        desc: "Xem thay đổi chưa stage trong working tree",
+        desc: "Show unstaged changes in the working tree",
         danger: "safe",
     },
     GitCmd {
         command: "git diff --staged",
         category: "inspect",
-        desc: "Xem thay đổi đã stage chuẩn bị commit",
+        desc: "Show staged changes ready to commit",
         danger: "safe",
     },
     GitCmd {
         command: "git log --oneline --graph --decorate -20",
         category: "inspect",
-        desc: "Xem cây lịch sử 20 commit gần nhất",
+        desc: "Show commit graph for the latest 20 commits",
         danger: "safe",
     },
     GitCmd {
         command: "git show <commit>",
         category: "inspect",
-        desc: "Xem chi tiết diff và metadata của một commit",
+        desc: "Show diff and metadata for a commit",
         danger: "safe",
     },
     GitCmd {
         command: "git blame <file>",
         category: "inspect",
-        desc: "Xem tác giả và commit của từng dòng trong tệp",
+        desc: "Show author and commit for each line in a file",
         danger: "safe",
     },
     GitCmd {
         command: "git add -p",
         category: "stage",
-        desc: "Chọn lọc từng đoạn thay đổi (hunk) để stage",
+        desc: "Interactively stage selected hunks",
         danger: "safe",
     },
     GitCmd {
         command: "git add -A",
         category: "stage",
-        desc: "Stage toàn bộ thêm, sửa, xóa",
+        desc: "Stage all additions, modifications, and deletions",
         danger: "safe",
     },
     GitCmd {
         command: "git restore --staged <file>",
         category: "stage",
-        desc: "Bỏ stage tệp nhưng giữ nguyên nội dung sửa",
+        desc: "Unstage a file while keeping working changes",
         danger: "safe",
     },
     GitCmd {
         command: "git restore <file>",
         category: "undo",
-        desc: "Hoàn tác thay đổi chưa stage trong tệp",
+        desc: "Discard unstaged changes in a file",
         danger: "caution",
     },
     GitCmd {
         command: "git commit -m \"<msg>\"",
         category: "commit",
-        desc: "Tạo commit với thông điệp",
+        desc: "Create a commit with a message",
         danger: "safe",
     },
     GitCmd {
         command: "git commit --amend --no-edit",
         category: "commit",
-        desc: "Gộp thay đổi mới vào commit gần nhất (giữ message)",
+        desc: "Amend the latest commit without changing its message",
         danger: "caution",
     },
     GitCmd {
         command: "git branch -a",
         category: "branch",
-        desc: "Liệt kê tất cả nhánh local và remote",
+        desc: "List all local and remote branches",
         danger: "safe",
     },
     GitCmd {
         command: "git switch -c <branch>",
         category: "branch",
-        desc: "Tạo và chuyển sang nhánh mới",
+        desc: "Create and switch to a new branch",
         danger: "safe",
     },
     GitCmd {
         command: "git switch <branch>",
         category: "branch",
-        desc: "Chuyển sang nhánh có sẵn",
+        desc: "Switch to an existing branch",
         danger: "safe",
     },
     GitCmd {
         command: "git branch -d <branch>",
         category: "branch",
-        desc: "Xóa nhánh đã được merge",
+        desc: "Delete a merged branch",
         danger: "safe",
     },
     GitCmd {
         command: "git branch -D <branch>",
         category: "branch",
-        desc: "Ép xóa nhánh kể cả chưa merge",
+        desc: "Force-delete a branch even if unmerged",
         danger: "destructive",
     },
     GitCmd {
         command: "git merge --no-ff <branch>",
         category: "merge",
-        desc: "Merge nhánh và luôn tạo merge commit",
+        desc: "Merge a branch and always create a merge commit",
         danger: "safe",
     },
     GitCmd {
         command: "git merge --squash <branch>",
         category: "merge",
-        desc: "Gộp toàn bộ commit từ nhánh vào staging",
+        desc: "Squash all commits from a branch into staging",
         danger: "safe",
     },
     GitCmd {
         command: "git rebase main",
         category: "rebase",
-        desc: "Đưa các commit hiện tại lên đầu nhánh main",
+        desc: "Rebase current commits onto main",
         danger: "caution",
     },
     GitCmd {
         command: "git rebase -i HEAD~3",
         category: "rebase",
-        desc: "Chỉnh sửa/gộp 3 commit gần nhất",
+        desc: "Interactively edit/squash the last 3 commits",
         danger: "caution",
     },
     GitCmd {
         command: "git cherry-pick <commit>",
         category: "merge",
-        desc: "Áp dụng riêng một commit từ nhánh khác",
+        desc: "Apply a single commit from another branch",
         danger: "safe",
     },
     GitCmd {
         command: "git fetch --prune",
         category: "remote",
-        desc: "Cập nhật remote và dọn nhánh đã xóa trên remote",
+        desc: "Fetch remote updates and prune deleted remote branches",
         danger: "safe",
     },
     GitCmd {
         command: "git pull --rebase",
         category: "remote",
-        desc: "Kéo thay đổi từ remote và rebase lịch sử sạch",
+        desc: "Pull remote changes and rebase for a clean history",
         danger: "caution",
     },
     GitCmd {
         command: "git push -u origin <branch>",
         category: "remote",
-        desc: "Đẩy nhánh mới và gắn upstream tracking",
+        desc: "Push a new branch and set upstream tracking",
         danger: "safe",
     },
     GitCmd {
         command: "git push --force-with-lease",
         category: "remote",
-        desc: "Force push an toàn hơn (kiểm tra không ghi đè người khác)",
+        desc: "Safer force push (refuses to overwrite others' commits)",
         danger: "destructive",
     },
     GitCmd {
         command: "git stash push -u -m \"wip\"",
         category: "stash",
-        desc: "Cất tạm thay đổi (gồm untracked files)",
+        desc: "Temporarily stash changes (including untracked files)",
         danger: "safe",
     },
     GitCmd {
         command: "git stash list",
         category: "stash",
-        desc: "Xem danh sách stash đang lưu",
+        desc: "List saved stashes",
         danger: "safe",
     },
     GitCmd {
         command: "git stash pop",
         category: "stash",
-        desc: "Khôi phục stash gần nhất và xóa khỏi danh sách",
+        desc: "Restore the latest stash and remove it from the list",
         danger: "safe",
     },
     GitCmd {
         command: "git reset --soft HEAD~1",
         category: "undo",
-        desc: "Hủy commit cuối nhưng giữ thay đổi ở trạng thái staged",
+        desc: "Undo the last commit while keeping changes staged",
         danger: "caution",
     },
     GitCmd {
         command: "git reset --hard HEAD~1",
         category: "undo",
-        desc: "Xóa hẳn commit cuối và toàn bộ thay đổi chưa commit",
+        desc: "Discard the last commit and all uncommitted changes",
         danger: "destructive",
     },
     GitCmd {
         command: "git revert <commit>",
         category: "undo",
-        desc: "Tạo commit mới đảo ngược an toàn một commit cũ",
+        desc: "Create a new commit that safely reverts an old commit",
         danger: "safe",
     },
     GitCmd {
         command: "git clean -fd",
         category: "undo",
-        desc: "Xóa vĩnh viễn tệp và thư mục untracked",
+        desc: "Permanently remove untracked files and directories",
         danger: "destructive",
     },
     GitCmd {
         command: "git reflog",
         category: "undo",
-        desc: "Xem nhật ký HEAD để cứu commit/nhánh vừa lỡ reset",
+        desc: "Inspect HEAD reflog to recover lost commits/branches",
         danger: "safe",
     },
     GitCmd {
         command: "git bisect start",
         category: "debug",
-        desc: "Tìm kiếm nhị phân commit gây lỗi",
+        desc: "Binary-search for the commit that introduced a bug",
         danger: "safe",
     },
     GitCmd {
         command: "git tag -a v1.0.0 -m \"Release\"",
         category: "tag",
-        desc: "Tạo annotated tag cho phiên bản phát hành",
+        desc: "Create an annotated tag for a release",
         danger: "safe",
     },
     GitCmd {
         command: "git worktree add ../wt <branch>",
         category: "branch",
-        desc: "Mở đồng thời nhiều nhánh ở các thư mục riêng",
+        desc: "Check out multiple branches in separate directories",
         danger: "safe",
     },
     GitCmd {
         command: "git submodule update --init --recursive",
         category: "remote",
-        desc: "Khởi tạo và cập nhật toàn bộ submodule",
+        desc: "Initialize and update all submodules",
         danger: "safe",
     },
     GitCmd {
         command: "git log -S \"<text>\" -p",
         category: "debug",
-        desc: "Tìm commit đã thêm hoặc xóa đoạn mã cụ thể",
+        desc: "Find commits that added or removed a specific snippet",
         danger: "safe",
     },
 ];
@@ -1055,379 +1055,379 @@ const HTTP_STATUSES: &[StatusEntry] = &[
     StatusEntry {
         code: 100,
         name: "Continue",
-        desc: "Tiếp tục gửi phần thân yêu cầu",
+        desc: "Continue sending the request body",
         group: "1xx",
     },
     StatusEntry {
         code: 101,
         name: "Switching Protocols",
-        desc: "Chuyển đổi giao thức (ví dụ WebSocket)",
+        desc: "Switching protocols (e.g., WebSocket)",
         group: "1xx",
     },
     StatusEntry {
         code: 102,
         name: "Processing",
-        desc: "Máy chủ đang xử lý yêu cầu (WebDAV)",
+        desc: "Server is processing the request (WebDAV)",
         group: "1xx",
     },
     StatusEntry {
         code: 103,
         name: "Early Hints",
-        desc: "Gợi ý tải trước tài nguyên qua Link header",
+        desc: "Hints to preload resources via Link headers",
         group: "1xx",
     },
     StatusEntry {
         code: 200,
         name: "OK",
-        desc: "Thành công",
+        desc: "OK / Success",
         group: "2xx",
     },
     StatusEntry {
         code: 201,
         name: "Created",
-        desc: "Đã tạo tài nguyên mới",
+        desc: "New resource created",
         group: "2xx",
     },
     StatusEntry {
         code: 202,
         name: "Accepted",
-        desc: "Đã tiếp nhận, xử lý bất đồng bộ",
+        desc: "Accepted for asynchronous processing",
         group: "2xx",
     },
     StatusEntry {
         code: 203,
         name: "Non-Authoritative Information",
-        desc: "Dữ liệu đã qua proxy chỉnh sửa",
+        desc: "Metadata modified by a transforming proxy",
         group: "2xx",
     },
     StatusEntry {
         code: 204,
         name: "No Content",
-        desc: "Thành công, không có nội dung trả về",
+        desc: "Success with no response body",
         group: "2xx",
     },
     StatusEntry {
         code: 205,
         name: "Reset Content",
-        desc: "Yêu cầu client đặt lại giao diện biểu mẫu",
+        desc: "Ask the client to reset the document/form view",
         group: "2xx",
     },
     StatusEntry {
         code: 206,
         name: "Partial Content",
-        desc: "Trả về một phần dữ liệu (Range request)",
+        desc: "Partial data returned (Range request)",
         group: "2xx",
     },
     StatusEntry {
         code: 207,
         name: "Multi-Status",
-        desc: "Trả về nhiều mã trạng thái (WebDAV)",
+        desc: "Multiple status codes returned (WebDAV)",
         group: "2xx",
     },
     StatusEntry {
         code: 208,
         name: "Already Reported",
-        desc: "Đã liệt kê thành viên trước đó",
+        desc: "Members already enumerated earlier",
         group: "2xx",
     },
     StatusEntry {
         code: 226,
         name: "IM Used",
-        desc: "Phản hồi áp dụng delta encoding",
+        desc: "Response uses delta encoding (IM Used)",
         group: "2xx",
     },
     StatusEntry {
         code: 300,
         name: "Multiple Choices",
-        desc: "Có nhiều lựa chọn tài nguyên",
+        desc: "Multiple resource representations available",
         group: "3xx",
     },
     StatusEntry {
         code: 301,
         name: "Moved Permanently",
-        desc: "Chuyển hướng vĩnh viễn sang URL mới",
+        desc: "Permanent redirect to a new URL",
         group: "3xx",
     },
     StatusEntry {
         code: 302,
         name: "Found",
-        desc: "Chuyển hướng tạm thời",
+        desc: "Temporary redirect",
         group: "3xx",
     },
     StatusEntry {
         code: 303,
         name: "See Other",
-        desc: "Chuyển hướng sang tài nguyên khác bằng GET",
+        desc: "Redirect to another resource using GET",
         group: "3xx",
     },
     StatusEntry {
         code: 304,
         name: "Not Modified",
-        desc: "Tài nguyên không đổi, dùng bản cache",
+        desc: "Resource unchanged; use cached copy",
         group: "3xx",
     },
     StatusEntry {
         code: 307,
         name: "Temporary Redirect",
-        desc: "Chuyển hướng tạm thời giữ nguyên HTTP method",
+        desc: "Temporary redirect preserving the HTTP method",
         group: "3xx",
     },
     StatusEntry {
         code: 308,
         name: "Permanent Redirect",
-        desc: "Chuyển hướng vĩnh viễn giữ nguyên HTTP method",
+        desc: "Permanent redirect preserving the HTTP method",
         group: "3xx",
     },
     StatusEntry {
         code: 400,
         name: "Bad Request",
-        desc: "Yêu cầu sai cú pháp hoặc tham số",
+        desc: "Malformed request syntax or parameters",
         group: "4xx",
     },
     StatusEntry {
         code: 401,
         name: "Unauthorized",
-        desc: "Chưa xác thực hoặc token không hợp lệ",
+        desc: "Unauthenticated or invalid token",
         group: "4xx",
     },
     StatusEntry {
         code: 402,
         name: "Payment Required",
-        desc: "Yêu cầu thanh toán (dự phòng)",
+        desc: "Payment required (reserved)",
         group: "4xx",
     },
     StatusEntry {
         code: 403,
         name: "Forbidden",
-        desc: "Không có quyền truy cập tài nguyên",
+        desc: "Forbidden: insufficient permissions for resource",
         group: "4xx",
     },
     StatusEntry {
         code: 404,
         name: "Not Found",
-        desc: "Không tìm thấy tài nguyên",
+        desc: "Resource not found",
         group: "4xx",
     },
     StatusEntry {
         code: 405,
         name: "Method Not Allowed",
-        desc: "Phương thức HTTP không được hỗ trợ tại route này",
+        desc: "HTTP method not allowed on this route",
         group: "4xx",
     },
     StatusEntry {
         code: 406,
         name: "Not Acceptable",
-        desc: "Không thể đáp ứng header Accept của client",
+        desc: "Cannot satisfy the client's Accept header",
         group: "4xx",
     },
     StatusEntry {
         code: 407,
         name: "Proxy Authentication Required",
-        desc: "Cần xác thực với máy chủ proxy",
+        desc: "Proxy authentication required",
         group: "4xx",
     },
     StatusEntry {
         code: 408,
         name: "Request Timeout",
-        desc: "Hết thời gian chờ client gửi yêu cầu",
+        desc: "Timed out waiting for client request",
         group: "4xx",
     },
     StatusEntry {
         code: 409,
         name: "Conflict",
-        desc: "Xung đột trạng thái tài nguyên",
+        desc: "Conflict with current resource state",
         group: "4xx",
     },
     StatusEntry {
         code: 410,
         name: "Gone",
-        desc: "Tài nguyên đã bị xóa vĩnh viễn",
+        desc: "Resource permanently deleted",
         group: "4xx",
     },
     StatusEntry {
         code: 411,
         name: "Length Required",
-        desc: "Thiếu header Content-Length",
+        desc: "Missing Content-Length header",
         group: "4xx",
     },
     StatusEntry {
         code: 412,
         name: "Precondition Failed",
-        desc: "Điều kiện tiên quyết (If-Match/ETag) không thỏa",
+        desc: "Precondition (If-Match/ETag) failed",
         group: "4xx",
     },
     StatusEntry {
         code: 413,
         name: "Payload Too Large",
-        desc: "Dữ liệu gửi lên vượt giới hạn kích thước",
+        desc: "Request payload exceeds size limit",
         group: "4xx",
     },
     StatusEntry {
         code: 414,
         name: "URI Too Long",
-        desc: "Đường dẫn URL quá dài",
+        desc: "Request URL is too long",
         group: "4xx",
     },
     StatusEntry {
         code: 415,
         name: "Unsupported Media Type",
-        desc: "Content-Type không được hỗ trợ",
+        desc: "Unsupported Content-Type",
         group: "4xx",
     },
     StatusEntry {
         code: 416,
         name: "Range Not Satisfiable",
-        desc: "Dải byte trong Range không hợp lệ",
+        desc: "Requested byte range is unsatisfiable",
         group: "4xx",
     },
     StatusEntry {
         code: 417,
         name: "Expectation Failed",
-        desc: "Không đáp ứng được header Expect",
+        desc: "Expect header requirement cannot be met",
         group: "4xx",
     },
     StatusEntry {
         code: 418,
         name: "I'm a teapot",
-        desc: "Ấm trà từ chối pha cà phê (RFC 2324)",
+        desc: "I'm a teapot (refuses to brew coffee, RFC 2324)",
         group: "4xx",
     },
     StatusEntry {
         code: 421,
         name: "Misdirected Request",
-        desc: "Yêu cầu gửi sai máy chủ không có thẩm quyền",
+        desc: "Request sent to a server unable to produce a response",
         group: "4xx",
     },
     StatusEntry {
         code: 422,
         name: "Unprocessable Content",
-        desc: "Cú pháp đúng nhưng dữ liệu sai ngữ nghĩa/validation",
+        desc: "Valid syntax, but semantic/validation errors",
         group: "4xx",
     },
     StatusEntry {
         code: 423,
         name: "Locked",
-        desc: "Tài nguyên đang bị khóa (WebDAV)",
+        desc: "Resource is locked (WebDAV)",
         group: "4xx",
     },
     StatusEntry {
         code: 424,
         name: "Failed Dependency",
-        desc: "Thất bại do phụ thuộc thao tác trước đó",
+        desc: "Failed due to a previous dependent action",
         group: "4xx",
     },
     StatusEntry {
         code: 425,
         name: "Too Early",
-        desc: "Từ chối xử lý dữ liệu sớm 0-RTT dễ replay",
+        desc: "Refused 0-RTT early data to avoid replay risk",
         group: "4xx",
     },
     StatusEntry {
         code: 426,
         name: "Upgrade Required",
-        desc: "Yêu cầu nâng cấp giao thức",
+        desc: "Protocol upgrade required",
         group: "4xx",
     },
     StatusEntry {
         code: 428,
         name: "Precondition Required",
-        desc: "Máy chủ yêu cầu phải có header điều kiện",
+        desc: "Server requires conditional request headers",
         group: "4xx",
     },
     StatusEntry {
         code: 429,
         name: "Too Many Requests",
-        desc: "Vượt giới hạn tốc độ gọi (Rate limit)",
+        desc: "Rate limit exceeded",
         group: "4xx",
     },
     StatusEntry {
         code: 431,
         name: "Request Header Fields Too Large",
-        desc: "Header yêu cầu quá lớn",
+        desc: "Request header fields are too large",
         group: "4xx",
     },
     StatusEntry {
         code: 451,
         name: "Unavailable For Legal Reasons",
-        desc: "Bị chặn vì lý do pháp lý",
+        desc: "Unavailable for legal reasons",
         group: "4xx",
     },
     StatusEntry {
         code: 500,
         name: "Internal Server Error",
-        desc: "Lỗi nội bộ máy chủ",
+        desc: "Internal server error",
         group: "5xx",
     },
     StatusEntry {
         code: 501,
         name: "Not Implemented",
-        desc: "Chức năng/method chưa được hỗ trợ",
+        desc: "Feature/method not implemented",
         group: "5xx",
     },
     StatusEntry {
         code: 502,
         name: "Bad Gateway",
-        desc: "Gateway nhận phản hồi lỗi từ upstream",
+        desc: "Gateway received an invalid upstream response",
         group: "5xx",
     },
     StatusEntry {
         code: 503,
         name: "Service Unavailable",
-        desc: "Dịch vụ quá tải hoặc đang bảo trì",
+        desc: "Service overloaded or under maintenance",
         group: "5xx",
     },
     StatusEntry {
         code: 504,
         name: "Gateway Timeout",
-        desc: "Gateway hết thời gian chờ upstream",
+        desc: "Gateway timed out waiting for upstream",
         group: "5xx",
     },
     StatusEntry {
         code: 505,
         name: "HTTP Version Not Supported",
-        desc: "Phiên bản HTTP không được hỗ trợ",
+        desc: "HTTP version not supported",
         group: "5xx",
     },
     StatusEntry {
         code: 506,
         name: "Variant Also Negotiates",
-        desc: "Lỗi cấu hình đàm phán nội dung vòng lặp",
+        desc: "Circular content negotiation configuration error",
         group: "5xx",
     },
     StatusEntry {
         code: 507,
         name: "Insufficient Storage",
-        desc: "Máy chủ không đủ dung lượng lưu trữ",
+        desc: "Server has insufficient storage space",
         group: "5xx",
     },
     StatusEntry {
         code: 508,
         name: "Loop Detected",
-        desc: "Phát hiện vòng lặp vô hạn (WebDAV)",
+        desc: "Infinite loop detected (WebDAV)",
         group: "5xx",
     },
     StatusEntry {
         code: 510,
         name: "Not Extended",
-        desc: "Cần mở rộng thêm chính sách cho yêu cầu",
+        desc: "Further policy extensions required",
         group: "5xx",
     },
     StatusEntry {
         code: 511,
         name: "Network Authentication Required",
-        desc: "Cần xác thực mạng (Captive Portal)",
+        desc: "Network authentication required (Captive Portal)",
         group: "5xx",
     },
     StatusEntry {
         code: 444,
         name: "Connection Closed Without Response",
-        desc: "Nginx đóng kết nối không phản hồi",
+        desc: "Nginx closed connection without a response",
         group: "4xx",
     },
     StatusEntry {
         code: 499,
         name: "Client Closed Request",
-        desc: "Nginx ghi nhận client tự ngắt kết nối sớm",
+        desc: "Nginx: client closed the request early",
         group: "4xx",
     },
 ];
@@ -1460,7 +1460,7 @@ pub(super) fn http_status_lookup(input: &Value) -> Value {
             5 => "5xx",
             _ => "other",
         };
-        json!({"code": code, "name": "Unknown", "description": "Mã trạng thái không chuẩn hoặc ít gặp", "group": group})
+        json!({"code": code, "name": "Unknown", "description": "Non-standard or rare status code", "group": group})
     }
 }
 
@@ -1477,427 +1477,427 @@ const HTTP_HEADERS: &[HttpHeaderEntry] = &[
         name: "accept",
         direction: "request",
         category: "negotiation",
-        desc: "Khai báo kiểu MIME mà client mong muốn nhận",
+        desc: "Declares MIME types the client can accept",
         example: "Accept: application/json, text/plain;q=0.8",
     },
     HttpHeaderEntry {
         name: "accept-encoding",
         direction: "request",
         category: "negotiation",
-        desc: "Các thuật toán nén phản hồi được hỗ trợ",
+        desc: "Supported response compression algorithms",
         example: "Accept-Encoding: gzip, deflate, br, zstd",
     },
     HttpHeaderEntry {
         name: "accept-language",
         direction: "request",
         category: "negotiation",
-        desc: "Ngôn ngữ ưu tiên của người dùng",
+        desc: "User's preferred languages",
         example: "Accept-Language: vi-VN,vi;q=0.9,en;q=0.8",
     },
     HttpHeaderEntry {
         name: "accept-ranges",
         direction: "response",
         category: "transfer",
-        desc: "Máy chủ hỗ trợ tải từng phần theo byte",
+        desc: "Indicates server supports byte-range requests",
         example: "Accept-Ranges: bytes",
     },
     HttpHeaderEntry {
         name: "access-control-allow-credentials",
         direction: "response",
         category: "cors",
-        desc: "Cho phép gửi cookie/credential trong CORS",
+        desc: "Allows cookies/credentials in CORS requests",
         example: "Access-Control-Allow-Credentials: true",
     },
     HttpHeaderEntry {
         name: "access-control-allow-headers",
         direction: "response",
         category: "cors",
-        desc: "Danh sách header được phép khi preflight CORS",
+        desc: "Allowed request headers for CORS preflight",
         example: "Access-Control-Allow-Headers: Content-Type, Authorization",
     },
     HttpHeaderEntry {
         name: "access-control-allow-methods",
         direction: "response",
         category: "cors",
-        desc: "Các phương thức HTTP được phép trong CORS",
+        desc: "Allowed HTTP methods for CORS",
         example: "Access-Control-Allow-Methods: GET, POST, PUT, DELETE",
     },
     HttpHeaderEntry {
         name: "access-control-allow-origin",
         direction: "response",
         category: "cors",
-        desc: "Origin được phép truy cập tài nguyên (CORS)",
+        desc: "Allowed origin for cross-origin access (CORS)",
         example: "Access-Control-Allow-Origin: https://example.com",
     },
     HttpHeaderEntry {
         name: "access-control-expose-headers",
         direction: "response",
         category: "cors",
-        desc: "Header phản hồi cho phép JS client đọc",
+        desc: "Response headers exposed to browser JS",
         example: "Access-Control-Expose-Headers: X-Request-Id",
     },
     HttpHeaderEntry {
         name: "access-control-max-age",
         direction: "response",
         category: "cors",
-        desc: "Thời gian cache kết quả preflight OPTIONS (giây)",
+        desc: "Seconds to cache CORS preflight results",
         example: "Access-Control-Max-Age: 86400",
     },
     HttpHeaderEntry {
         name: "access-control-request-headers",
         direction: "request",
         category: "cors",
-        desc: "Trình duyệt hỏi trước header sắp gửi trong preflight",
+        desc: "Preflight query for headers to be sent",
         example: "Access-Control-Request-Headers: authorization",
     },
     HttpHeaderEntry {
         name: "access-control-request-method",
         direction: "request",
         category: "cors",
-        desc: "Trình duyệt hỏi trước method sắp gửi trong preflight",
+        desc: "Preflight query for HTTP method to be used",
         example: "Access-Control-Request-Method: DELETE",
     },
     HttpHeaderEntry {
         name: "age",
         direction: "response",
         category: "cache",
-        desc: "Số giây phản hồi đã nằm trong proxy/CDN cache",
+        desc: "Seconds the response has spent in proxy/CDN cache",
         example: "Age: 120",
     },
     HttpHeaderEntry {
         name: "allow",
         direction: "response",
         category: "meta",
-        desc: "Các HTTP method hợp lệ của tài nguyên",
+        desc: "HTTP methods supported by the resource",
         example: "Allow: GET, HEAD, OPTIONS",
     },
     HttpHeaderEntry {
         name: "alt-svc",
         direction: "response",
         category: "transport",
-        desc: "Quảng bá dịch vụ thay thế như HTTP/3 QUIC",
+        desc: "Advertises alternative services such as HTTP/3 QUIC",
         example: "Alt-Svc: h3=\":443\"; ma=86400",
     },
     HttpHeaderEntry {
         name: "authorization",
         direction: "request",
         category: "auth",
-        desc: "Thông tin xác thực (Bearer JWT, Basic...)",
+        desc: "Authentication credentials (Bearer JWT, Basic, etc.)",
         example: "Authorization: Bearer eyJ...",
     },
     HttpHeaderEntry {
         name: "cache-control",
         direction: "both",
         category: "cache",
-        desc: "Chỉ thị lưu trữ và thời hạn cache cho trình duyệt/CDN",
+        desc: "Caching directives and lifetimes for browsers/CDNs",
         example: "Cache-Control: public, max-age=3600, immutable",
     },
     HttpHeaderEntry {
         name: "clear-site-data",
         direction: "response",
         category: "security",
-        desc: "Yêu cầu trình duyệt xóa cache/cookies/storage",
+        desc: "Instructs browser to clear cache/cookies/storage",
         example: "Clear-Site-Data: \"cache\", \"cookies\"",
     },
     HttpHeaderEntry {
         name: "connection",
         direction: "both",
         category: "transport",
-        desc: "Quản lý giữ kết nối TCP (keep-alive / close / Upgrade)",
+        desc: "Controls TCP connection lifetime (keep-alive/close/Upgrade)",
         example: "Connection: keep-alive",
     },
     HttpHeaderEntry {
         name: "content-disposition",
         direction: "response",
         category: "payload",
-        desc: "Hiển thị nội tuyến hay tải xuống tệp kèm tên file",
+        desc: "Display inline or download as attachment with filename",
         example: "Content-Disposition: attachment; filename=\"report.pdf\"",
     },
     HttpHeaderEntry {
         name: "content-encoding",
         direction: "both",
         category: "payload",
-        desc: "Định dạng nén đang áp dụng cho thân thông điệp",
+        desc: "Compression format applied to the message body",
         example: "Content-Encoding: br",
     },
     HttpHeaderEntry {
         name: "content-language",
         direction: "response",
         category: "payload",
-        desc: "Ngôn ngữ tự nhiên của nội dung trả về",
+        desc: "Natural language of the response content",
         example: "Content-Language: vi",
     },
     HttpHeaderEntry {
         name: "content-length",
         direction: "both",
         category: "payload",
-        desc: "Độ dài phần thân thông điệp tính bằng byte",
+        desc: "Length of the message body in bytes",
         example: "Content-Length: 4096",
     },
     HttpHeaderEntry {
         name: "content-range",
         direction: "response",
         category: "transfer",
-        desc: "Vị trí byte của đoạn dữ liệu trong phản hồi 206",
+        desc: "Byte range returned in a 206 Partial Content response",
         example: "Content-Range: bytes 0-1023/4096",
     },
     HttpHeaderEntry {
         name: "content-security-policy",
         direction: "response",
         category: "security",
-        desc: "Chính sách CSP chống XSS và tải mã ngoài trái phép",
+        desc: "CSP policy against XSS and unauthorized external scripts",
         example: "Content-Security-Policy: default-src 'self'",
     },
     HttpHeaderEntry {
         name: "content-type",
         direction: "both",
         category: "payload",
-        desc: "Kiểu MIME và charset của dữ liệu trong body",
+        desc: "MIME type and charset of the message body",
         example: "Content-Type: application/json; charset=utf-8",
     },
     HttpHeaderEntry {
         name: "cookie",
         direction: "request",
         category: "auth",
-        desc: "Cookie trình duyệt gửi kèm lên máy chủ",
+        desc: "Cookies sent by the browser to the server",
         example: "Cookie: session=abc123; theme=dark",
     },
     HttpHeaderEntry {
         name: "cross-origin-embedder-policy",
         direction: "response",
         category: "security",
-        desc: "Kiểm soát nhúng tài nguyên cross-origin (COEP)",
+        desc: "Cross-Origin Embedder Policy (COEP)",
         example: "Cross-Origin-Embedder-Policy: require-corp",
     },
     HttpHeaderEntry {
         name: "cross-origin-opener-policy",
         direction: "response",
         category: "security",
-        desc: "Cách ly browsing context group (COOP)",
+        desc: "Cross-Origin Opener Policy (COOP)",
         example: "Cross-Origin-Opener-Policy: same-origin",
     },
     HttpHeaderEntry {
         name: "date",
         direction: "both",
         category: "meta",
-        desc: "Thời điểm tạo thông điệp HTTP theo chuẩn GMT",
+        desc: "HTTP message creation timestamp in GMT",
         example: "Date: Tue, 15 Dec 2026 12:00:00 GMT",
     },
     HttpHeaderEntry {
         name: "etag",
         direction: "response",
         category: "cache",
-        desc: "Mã định danh phiên bản tài nguyên để kiểm tra cache",
+        desc: "Resource version identifier for cache validation",
         example: "ETag: \"v1-8a4f2c\"",
     },
     HttpHeaderEntry {
         name: "expect",
         direction: "request",
         category: "transfer",
-        desc: "Yêu cầu kỳ vọng trước khi gửi body (100-continue)",
+        desc: "Expectation required before sending body (100-continue)",
         example: "Expect: 100-continue",
     },
     HttpHeaderEntry {
         name: "expires",
         direction: "response",
         category: "cache",
-        desc: "Mốc thời gian hết hạn cache (cũ hơn max-age)",
+        desc: "Legacy cache expiration timestamp (superseded by max-age)",
         example: "Expires: Wed, 21 Oct 2026 07:28:00 GMT",
     },
     HttpHeaderEntry {
         name: "forwarded",
         direction: "request",
         category: "proxy",
-        desc: "Chuẩn hóa thông tin client gốc qua proxy (RFC 7239)",
+        desc: "Standardized original client info via proxies (RFC 7239)",
         example: "Forwarded: for=203.0.113.1;proto=https",
     },
     HttpHeaderEntry {
         name: "from",
         direction: "request",
         category: "meta",
-        desc: "Email liên hệ người vận hành client/bot",
+        desc: "Contact email for the client/bot operator",
         example: "From: bot@example.com",
     },
     HttpHeaderEntry {
         name: "host",
         direction: "request",
         category: "routing",
-        desc: "Tên miền và cổng đích của máy chủ",
+        desc: "Target domain name and port of the server",
         example: "Host: api.example.com",
     },
     HttpHeaderEntry {
         name: "if-match",
         direction: "request",
         category: "cache",
-        desc: "Chỉ thực hiện khi ETag hiện tại khớp (chống ghi đè)",
+        desc: "Execute only if current ETag matches (prevents overwrites)",
         example: "If-Match: \"v1-8a4f2c\"",
     },
     HttpHeaderEntry {
         name: "if-modified-since",
         direction: "request",
         category: "cache",
-        desc: "Chỉ tải mới nếu tệp thay đổi sau mốc thời gian",
+        desc: "Fetch only if modified after the specified timestamp",
         example: "If-Modified-Since: Tue, 15 Dec 2026 00:00:00 GMT",
     },
     HttpHeaderEntry {
         name: "if-none-match",
         direction: "request",
         category: "cache",
-        desc: "Trả 304 nếu ETag vẫn khớp bản cache ở client",
+        desc: "Return 304 if client's cached ETag still matches",
         example: "If-None-Match: \"v1-8a4f2c\"",
     },
     HttpHeaderEntry {
         name: "last-modified",
         direction: "response",
         category: "cache",
-        desc: "Thời điểm chỉnh sửa cuối cùng của tài nguyên",
+        desc: "Last modification timestamp of the resource",
         example: "Last-Modified: Mon, 14 Dec 2026 10:00:00 GMT",
     },
     HttpHeaderEntry {
         name: "link",
         direction: "response",
         category: "meta",
-        desc: "Liên kết phân trang, canonical hoặc preload",
+        desc: "Pagination, canonical, or preload relationship links",
         example: "Link: </next>; rel=\"next\"",
     },
     HttpHeaderEntry {
         name: "location",
         direction: "response",
         category: "routing",
-        desc: "URL đích cho mã chuyển hướng 3xx hoặc 201 Created",
+        desc: "Target URL for 3xx redirects or 201 Created",
         example: "Location: https://example.com/new",
     },
     HttpHeaderEntry {
         name: "origin",
         direction: "request",
         category: "cors",
-        desc: "Scheme + host + port nơi khởi phát yêu cầu",
+        desc: "Scheme + host + port initiating the request",
         example: "Origin: https://example.com",
     },
     HttpHeaderEntry {
         name: "permissions-policy",
         direction: "response",
         category: "security",
-        desc: "Giới hạn API phần cứng/trình duyệt (camera, mic...)",
+        desc: "Restricts browser/hardware APIs (camera, mic, etc.)",
         example: "Permissions-Policy: camera=(), microphone=()",
     },
     HttpHeaderEntry {
         name: "pragma",
         direction: "both",
         category: "cache",
-        desc: "Chỉ thị tương thích ngược HTTP/1.0 no-cache",
+        desc: "Legacy HTTP/1.0 no-cache directive",
         example: "Pragma: no-cache",
     },
     HttpHeaderEntry {
         name: "range",
         direction: "request",
         category: "transfer",
-        desc: "Yêu cầu tải một đoạn byte (resume/streaming)",
+        desc: "Requests a byte range (resume/streaming)",
         example: "Range: bytes=0-1048575",
     },
     HttpHeaderEntry {
         name: "referer",
         direction: "request",
         category: "meta",
-        desc: "URL trang trước đã dẫn tới yêu cầu hiện tại",
+        desc: "Previous page URL that linked to this request",
         example: "Referer: https://example.com/",
     },
     HttpHeaderEntry {
         name: "referrer-policy",
         direction: "response",
         category: "security",
-        desc: "Kiểm soát mức độ gửi Referer khi chuyển trang",
+        desc: "Controls how much Referer info is sent on navigation",
         example: "Referrer-Policy: strict-origin-when-cross-origin",
     },
     HttpHeaderEntry {
         name: "retry-after",
         direction: "response",
         category: "rate-limit",
-        desc: "Thời gian (giây hoặc HTTP date) cần đợi trước khi thử lại",
+        desc: "Time (seconds or HTTP-date) to wait before retrying",
         example: "Retry-After: 60",
     },
     HttpHeaderEntry {
         name: "server",
         direction: "response",
         category: "meta",
-        desc: "Thông tin phần mềm máy chủ hoặc reverse proxy",
+        desc: "Origin server or reverse-proxy software info",
         example: "Server: cloudflare",
     },
     HttpHeaderEntry {
         name: "set-cookie",
         direction: "response",
         category: "auth",
-        desc: "Máy chủ gán cookie kèm HttpOnly/Secure/SameSite",
+        desc: "Sets a cookie with HttpOnly/Secure/SameSite flags",
         example: "Set-Cookie: sid=xyz; Path=/; HttpOnly; Secure; SameSite=Lax",
     },
     HttpHeaderEntry {
         name: "strict-transport-security",
         direction: "response",
         category: "security",
-        desc: "Bắt buộc trình duyệt chỉ truy cập qua HTTPS (HSTS)",
+        desc: "Enforces HTTPS-only access in the browser (HSTS)",
         example: "Strict-Transport-Security: max-age=31536000; includeSubDomains",
     },
     HttpHeaderEntry {
         name: "transfer-encoding",
         direction: "both",
         category: "transfer",
-        desc: "Cách truyền tải payload từng đoạn (chunked)",
+        desc: "Payload transfer encoding (e.g., chunked)",
         example: "Transfer-Encoding: chunked",
     },
     HttpHeaderEntry {
         name: "upgrade",
         direction: "both",
         category: "transport",
-        desc: "Yêu cầu nâng cấp kết nối (ví dụ websocket, h2c)",
+        desc: "Requests protocol upgrade (e.g., websocket, h2c)",
         example: "Upgrade: websocket",
     },
     HttpHeaderEntry {
         name: "user-agent",
         direction: "request",
         category: "meta",
-        desc: "Chuỗi định danh trình duyệt, hệ điều hành hoặc bot",
+        desc: "Browser, OS, or bot identification string",
         example: "User-Agent: Mozilla/5.0 ...",
     },
     HttpHeaderEntry {
         name: "vary",
         direction: "response",
         category: "cache",
-        desc: "Các request header ảnh hưởng đến khóa cache CDN",
+        desc: "Request headers that affect the CDN cache key",
         example: "Vary: Accept-Encoding, Origin",
     },
     HttpHeaderEntry {
         name: "www-authenticate",
         direction: "response",
         category: "auth",
-        desc: "Cơ chế xác thực yêu cầu kèm phản hồi 401",
+        desc: "Authentication scheme requested with 401 responses",
         example: "WWW-Authenticate: Bearer realm=\"api\"",
     },
     HttpHeaderEntry {
         name: "x-content-type-options",
         direction: "response",
         category: "security",
-        desc: "Chặn trình duyệt đoán MIME (MIME sniffing)",
+        desc: "Prevents browser MIME-type sniffing",
         example: "X-Content-Type-Options: nosniff",
     },
     HttpHeaderEntry {
         name: "x-forwarded-for",
         direction: "request",
         category: "proxy",
-        desc: "Chuỗi IP client gốc đi qua các proxy",
+        desc: "Originating client IP chain through proxies",
         example: "X-Forwarded-For: 203.0.113.10, 10.0.0.1",
     },
     HttpHeaderEntry {
         name: "x-frame-options",
         direction: "response",
         category: "security",
-        desc: "Ngăn nhúng trang vào iframe (chống clickjacking)",
+        desc: "Prevents iframe embedding (clickjacking protection)",
         example: "X-Frame-Options: DENY",
     },
     HttpHeaderEntry {
         name: "x-request-id",
         direction: "both",
         category: "tracing",
-        desc: "Mã định danh theo dõi yêu cầu phân tán",
+        desc: "Distributed request tracing identifier",
         example: "X-Request-Id: 9f1c2e3a-...",
     },
 ];
@@ -1943,76 +1943,76 @@ pub(super) fn http_header_lookup(input: &Value) -> Value {
             "header": name,
             "direction": "unknown",
             "category": "custom",
-            "description": "Header tùy chỉnh hoặc ít gặp",
+            "description": "Custom or rare header",
             "example": Value::Null
         })
     }
 }
 
 const MIME_TABLE: &[(&str, &str, &str)] = &[
-    ("png", "image/png", "Ảnh PNG không mất dữ liệu"),
-    ("jpg", "image/jpeg", "Ảnh JPEG"),
-    ("jpeg", "image/jpeg", "Ảnh JPEG"),
-    ("gif", "image/gif", "Ảnh động GIF"),
-    ("webp", "image/webp", "Ảnh WebP tối ưu web"),
-    ("avif", "image/avif", "Ảnh AVIF thế hệ mới"),
-    ("svg", "image/svg+xml", "Đồ họa vector SVG"),
-    ("ico", "image/x-icon", "Biểu tượng favicon ICO"),
-    ("bmp", "image/bmp", "Ảnh Bitmap BMP"),
-    ("tif", "image/tiff", "Ảnh TIFF"),
-    ("tiff", "image/tiff", "Ảnh TIFF"),
-    ("heic", "image/heic", "Ảnh HEIC Apple"),
-    ("heif", "image/heif", "Ảnh HEIF"),
-    ("jxl", "image/jxl", "Ảnh JPEG XL"),
-    ("psd", "image/vnd.adobe.photoshop", "Tệp Adobe Photoshop"),
-    ("pdf", "application/pdf", "Tài liệu PDF"),
-    ("txt", "text/plain", "Văn bản thuần"),
-    ("log", "text/plain", "Nhật ký hệ thống"),
-    ("md", "text/markdown", "Tài liệu Markdown"),
-    ("markdown", "text/markdown", "Tài liệu Markdown"),
+    ("png", "image/png", "Lossless PNG image"),
+    ("jpg", "image/jpeg", "JPEG image"),
+    ("jpeg", "image/jpeg", "JPEG image"),
+    ("gif", "image/gif", "Animated GIF image"),
+    ("webp", "image/webp", "Web-optimized WebP image"),
+    ("avif", "image/avif", "Next-gen AVIF image"),
+    ("svg", "image/svg+xml", "SVG vector graphics"),
+    ("ico", "image/x-icon", "ICO favicon"),
+    ("bmp", "image/bmp", "Bitmap BMP image"),
+    ("tif", "image/tiff", "TIFF image"),
+    ("tiff", "image/tiff", "TIFF image"),
+    ("heic", "image/heic", "Apple HEIC image"),
+    ("heif", "image/heif", "HEIF image"),
+    ("jxl", "image/jxl", "JPEG XL image"),
+    ("psd", "image/vnd.adobe.photoshop", "Adobe Photoshop file"),
+    ("pdf", "application/pdf", "PDF document"),
+    ("txt", "text/plain", "Plain text"),
+    ("log", "text/plain", "System log"),
+    ("md", "text/markdown", "Markdown document"),
+    ("markdown", "text/markdown", "Markdown document"),
     ("html", "text/html", "Trang web HTML"),
     ("htm", "text/html", "Trang web HTML"),
-    ("css", "text/css", "Bảng định kiểu CSS"),
+    ("css", "text/css", "CSS stylesheet"),
     ("scss", "text/x-scss", "SCSS stylesheet"),
-    ("js", "text/javascript", "Mã nguồn JavaScript"),
+    ("js", "text/javascript", "JavaScript source"),
     ("mjs", "text/javascript", "ES Module JavaScript"),
     ("cjs", "text/javascript", "CommonJS JavaScript"),
-    ("ts", "text/typescript", "Mã nguồn TypeScript"),
+    ("ts", "text/typescript", "TypeScript source"),
     ("tsx", "text/tsx", "TypeScript JSX"),
     ("jsx", "text/jsx", "React JSX"),
-    ("json", "application/json", "Dữ liệu JSON"),
+    ("json", "application/json", "JSON data"),
     ("jsonld", "application/ld+json", "JSON Linked Data"),
-    ("geojson", "application/geo+json", "Dữ liệu địa lý GeoJSON"),
+    ("geojson", "application/geo+json", "GeoJSON geographic data"),
     ("ndjson", "application/x-ndjson", "Newline-delimited JSON"),
-    ("xml", "application/xml", "Tài liệu XML"),
-    ("yaml", "application/yaml", "Cấu hình YAML"),
-    ("yml", "application/yaml", "Cấu hình YAML"),
-    ("toml", "application/toml", "Cấu hình TOML"),
-    ("ini", "text/plain", "Cấu hình INI"),
-    ("csv", "text/csv", "Bảng dữ liệu CSV"),
-    ("tsv", "text/tab-separated-values", "Bảng dữ liệu TSV"),
-    ("sql", "application/sql", "Truy vấn SQL"),
+    ("xml", "application/xml", "XML document"),
+    ("yaml", "application/yaml", "YAML config"),
+    ("yml", "application/yaml", "YAML config"),
+    ("toml", "application/toml", "TOML config"),
+    ("ini", "text/plain", "INI config"),
+    ("csv", "text/csv", "CSV spreadsheet"),
+    ("tsv", "text/tab-separated-values", "TSV spreadsheet"),
+    ("sql", "application/sql", "SQL query"),
     ("graphql", "application/graphql", "Schema/Query GraphQL"),
     ("wasm", "application/wasm", "WebAssembly binary"),
-    ("zip", "application/zip", "Kho lưu trữ ZIP"),
-    ("tar", "application/x-tar", "Kho lưu trữ TAR"),
-    ("gz", "application/gzip", "Nén Gzip"),
-    ("tgz", "application/gzip", "TAR nén Gzip"),
-    ("bz2", "application/x-bzip2", "Nén Bzip2"),
-    ("xz", "application/x-xz", "Nén XZ"),
-    ("zst", "application/zstd", "Nén Zstandard"),
-    ("7z", "application/x-7z-compressed", "Kho lưu trữ 7-Zip"),
-    ("rar", "application/vnd.rar", "Kho lưu trữ RAR"),
-    ("mp3", "audio/mpeg", "Âm thanh MP3"),
-    ("wav", "audio/wav", "Âm thanh WAV PCM"),
-    ("ogg", "audio/ogg", "Âm thanh Ogg Vorbis/Opus"),
-    ("oga", "audio/ogg", "Âm thanh Ogg"),
-    ("opus", "audio/opus", "Âm thanh Opus"),
-    ("flac", "audio/flac", "Âm thanh lossless FLAC"),
-    ("aac", "audio/aac", "Âm thanh AAC"),
-    ("m4a", "audio/mp4", "Âm thanh M4A"),
-    ("weba", "audio/webm", "Âm thanh WebM"),
-    ("mid", "audio/midi", "Nhạc cụ MIDI"),
+    ("zip", "application/zip", "ZIP archive"),
+    ("tar", "application/x-tar", "TAR archive"),
+    ("gz", "application/gzip", "Gzip compressed file"),
+    ("tgz", "application/gzip", "Gzip-compressed TAR archive"),
+    ("bz2", "application/x-bzip2", "Bzip2 compressed file"),
+    ("xz", "application/x-xz", "XZ compressed file"),
+    ("zst", "application/zstd", "Zstandard compressed file"),
+    ("7z", "application/x-7z-compressed", "7-Zip archive"),
+    ("rar", "application/vnd.rar", "RAR archive"),
+    ("mp3", "audio/mpeg", "MP3 audio"),
+    ("wav", "audio/wav", "WAV PCM audio"),
+    ("ogg", "audio/ogg", "Ogg Vorbis/Opus audio"),
+    ("oga", "audio/ogg", "Ogg audio"),
+    ("opus", "audio/opus", "Opus audio"),
+    ("flac", "audio/flac", "Lossless FLAC audio"),
+    ("aac", "audio/aac", "AAC audio"),
+    ("m4a", "audio/mp4", "M4A audio"),
+    ("weba", "audio/webm", "WebM audio"),
+    ("mid", "audio/midi", "MIDI audio"),
     ("mp4", "video/mp4", "Video MP4"),
     ("m4v", "video/mp4", "Video M4V"),
     ("webm", "video/webm", "Video WebM"),
@@ -2054,41 +2054,45 @@ const MIME_TABLE: &[(&str, &str, &str)] = &[
         "application/vnd.oasis.opendocument.spreadsheet",
         "OpenDocument Spreadsheet",
     ),
-    ("epub", "application/epub+zip", "Sách điện tử EPUB"),
+    ("epub", "application/epub+zip", "EPUB e-book"),
     ("rtf", "application/rtf", "Rich Text Format"),
-    ("ttf", "font/ttf", "Phông chữ TrueType"),
-    ("otf", "font/otf", "Phông chữ OpenType"),
-    ("woff", "font/woff", "Phông chữ Web WOFF"),
-    ("woff2", "font/woff2", "Phông chữ Web WOFF2"),
-    ("eot", "application/vnd.ms-fontobject", "Phông chữ EOT"),
+    ("ttf", "font/ttf", "TrueType font"),
+    ("otf", "font/otf", "OpenType font"),
+    ("woff", "font/woff", "WOFF web font"),
+    ("woff2", "font/woff2", "WOFF2 web font"),
+    ("eot", "application/vnd.ms-fontobject", "EOT font"),
     (
         "apk",
         "application/vnd.android.package-archive",
-        "Gói cài đặt Android APK",
+        "Android APK installer package",
     ),
     (
         "exe",
         "application/vnd.microsoft.portable-executable",
-        "Tệp thực thi Windows PE",
+        "Windows PE executable",
     ),
-    ("dmg", "application/x-apple-diskimage", "Ảnh đĩa macOS DMG"),
+    (
+        "dmg",
+        "application/x-apple-diskimage",
+        "macOS DMG disk image",
+    ),
     (
         "deb",
         "application/vnd.debian.binary-package",
-        "Gói Debian DEB",
+        "Debian DEB package",
     ),
-    ("rpm", "application/x-rpm", "Gói RPM"),
+    ("rpm", "application/x-rpm", "RPM package"),
     ("sh", "application/x-sh", "Shell script"),
-    ("py", "text/x-python", "Mã nguồn Python"),
-    ("rs", "text/x-rust", "Mã nguồn Rust"),
-    ("go", "text/x-go", "Mã nguồn Go"),
-    ("java", "text/x-java-source", "Mã nguồn Java"),
-    ("c", "text/x-c", "Mã nguồn C"),
-    ("cpp", "text/x-c++src", "Mã nguồn C++"),
-    ("ics", "text/calendar", "Lịch iCalendar"),
-    ("vcf", "text/vcard", "Danh bạ vCard"),
-    ("p12", "application/x-pkcs12", "Chứng thư PKCS#12"),
-    ("pem", "application/x-pem-file", "Chứng thư/khóa PEM"),
+    ("py", "text/x-python", "Python source"),
+    ("rs", "text/x-rust", "Rust source"),
+    ("go", "text/x-go", "Go source"),
+    ("java", "text/x-java-source", "Java source"),
+    ("c", "text/x-c", "C source"),
+    ("cpp", "text/x-c++src", "C++ source"),
+    ("ics", "text/calendar", "iCalendar schedule"),
+    ("vcf", "text/vcard", "vCard contact"),
+    ("p12", "application/x-pkcs12", "PKCS#12 certificate"),
+    ("pem", "application/x-pem-file", "PEM certificate/key"),
 ];
 
 pub(super) fn mime_lookup(input: &Value, opts: &ExecuteOptions) -> Result<Value> {
@@ -2136,7 +2140,7 @@ pub(super) fn mime_lookup(input: &Value, opts: &ExecuteOptions) -> Result<Value>
         let desc = MIME_TABLE
             .iter()
             .find(|(_, m, _)| *m == ml)
-            .map_or("Loại MIME tùy chỉnh", |(_, _, d)| *d);
+            .map_or("Custom MIME type", |(_, _, d)| *d);
         return Ok(json!({
             "mime": ml,
             "ext": exts.first().copied().unwrap_or(""),
@@ -2155,7 +2159,7 @@ pub(super) fn mime_lookup(input: &Value, opts: &ExecuteOptions) -> Result<Value>
         Ok(json!({"mime": mime, "ext": ext, "description": desc}))
     } else {
         Ok(
-            json!({"mime": "application/octet-stream", "ext": ext, "description": "Dữ liệu nhị phân tổng quát"}),
+            json!({"mime": "application/octet-stream", "ext": ext, "description": "Generic binary data"}),
         )
     }
 }
@@ -2266,14 +2270,14 @@ pub(super) fn hex_viewer(input: &Value, opts: &ExecuteOptions) -> Result<Value> 
 pub(super) fn chmod_calc(input: &Value) -> Result<Value> {
     let raw = str_field(input, &["mode", "text"]).unwrap_or("755").trim();
     if raw.is_empty() {
-        return Err(ToolError::field("mode", "thiếu quyền chmod"));
+        return Err(ToolError::field("mode", "missing chmod mode"));
     }
 
     let octal: u32 = if raw.chars().all(|c| ('0'..='7').contains(&c)) && raw.len() <= 4 {
         let v = u32::from_str_radix(raw, 8)
-            .map_err(|_| ToolError::field("mode", "octal không hợp lệ"))?;
+            .map_err(|_| ToolError::field("mode", "invalid octal mode"))?;
         if v > 0o7777 {
-            return Err(ToolError::field("mode", "octal vượt quá 7777"));
+            return Err(ToolError::field("mode", "octal mode exceeds 7777"));
         }
         v
     } else if raw.contains('=') {
@@ -2283,7 +2287,7 @@ pub(super) fn chmod_calc(input: &Value) -> Result<Value> {
             let (who, perms) = part
                 .trim()
                 .split_once('=')
-                .ok_or_else(|| ToolError::field("mode", "cú pháp chmod không hợp lệ"))?;
+                .ok_or_else(|| ToolError::field("mode", "invalid chmod syntax"))?;
             let mut bits = 0u32;
             let mut spec_s = false;
             let mut spec_t = false;
@@ -2301,7 +2305,7 @@ pub(super) fn chmod_calc(input: &Value) -> Result<Value> {
                         spec_t = true;
                     }
                     '-' => {}
-                    _ => return Err(ToolError::field("mode", "ký tự quyền không hợp lệ")),
+                    _ => return Err(ToolError::field("mode", "invalid permission character")),
                 }
             }
             for w in who.chars() {
@@ -2325,7 +2329,7 @@ pub(super) fn chmod_calc(input: &Value) -> Result<Value> {
                         }
                     }
                     'a' => o = (o & !0o777) | (bits << 6) | (bits << 3) | bits,
-                    _ => return Err(ToolError::field("mode", "đối tượng u/g/o/a không hợp lệ")),
+                    _ => return Err(ToolError::field("mode", "invalid u/g/o/a target")),
                 }
             }
         }
@@ -2345,7 +2349,7 @@ pub(super) fn chmod_calc(input: &Value) -> Result<Value> {
         if cs.len() != 9 {
             return Err(ToolError::field(
                 "mode",
-                "symbolic chmod phải gồm 9 hoặc 10 ký tự (vd: rwxr-xr-x)",
+                "symbolic chmod must be 9 or 10 characters (e.g., rwxr-xr-x)",
             ));
         }
         let parse_triad = |t: &[char], is_sticky: bool| -> Result<(u32, bool)> {
@@ -2353,12 +2357,22 @@ pub(super) fn chmod_calc(input: &Value) -> Result<Value> {
             match t[0] {
                 'r' => b |= 4,
                 '-' => {}
-                _ => return Err(ToolError::field("mode", "ký tự đọc phải là r hoặc -")),
+                _ => {
+                    return Err(ToolError::field(
+                        "mode",
+                        "read permission character must be r or -",
+                    ))
+                }
             }
             match t[1] {
                 'w' => b |= 2,
                 '-' => {}
-                _ => return Err(ToolError::field("mode", "ký tự ghi phải là w hoặc -")),
+                _ => {
+                    return Err(ToolError::field(
+                        "mode",
+                        "write permission character must be w or -",
+                    ))
+                }
             }
             let spec = match (t[2], is_sticky) {
                 ('x', _) => {
@@ -2376,7 +2390,12 @@ pub(super) fn chmod_calc(input: &Value) -> Result<Value> {
                     true
                 }
                 ('T', true) => true,
-                _ => return Err(ToolError::field("mode", "ký tự thực thi không hợp lệ")),
+                _ => {
+                    return Err(ToolError::field(
+                        "mode",
+                        "invalid execute permission character",
+                    ))
+                }
             };
             Ok((b, spec))
         };
@@ -2541,7 +2560,7 @@ pub(super) fn base_convert(input: &Value) -> Result<Value> {
         .unwrap_or(raw);
 
     let n = BigInt::parse_bytes(cleaned.as_bytes(), from)
-        .ok_or_else(|| ToolError::field("value", "số không hợp lệ với hệ cơ số đã chọn"))?;
+        .ok_or_else(|| ToolError::field("value", "invalid number for the selected base"))?;
 
     let dec_val: Value =
         i64::try_from(&n).map_or_else(|_| Value::String(n.to_str_radix(10)), |v| json!(v));
@@ -2604,7 +2623,7 @@ fn parse_ua_details(ua: &str) -> Value {
     } else if is_bot {
         ("Bot / Crawler", None)
     } else {
-        ("Khác", None)
+        ("Other", None)
     };
 
     let os = if ua.contains("Windows") {
@@ -2618,7 +2637,7 @@ fn parse_ua_details(ua: &str) -> Value {
     } else if ua.contains("Linux") {
         "Linux"
     } else {
-        "Khác"
+        "Other"
     };
 
     let engine = if ua.contains("AppleWebKit") {
@@ -2662,11 +2681,11 @@ pub(super) fn ua_tools(slug: &str, input: &Value) -> Result<Value> {
             .ok_or_else(|| {
                 ToolError::new(
                     ErrorCode::UnsupportedFormat,
-                    "server không đọc trực tiếp trình duyệt client; cần truyền `user_agent`",
+                    "the server cannot read the client browser directly; pass `user_agent`",
                 )
             })?;
         let mut info = parse_ua_details(ua);
-        let os_str = info["os"].as_str().unwrap_or("Khác").to_owned();
+        let os_str = info["os"].as_str().unwrap_or("Other").to_owned();
         info["platform"] = json!(str_field(input, &["platform"]).unwrap_or(&os_str));
         info["user_agent"] = json!(ua);
         return Ok(info);
@@ -2691,7 +2710,7 @@ pub(super) fn keyboard_tool(input: &Value) -> Result<Value> {
     let Some(k) = key.filter(|s| !s.is_empty()) else {
         return Err(ToolError::new(
             ErrorCode::UnsupportedFormat,
-            "server không bắt trực tiếp sự kiện bàn phím; cần truyền `key` hoặc `code`",
+            "the server cannot capture client keyboard events directly; pass `key` or `code`",
         ));
     };
     let k_lower = k.to_ascii_lowercase();

@@ -24,7 +24,7 @@ fn compile_fancy_regex(pattern: &str, flags: &str) -> Result<fancy_regex::Regex>
             other => {
                 return Err(ToolError::field(
                     "flags",
-                    format!("cờ regex `{other}` chưa hỗ trợ (hỗ trợ i, m, s, x, g)"),
+                    format!("unsupported regex flag `{other}` (supported: i, m, s, x, g)"),
                 ))
             }
         }
@@ -35,7 +35,7 @@ fn compile_fancy_regex(pattern: &str, flags: &str) -> Result<fancy_regex::Regex>
         format!("(?{prefix}){pattern}")
     };
     fancy_regex::Regex::new(&full)
-        .map_err(|e| ToolError::field("pattern", format!("regex không hợp lệ: {e}")))
+        .map_err(|e| ToolError::field("pattern", format!("invalid regex: {e}")))
 }
 
 fn byte_to_char_offset(s: &str, byte_idx: usize) -> usize {
@@ -44,7 +44,7 @@ fn byte_to_char_offset(s: &str, byte_idx: usize) -> usize {
 
 pub(super) fn regex_tools(slug: &str, input: &Value) -> Result<Value> {
     let pattern = str_field(input, &["pattern", "regex"])
-        .ok_or_else(|| ToolError::field("pattern", "thiếu regex"))?;
+        .ok_or_else(|| ToolError::field("pattern", "missing regex"))?;
     let flags = str_field(input, &["flags"]).unwrap_or("");
     let re = compile_fancy_regex(pattern, flags)?;
     let hay = str_field(input, &["text", "input"]).unwrap_or("");
@@ -148,116 +148,116 @@ const REGEX_LIBRARY: &[RegexPreset] = &[
         name: "Email",
         category: "contact",
         pattern: r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}",
-        description: "Địa chỉ email tiêu chuẩn",
+        description: "Standard email address",
         example: "alex@example.com",
     },
     RegexPreset {
         name: "URL HTTP/HTTPS",
         category: "web",
         pattern: r#"https?://[^\s<>"']+"#,
-        description: "Đường dẫn web HTTP/HTTPS",
+        description: "HTTP/HTTPS web URL",
         example: "https://example.com/tools",
     },
     RegexPreset {
-        name: "Domain / Tên miền",
+        name: "Domain name",
         category: "web",
         pattern: r"\b(?:[a-zA-Z0-9-]+\.)+[a-zA-Z]{2,}\b",
-        description: "Tên miền hợp lệ",
+        description: "Valid domain name",
         example: "api.example.com",
     },
     RegexPreset {
-        name: "Số điện thoại di động VN",
+        name: "VN mobile phone number",
         category: "vietnam",
         pattern: r"(?:\+84|84|0)(?:3|5|7|8|9)\d{8}\b",
-        description: "Đầu số di động Việt Nam 10 số",
+        description: "10-digit Vietnamese mobile phone number",
         example: "0912345678",
     },
     RegexPreset {
-        name: "Số điện thoại cố định VN",
+        name: "VN landline phone number",
         category: "vietnam",
         pattern: r"(?:\+84|0)2\d{8,9}\b",
-        description: "Số máy bàn mã vùng 02x Việt Nam",
+        description: "Vietnamese 02x area-code landline number",
         example: "02438251234",
     },
     RegexPreset {
         name: "Hotline 1800/1900",
         category: "vietnam",
         pattern: r"\b1[89]00[\s.-]?\d{4,6}\b",
-        description: "Tổng đài 1800/1900 Việt Nam",
+        description: "Vietnamese 1800/1900 hotline number",
         example: "1800 1090",
     },
     RegexPreset {
-        name: "CCCD 12 số (VN)",
+        name: "VN Citizen ID (12-digit CCCD)",
         category: "vietnam",
         pattern: r"\b0\d{11}\b",
-        description: "Căn cước công dân gắn chip 12 chữ số",
+        description: "12-digit Vietnamese chip-based Citizen ID",
         example: "001201012345",
     },
     RegexPreset {
-        name: "CMND 9 số (VN)",
+        name: "VN Legacy ID (9-digit CMND)",
         category: "vietnam",
         pattern: r"\b\d{9}\b",
-        description: "Chứng minh nhân dân 9 số cũ",
+        description: "Legacy 9-digit Vietnamese National ID",
         example: "012345678",
     },
     RegexPreset {
-        name: "Mã số thuế VN",
+        name: "VN Tax Code",
         category: "vietnam",
         pattern: r"\b\d{10}(?:-\d{3})?\b",
-        description: "Mã số thuế doanh nghiệp/cá nhân 10 hoặc 13 số",
+        description: "10- or 13-digit Vietnamese business/personal tax code",
         example: "0101234567-001",
     },
     RegexPreset {
-        name: "Biển số xe VN",
+        name: "VN License Plate",
         category: "vietnam",
         pattern: r"\b\d{2}[A-Z]{1,2}\d?[- ]?\d{3}\.?\d{2}\b",
-        description: "Biển số ô tô / xe máy Việt Nam",
+        description: "Vietnamese car / motorbike license plate",
         example: "30A-123.45",
     },
     RegexPreset {
         name: "IPv4",
         category: "network",
         pattern: r"\b(?:(?:25[0-5]|2[0-4]\d|[01]?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|[01]?\d?\d)\b",
-        description: "Địa chỉ IPv4 chuẩn 0..255",
+        description: "Standard IPv4 address (0..255)",
         example: "192.168.1.1",
     },
     RegexPreset {
-        name: "IPv6 (rút gọn & đầy đủ)",
+        name: "IPv6 (compressed & full)",
         category: "network",
         pattern: r"\b(?:[0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}\b|(?:[0-9a-fA-F]{1,4}:)*::(?:[0-9a-fA-F]{1,4}:)*[0-9a-fA-F]{0,4}",
-        description: "Địa chỉ IPv6",
+        description: "IPv6 address",
         example: "2001:db8::1",
     },
     RegexPreset {
-        name: "Địa chỉ MAC",
+        name: "MAC Address",
         category: "network",
         pattern: r"\b(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}\b",
-        description: "Địa chỉ vật lý MAC 48-bit",
+        description: "48-bit physical MAC address",
         example: "00:1A:2B:3C:4D:5E",
     },
     RegexPreset {
-        name: "Cổng mạng (Port 1-65535)",
+        name: "Network Port (1-65535)",
         category: "network",
         pattern: r"\b(?:6553[0-5]|655[0-2]\d|65[0-4]\d{2}|6[0-4]\d{3}|[1-5]\d{4}|[1-9]\d{0,3})\b",
-        description: "Số cổng TCP/UDP hợp lệ",
+        description: "Valid TCP/UDP port number",
         example: "8443",
     },
     RegexPreset {
         name: "UUID v1-v7",
         category: "dev",
         pattern: r"\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-7][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}\b",
-        description: "Định danh UUID chuẩn RFC 9562",
+        description: "RFC 9562 UUID identifier",
         example: "550e8400-e29b-41d4-a716-446655440000",
     },
     RegexPreset {
         name: "JWT Token",
         category: "security",
         pattern: r"\beyJ[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*\b",
-        description: "JSON Web Token 3 phần",
+        description: "3-part JSON Web Token",
         example: "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.sig",
     },
     RegexPreset {
-        name: "SemVer (Phiên bản)",
+        name: "SemVer (Version)",
         category: "dev",
         pattern: r"\bv?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?\b",
         description: "Semantic Versioning 2.0.0",
@@ -267,105 +267,105 @@ const REGEX_LIBRARY: &[RegexPreset] = &[
         name: "Slug URL",
         category: "web",
         pattern: r"^[a-z0-9]+(?:-[a-z0-9]+)*$",
-        description: "Chuỗi slug SEO chỉ gồm chữ thường, số và dấu gạch",
+        description: "SEO URL slug with lowercase letters, digits, and hyphens",
         example: "xin-chao-omni-utility",
     },
     RegexPreset {
         name: "Hex Color",
         category: "design",
         pattern: r"#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\b",
-        description: "Mã màu HEX RGB/RGBA",
+        description: "RGB/RGBA hex color code",
         example: "#0f766e",
     },
     RegexPreset {
-        name: "Ngày ISO (YYYY-MM-DD)",
+        name: "ISO Date (YYYY-MM-DD)",
         category: "datetime",
         pattern: r"\b\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])\b",
-        description: "Ngày định dạng ISO 8601",
+        description: "ISO 8601 date",
         example: "2026-12-15",
     },
     RegexPreset {
-        name: "Ngày VN (DD/MM/YYYY)",
+        name: "VN Date (DD/MM/YYYY)",
         category: "datetime",
         pattern: r"\b(?:0?[1-9]|[12]\d|3[01])/(?:0?[1-9]|1[0-2])/\d{4}\b",
-        description: "Ngày kiểu Việt Nam DD/MM/YYYY",
+        description: "Vietnamese date format DD/MM/YYYY",
         example: "15/12/2026",
     },
     RegexPreset {
-        name: "Giờ 24h (HH:MM[:SS])",
+        name: "24h Time (HH:MM[:SS])",
         category: "datetime",
         pattern: r"\b(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?\b",
-        description: "Giờ 24 giờ",
+        description: "24-hour time",
         example: "14:30:00",
     },
     RegexPreset {
-        name: "Mật khẩu mạnh",
+        name: "Strong password",
         category: "security",
         pattern: r"^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$",
-        description: "Ít nhất 8 ký tự, gồm hoa, thường, số và ký tự đặc biệt",
+        description: "At least 8 chars with uppercase, lowercase, digit, and special character",
         example: "OmniUtil@2026!",
     },
     RegexPreset {
-        name: "Thẻ tín dụng (13-19 số)",
+        name: "Credit card (13-19 digits)",
         category: "security",
         pattern: r"\b(?:\d[ -]*?){13,19}\b",
-        description: "Chuỗi số thẻ (nên kiểm tra thêm Luhn)",
+        description: "Card number string (verify with Luhn check)",
         example: "4111-1111-1111-1111",
     },
     RegexPreset {
         name: "Hashtag Unicode",
         category: "social",
         pattern: r"(?:^|\s)#[\p{L}\p{N}_]+",
-        description: "Hashtag hỗ trợ tiếng Việt có dấu",
+        description: "Hashtag supporting Unicode letters (including Vietnamese diacritics)",
         example: "#LậpTrình",
     },
     RegexPreset {
         name: "Mention (@user)",
         category: "social",
         pattern: r"(?:^|\s)@[A-Za-z0-9_.-]+",
-        description: "Nhắc tên người dùng",
+        description: "User mention",
         example: "@infiniteagentlabs",
     },
     RegexPreset {
-        name: "Thẻ HTML",
+        name: "HTML Tag",
         category: "web",
         pattern: r"<([a-zA-Z][a-zA-Z0-9]*)\b[^>]*>.*?</\1>|<[a-zA-Z][a-zA-Z0-9]*\b[^>]*/?>",
-        description: "Thẻ HTML đóng mở hoặc tự đóng",
+        description: "Paired or self-closing HTML tag",
         example: "<div class=\"card\">hi</div>",
     },
     RegexPreset {
         name: "Link Markdown",
         category: "web",
         pattern: r"\[([^\]]+)\]\(([^)\s]+)\)",
-        description: "Liên kết cú pháp Markdown",
+        description: "Markdown link syntax",
         example: "[Omni Utility](https://example.com)",
     },
     RegexPreset {
-        name: "Số nguyên & Số thập phân",
+        name: "Integer & Decimal Number",
         category: "number",
         pattern: r"-?\d+(?:\.\d+)?",
-        description: "Số thực có dấu tùy chọn",
+        description: "Real number with optional sign",
         example: "-42.5",
     },
     RegexPreset {
-        name: "Số tiền VNĐ có dấu chấm",
+        name: "VND amount with dot separators",
         category: "vietnam",
         pattern: r"\b\d{1,3}(?:\.\d{3})+(?:,\d+)?\s*(?:đ|VNĐ|VND)?\b",
-        description: "Định dạng tiền tệ nhóm 3 chữ số bằng dấu chấm",
+        description: "Currency format grouping 3 digits with dots",
         example: "1.250.000 đ",
     },
     RegexPreset {
-        name: "Base64 chuỗi",
+        name: "Base64 String",
         category: "dev",
         pattern: r"^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
-        description: "Chuỗi Base64 chuẩn padding",
+        description: "Standard padded Base64 string",
         example: "SGVsbG8=",
     },
     RegexPreset {
-        name: "Biến môi trường (.env)",
+        name: "Environment Variable (.env)",
         category: "dev",
         pattern: r"^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)\s*$",
-        description: "Cặp KEY=VALUE trong tệp cấu hình",
+        description: "KEY=VALUE pair in a config file",
         example: "PORT=8080",
     },
 ];
@@ -454,7 +454,7 @@ pub(super) fn semver_tools(slug: &str, input: &Value) -> Result<Value> {
             if let Some(r_raw) = range_str {
                 let norm_r = normalize_npm_range(r_raw);
                 let req = semver::VersionReq::parse(&norm_r)
-                    .map_err(|e| ToolError::field("range", format!("range không hợp lệ: {e}")))?;
+                    .map_err(|e| ToolError::field("range", format!("invalid range: {e}")))?;
                 let matching: Vec<String> = parsed
                     .iter()
                     .filter(|v| req.matches(v))
@@ -476,14 +476,14 @@ pub(super) fn semver_tools(slug: &str, input: &Value) -> Result<Value> {
         }
 
         let a = str_field(input, &["a", "version", "v1"])
-            .ok_or_else(|| ToolError::field("a", "thiếu version"))?;
+            .ok_or_else(|| ToolError::field("a", "missing version"))?;
         let va = semver::Version::parse(a.trim().trim_start_matches('v'))
             .map_err(|e| ToolError::field("a", e.to_string()))?;
 
         if let Some(r_raw) = str_field(input, &["range", "constraint", "req"]) {
             let norm_r = normalize_npm_range(r_raw);
             let req = semver::VersionReq::parse(&norm_r)
-                .map_err(|e| ToolError::field("range", format!("range không hợp lệ: {e}")))?;
+                .map_err(|e| ToolError::field("range", format!("invalid range: {e}")))?;
             return Ok(json!({
                 "version": va.to_string(),
                 "range": r_raw,
@@ -492,7 +492,7 @@ pub(super) fn semver_tools(slug: &str, input: &Value) -> Result<Value> {
         }
 
         let b = str_field(input, &["b", "v2"])
-            .ok_or_else(|| ToolError::field("b", "thiếu version thứ hai"))?;
+            .ok_or_else(|| ToolError::field("b", "missing second version"))?;
         if let Ok(vb) = semver::Version::parse(b.trim().trim_start_matches('v')) {
             let ka = (va.major, va.minor, va.patch, va.pre.clone());
             let kb = (vb.major, vb.minor, vb.patch, vb.pre.clone());
@@ -513,7 +513,7 @@ pub(super) fn semver_tools(slug: &str, input: &Value) -> Result<Value> {
     }
 
     let a = str_field(input, &["a", "version", "v1"])
-        .ok_or_else(|| ToolError::field("a", "thiếu version"))?;
+        .ok_or_else(|| ToolError::field("a", "missing version"))?;
     let va = semver::Version::parse(a.trim().trim_start_matches('v'))
         .map_err(|e| ToolError::field("a", e.to_string()))?;
     Ok(json!({
@@ -543,7 +543,7 @@ pub(super) fn convert_timestamp(input: &Value, opts: &ExecuteOptions) -> Result<
             )
         })
         .or_else(|| str_field(input, &["text"]).map(ToOwned::to_owned))
-        .ok_or_else(|| ToolError::field("timestamp", "thiếu timestamp"))?;
+        .ok_or_else(|| ToolError::field("timestamp", "missing timestamp"))?;
     let trimmed = raw.trim();
     let unit_opt = str_field(input, &["unit"]).map(str::to_ascii_lowercase);
 
@@ -590,37 +590,40 @@ pub(super) fn convert_timestamp(input: &Value, opts: &ExecuteOptions) -> Result<
     } else {
         return Err(ToolError::field(
             "timestamp",
-            "không phải timestamp hoặc ngày ISO hợp lệ",
+            "not a valid timestamp or ISO date",
         ));
     };
 
     let dt = chrono::Utc
         .timestamp_opt(secs, nanos)
         .single()
-        .ok_or_else(|| ToolError::field("timestamp", "ngoài phạm vi"))?;
+        .ok_or_else(|| ToolError::field("timestamp", "out of range"))?;
     let vn = chrono_tz::Asia::Ho_Chi_Minh;
     let tz_name = str_field(input, &["timezone", "tz"]).unwrap_or("Asia/Ho_Chi_Minh");
     let tz: chrono_tz::Tz = tz_name
         .parse()
-        .map_err(|_| ToolError::field("timezone", format!("timezone `{tz_name}` không hợp lệ")))?;
+        .map_err(|_| ToolError::field("timezone", format!("invalid timezone `{tz_name}`")))?;
 
     let diff_secs = dt.timestamp() - effective_now_utc(opts).timestamp();
     let abs_d = diff_secs.unsigned_abs();
     let rel_unit = if abs_d < 60 {
-        format!("{abs_d} giây")
+        format!("{abs_d} {}", if abs_d == 1 { "second" } else { "seconds" })
     } else if abs_d < 3600 {
-        format!("{} phút", abs_d / 60)
+        let m = abs_d / 60;
+        format!("{m} {}", if m == 1 { "minute" } else { "minutes" })
     } else if abs_d < 86_400 {
-        format!("{} giờ", abs_d / 3600)
+        let h = abs_d / 3600;
+        format!("{h} {}", if h == 1 { "hour" } else { "hours" })
     } else {
-        format!("{} ngày", abs_d / 86_400)
+        let d = abs_d / 86_400;
+        format!("{d} {}", if d == 1 { "day" } else { "days" })
     };
     let relative = if diff_secs == 0 {
-        "ngay bây giờ".to_owned()
+        "just now".to_owned()
     } else if diff_secs > 0 {
-        format!("{rel_unit} nữa")
+        format!("in {rel_unit}")
     } else {
-        format!("{rel_unit} trước")
+        format!("{rel_unit} ago")
     };
 
     Ok(json!({
@@ -682,14 +685,14 @@ fn parse_cron_atom(
     }
     let mut n: u32 = up
         .parse()
-        .map_err(|_| ToolError::field("cron", format!("giá trị cron không hợp lệ: `{s}`")))?;
+        .map_err(|_| ToolError::field("cron", format!("invalid cron value: `{s}`")))?;
     if wrap_sunday && n == 7 {
         n = 0;
     }
     if n < min || n > max {
         return Err(ToolError::field(
             "cron",
-            format!("giá trị `{s}` ngoài phạm vi {min}..={max}"),
+            format!("value `{s}` is out of range {min}..={max}"),
         ));
     }
     Ok(n)
@@ -711,9 +714,9 @@ fn parse_cron_field(
         let (base, step) = if let Some((b, s)) = part.split_once('/') {
             let st: u32 = s
                 .parse()
-                .map_err(|_| ToolError::field("cron", format!("bước nhảy không hợp lệ: `{s}`")))?;
+                .map_err(|_| ToolError::field("cron", format!("invalid step value: `{s}`")))?;
             if st == 0 {
-                return Err(ToolError::field("cron", "bước nhảy cron phải > 0"));
+                return Err(ToolError::field("cron", "cron step must be > 0"));
             }
             (b, st)
         } else {
@@ -732,7 +735,10 @@ fn parse_cron_field(
                 end = 7;
             }
             if start > end {
-                return Err(ToolError::field("cron", format!("dải cron ngược `{base}`")));
+                return Err(ToolError::field(
+                    "cron",
+                    format!("reversed cron range `{base}`"),
+                ));
             }
             let mut cur = start;
             while cur <= end {
@@ -901,7 +907,7 @@ fn describe_cron_fields(c: &CronDescInput<'_>) -> (String, String) {
 
 pub(super) fn explain_cron(input: &Value, opts: &ExecuteOptions) -> Result<Value> {
     let raw = str_field(input, &["cron", "expr", "expression", "text"])
-        .ok_or_else(|| ToolError::field("cron", "thiếu biểu thức cron"))?;
+        .ok_or_else(|| ToolError::field("cron", "missing cron expression"))?;
     let expanded = expand_cron_alias(raw);
     let parts: Vec<&str> = expanded.split_whitespace().collect();
     if parts.len() == 7 {
@@ -917,7 +923,7 @@ pub(super) fn explain_cron(input: &Value, opts: &ExecuteOptions) -> Result<Value
                 "expression": raw.trim(),
                 "normalized": expanded,
                 "timezone": "UTC",
-                "description": format!("Biểu thức cron Quartz 7 trường: {expanded}"),
+                "description": format!("7-field Quartz cron expression: {expanded}"),
                 "description_vi": format!("Biểu thức cron Quartz 7 trường: {expanded}"),
                 "description_en": format!("7-field Quartz cron expression: {expanded}"),
                 "next": next
@@ -933,7 +939,7 @@ pub(super) fn explain_cron(input: &Value, opts: &ExecuteOptions) -> Result<Value
         _ => {
             return Err(ToolError::field(
                 "cron",
-                "biểu thức cron phải có 5 trường (phút giờ ngày tháng thứ) hoặc alias (@daily, @hourly...)",
+                "cron expression must have 5 fields (minute hour day month weekday) or an alias (@daily, @hourly...)",
             ))
         }
     };
@@ -948,7 +954,7 @@ pub(super) fn explain_cron(input: &Value, opts: &ExecuteOptions) -> Result<Value
     let tz_name = str_field(input, &["timezone", "tz"]).unwrap_or("UTC");
     let tz: chrono_tz::Tz = tz_name
         .parse()
-        .map_err(|_| ToolError::field("timezone", format!("timezone `{tz_name}` không hợp lệ")))?;
+        .map_err(|_| ToolError::field("timezone", format!("invalid timezone `{tz_name}`")))?;
 
     let now_utc = effective_now_utc(opts);
     let mut cur: DateTime<chrono_tz::Tz> = if let Some(secs) = &sec_set {
@@ -1051,7 +1057,7 @@ pub(super) fn explain_cron(input: &Value, opts: &ExecuteOptions) -> Result<Value
         "expression": raw.trim(),
         "normalized": format!("{min_raw} {hour_raw} {dom_raw} {mon_raw} {dow_raw}"),
         "timezone": tz_name,
-        "description": desc_vi,
+        "description": desc_en,
         "description_vi": desc_vi,
         "description_en": desc_en,
         "fields": {

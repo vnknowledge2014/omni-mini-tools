@@ -24,11 +24,11 @@ const REGIME_2026: PitRegime = PitRegime {
     // 20 * 2026 regional min wages [5.31M, 4.73M, 4.14M, 3.70M]
     unemployment_insurance_caps: [106_200_000.0, 94_600_000.0, 82_800_000.0, 74_000_000.0],
     brackets: &[
-        (10_000_000.0, 0.05, "Bậc 1 (đến 10tr)"),
-        (20_000_000.0, 0.10, "Bậc 2 (10tr – 30tr)"),
-        (30_000_000.0, 0.20, "Bậc 3 (30tr – 60tr)"),
-        (40_000_000.0, 0.30, "Bậc 4 (60tr – 100tr)"),
-        (f64::INFINITY, 0.35, "Bậc 5 (trên 100tr)"),
+        (10_000_000.0, 0.05, "Bracket 1 (up to 10M)"),
+        (20_000_000.0, 0.10, "Bracket 2 (10M – 30M)"),
+        (30_000_000.0, 0.20, "Bracket 3 (30M – 60M)"),
+        (40_000_000.0, 0.30, "Bracket 4 (60M – 100M)"),
+        (f64::INFINITY, 0.35, "Bracket 5 (over 100M)"),
     ],
 };
 
@@ -39,13 +39,13 @@ const REGIME_2025: PitRegime = PitRegime {
     social_health_insurance_cap: 46_800_000.0,
     unemployment_insurance_caps: [99_200_000.0, 88_200_000.0, 77_200_000.0, 69_000_000.0],
     brackets: &[
-        (5_000_000.0, 0.05, "Bậc 1 (đến 5tr)"),
-        (5_000_000.0, 0.10, "Bậc 2 (5tr – 10tr)"),
-        (8_000_000.0, 0.15, "Bậc 3 (10tr – 18tr)"),
-        (14_000_000.0, 0.20, "Bậc 4 (18tr – 32tr)"),
-        (20_000_000.0, 0.25, "Bậc 5 (32tr – 52tr)"),
-        (28_000_000.0, 0.30, "Bậc 6 (52tr – 80tr)"),
-        (f64::INFINITY, 0.35, "Bậc 7 (trên 80tr)"),
+        (5_000_000.0, 0.05, "Bracket 1 (up to 5M)"),
+        (5_000_000.0, 0.10, "Bracket 2 (5M – 10M)"),
+        (8_000_000.0, 0.15, "Bracket 3 (10M – 18M)"),
+        (14_000_000.0, 0.20, "Bracket 4 (18M – 32M)"),
+        (20_000_000.0, 0.25, "Bracket 5 (32M – 52M)"),
+        (28_000_000.0, 0.30, "Bracket 6 (52M – 80M)"),
+        (f64::INFINITY, 0.35, "Bracket 7 (over 80M)"),
     ],
 };
 
@@ -254,12 +254,12 @@ pub fn run_salary(input: &Value) -> Result<ToolOutput> {
 
 // EVN residential 6-tier tariff effective 10/05/2025 (VND/kWh, pre-VAT)
 const EVN_TIERS_2025_05: [(f64, f64, &str); 6] = [
-    (50.0, 1_984.0, "Bậc 1 (0 – 50 kWh)"),
-    (50.0, 2_050.0, "Bậc 2 (51 – 100 kWh)"),
-    (100.0, 2_380.0, "Bậc 3 (101 – 200 kWh)"),
-    (100.0, 2_998.0, "Bậc 4 (201 – 300 kWh)"),
-    (100.0, 3_350.0, "Bậc 5 (301 – 400 kWh)"),
-    (f64::INFINITY, 3_460.0, "Bậc 6 (từ 401 kWh trở lên)"),
+    (50.0, 1_984.0, "Tier 1 (0 – 50 kWh)"),
+    (50.0, 2_050.0, "Tier 2 (51 – 100 kWh)"),
+    (100.0, 2_380.0, "Tier 3 (101 – 200 kWh)"),
+    (100.0, 2_998.0, "Tier 4 (201 – 300 kWh)"),
+    (100.0, 3_350.0, "Tier 5 (301 – 400 kWh)"),
+    (f64::INFINITY, 3_460.0, "Tier 6 (401 kWh and above)"),
 ];
 
 pub fn run_electricity(input: &Value) -> Result<ToolOutput> {
@@ -267,7 +267,7 @@ pub fn run_electricity(input: &Value) -> Result<ToolOutput> {
     let devices_kwh = if let Some(devs) = input.get("devices").and_then(Value::as_array) {
         let mut sum_kwh = 0.0;
         for d in devs {
-            let name = str_field(d, &["name"]).unwrap_or("Thiết bị");
+            let name = str_field(d, &["name"]).unwrap_or("Device");
             let watts = num(d, &["watts", "power", "w"], 0.0).max(0.0);
             let qty = num(d, &["qty", "quantity"], 1.0).max(0.0);
             let hours = num(d, &["hours_per_day", "hours"], 1.0).max(0.0);
@@ -322,7 +322,7 @@ pub fn run_electricity(input: &Value) -> Result<ToolOutput> {
         let p = explicit_flat_price.unwrap_or(3000.0);
         let amt = kwh * p;
         breakdown.push(json!({
-            "tier": "Giá cố định",
+            "tier": "Flat rate",
             "kwh": round2(kwh),
             "unit_price": p,
             "amount": round2(amt)

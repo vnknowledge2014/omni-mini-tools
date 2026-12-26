@@ -52,7 +52,7 @@ impl TempDirGuard {
         std::fs::create_dir_all(&path).map_err(|e| {
             ToolError::new(
                 ErrorCode::Internal,
-                format!("không tạo được thư mục tạm: {e}"),
+                format!("failed to create temp directory: {e}"),
             )
         })?;
         Ok(Self { path })
@@ -82,10 +82,10 @@ fn run_ffmpeg_bounded(args: &[&str], work_dir: &std::path::Path) -> Result<()> {
             if e.kind() == std::io::ErrorKind::NotFound {
                 ToolError::new(
                     ErrorCode::UnsupportedCodec,
-                    "không tìm thấy `ffmpeg` trên hệ thống để xử lý media",
+                    "`ffmpeg` was not found on the system to process media",
                 )
             } else {
-                ToolError::new(ErrorCode::Internal, format!("lỗi khởi chạy ffmpeg: {e}"))
+                ToolError::new(ErrorCode::Internal, format!("failed to launch ffmpeg: {e}"))
             }
         })?;
 
@@ -116,9 +116,9 @@ fn run_ffmpeg_bounded(args: &[&str], work_dir: &std::path::Path) -> Result<()> {
                 return Err(ToolError::new(
                     code,
                     if tail.is_empty() {
-                        format!("ffmpeg thất bại (mã thoát {:?})", status.code())
+                        format!("ffmpeg failed (exit code {:?})", status.code())
                     } else {
-                        format!("ffmpeg lỗi: {tail}")
+                        format!("ffmpeg error: {tail}")
                     },
                 ));
             }
@@ -128,7 +128,7 @@ fn run_ffmpeg_bounded(args: &[&str], work_dir: &std::path::Path) -> Result<()> {
                     let _ = child.wait();
                     return Err(ToolError::new(
                         ErrorCode::LimitExceeded,
-                        format!("ffmpeg vượt quá thời gian giới hạn {FFMPEG_TIMEOUT_SECS}s"),
+                        format!("ffmpeg timed out after {FFMPEG_TIMEOUT_SECS}s"),
                     ));
                 }
                 std::thread::sleep(Duration::from_millis(20));
@@ -138,7 +138,7 @@ fn run_ffmpeg_bounded(args: &[&str], work_dir: &std::path::Path) -> Result<()> {
                 let _ = child.wait();
                 return Err(ToolError::new(
                     ErrorCode::Internal,
-                    format!("lỗi theo dõi ffmpeg: {e}"),
+                    format!("failed while waiting for ffmpeg: {e}"),
                 ));
             }
         }
@@ -419,7 +419,7 @@ fn decode_audio(data: &[u8], filename_hint: Option<&str>) -> Result<DecodedAudio
 
     let track = format
         .default_track()
-        .ok_or_else(|| ToolError::new(ErrorCode::DecodeError, "không có track âm thanh"))?;
+        .ok_or_else(|| ToolError::new(ErrorCode::DecodeError, "no audio track found"))?;
     let rate = track.codec_params.sample_rate.unwrap_or(44100);
     let channels = track.codec_params.channels.map_or(1, |c| c.count() as u16);
     let codec_type = track.codec_params.codec;
@@ -449,7 +449,7 @@ fn decode_audio(data: &[u8], filename_hint: Option<&str>) -> Result<DecodedAudio
             }
             return Err(ToolError::new(
                 ErrorCode::UnsupportedCodec,
-                format!("chưa hỗ trợ giải mã codec `{codec_name}`"),
+                format!("unsupported audio codec `{codec_name}`"),
             ));
         }
         Err(e) => return Err(ToolError::new(ErrorCode::DecodeError, e.to_string())),
@@ -1425,7 +1425,7 @@ fn extract_video_frames_ffmpeg(
     if files.is_empty() {
         return Err(ToolError::new(
             ErrorCode::DecodeError,
-            "không trích xuất được khung hình nào từ video",
+            "no video frames could be extracted",
         ));
     }
 
@@ -1688,7 +1688,9 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                     "audio/wav",
                     wav_bytes(&samples, rate, 2)?,
                 )],
-                warnings: vec!["Dùng tai nghe; không nghe liên tục quá lâu".to_owned()],
+                warnings: vec![
+                    "Use headphones; avoid continuous listening for extended periods.".to_owned(),
+                ],
             });
         }
         "dtmf-tone-generator" => {
@@ -1767,7 +1769,10 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
             let mut start = f64_or(input, "start", 20.0);
             let mut end = f64_or(input, "end", nyq.min(20000.0));
             if !start.is_finite() || !end.is_finite() || start < 0.0 || end < 0.0 {
-                return Err(ToolError::field("start", "tần số quét phải là số dương"));
+                return Err(ToolError::field(
+                    "start",
+                    "sweep frequency must be positive",
+                ));
             }
             if log {
                 start = start.max(1.0);
@@ -1804,7 +1809,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
             let mut warnings = Vec::new();
             let freq = if raw_freq > nyq {
                 warnings.push(format!(
-                    "Tần số {raw_freq} Hz vượt Nyquist ({nyq:.0} Hz) nên đã giới hạn."
+                    "Frequency {raw_freq} Hz exceeds Nyquist ({nyq:.0} Hz); clamped."
                 ));
                 nyq
             } else {
@@ -2113,9 +2118,9 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
             }
             return Err(ToolError::new(
                 ErrorCode::UnsupportedFormat,
-                "không thể truy cập micro trực tiếp trong môi trường headless; cần truyền buffer âm thanh đã ghi",
+                "direct microphone access is unavailable in headless mode; pass a recorded audio buffer",
             )
-            .hint("Dùng `file_base64` hoặc `path` với dữ liệu ghi âm."));
+            .hint("Provide recorded audio via `file_base64` or `path`."));
         }
         "webcam-recorder" | "screen-recorder" => {
             let frames = input
@@ -2152,9 +2157,9 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 }
                 return Err(ToolError::new(
                     ErrorCode::UnsupportedFormat,
-                    "không thể quay camera/màn hình trực tiếp trong môi trường headless",
+                    "direct camera/screen recording is unavailable in headless mode",
                 )
-                .hint("Truyền mảng `frames` (base64 PNG/JPEG) hoặc buffer video đã ghi."));
+                .hint("Provide a `frames` array (base64 PNG/JPEG) or a recorded video buffer."));
             }
             let delay = u64_or(input, "delay", 100).min(u16::MAX as u64) as u16;
             let first = ::image::load_from_memory(&bytes(&frames[0], opts)?)
@@ -2163,7 +2168,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
             if fw == 0 || fh == 0 || fw > 4096 || fh > 4096 {
                 return Err(ToolError::new(
                     ErrorCode::TooLarge,
-                    "kích thước frame vượt giới hạn 4096x4096",
+                    "frame dimensions exceed the 4096x4096 limit",
                 ));
             }
             let frame_count = frames.len().min(120);
@@ -2225,7 +2230,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 if !looks_like_video_container(&vbytes) {
                     return Err(ToolError::new(
                         ErrorCode::UnsupportedCodec,
-                        "dữ liệu đầu vào không phải định dạng video hợp lệ (MP4/MOV/WebM/MKV/AVI)",
+                        "input is not a supported video container (MP4/MOV/WebM/MKV/AVI)",
                     ));
                 }
                 let meta = parse_video_metadata(&vbytes);
@@ -2409,9 +2414,9 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
             if frames_arr.is_empty() {
                 return Err(ToolError::new(
                     ErrorCode::UnsupportedCodec,
-                    "cần tệp video (MP4/WebM/MKV/MOV) hoặc mảng `frames`",
+                    "provide a video file (MP4/WebM/MKV/MOV) or a `frames` array",
                 )
-                .hint("Truyền `file_base64`/`path` chứa video hoặc mảng `frames`."));
+                .hint("Pass video via `file_base64`/`path` or provide `frames`."));
             }
 
             if slug == "video-thumbnail" {
@@ -2509,7 +2514,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
         _ => {
             return Err(ToolError::new(
                 ErrorCode::NotFound,
-                format!("media handler không có `{slug}`"),
+                format!("media handler does not support `{slug}`"),
             ))
         }
     };

@@ -342,7 +342,7 @@ fn unwrap_redirect(u: url::Url) -> url::Url {
 
 fn clean_single_url(raw: &str, unwrap: bool) -> Result<(String, Vec<String>)> {
     let mut u = url::Url::parse(raw.trim())
-        .map_err(|e| ToolError::field("url", format!("URL không hợp lệ: {e}")))?;
+        .map_err(|e| ToolError::field("url", format!("invalid URL: {e}")))?;
     if unwrap {
         u = unwrap_redirect(u);
     }
@@ -384,15 +384,15 @@ pub(super) fn clean_link(input: &Value) -> Result<Value> {
         return Ok(json!({"urls": urls, "count": urls.len()}));
     }
     let raw =
-        str_field(input, &["url", "text"]).ok_or_else(|| ToolError::field("url", "thiếu URL"))?;
+        str_field(input, &["url", "text"]).ok_or_else(|| ToolError::field("url", "missing URL"))?;
     let (cleaned, removed) = clean_single_url(raw, unwrap)?;
     Ok(json!({"url": cleaned, "removed": removed, "removed_count": removed.len()}))
 }
 
 pub(super) fn build_utm_link(input: &Value) -> Result<Value> {
-    let raw = str_field(input, &["url"]).ok_or_else(|| ToolError::field("url", "thiếu URL"))?;
+    let raw = str_field(input, &["url"]).ok_or_else(|| ToolError::field("url", "missing URL"))?;
     let mut u = url::Url::parse(raw.trim())
-        .map_err(|e| ToolError::field("url", format!("URL không hợp lệ: {e}")))?;
+        .map_err(|e| ToolError::field("url", format!("invalid URL: {e}")))?;
     let lowercase = bool_or(input, "lowercase", false);
     let slug_vals = bool_or(input, "slugify", false);
 

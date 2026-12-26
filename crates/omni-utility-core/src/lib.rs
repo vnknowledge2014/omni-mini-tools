@@ -65,7 +65,7 @@ pub struct ToolMeta {
     /// Tool slug, primary key.
     #[serde(default)]
     pub slug: String,
-    /// Vietnamese display name.
+    /// English display name.
     pub name: String,
     /// Primary category slug assigned by the registry.
     pub category: String,
@@ -316,20 +316,20 @@ pub fn len() -> usize {
     registry_map().len()
 }
 
-/// Category labels used by the site sidebar.
+/// Category labels used in listings and documentation.
 pub const CATEGORY_LABELS: &[(&str, &str)] = &[
-    ("image", "Hình ảnh"),
+    ("image", "Image"),
     ("pdf", "PDF"),
-    ("data", "Dữ liệu"),
-    ("developer", "Lập trình"),
-    ("text", "Văn bản"),
-    ("design", "Thiết kế"),
+    ("data", "Data"),
+    ("developer", "Developer"),
+    ("text", "Text"),
+    ("design", "Design"),
     ("file", "File"),
-    ("utilities", "Tiện ích"),
-    ("business", "Kinh doanh"),
-    ("social", "Mạng xã hội"),
-    ("media", "Đa phương tiện"),
-    ("security", "Bảo mật"),
+    ("utilities", "Utilities"),
+    ("business", "Business"),
+    ("social", "Social"),
+    ("media", "Media"),
+    ("security", "Security"),
 ];
 
 /// Human label for a category slug.
@@ -338,7 +338,7 @@ pub fn category_label(slug: &str) -> &'static str {
     CATEGORY_LABELS
         .iter()
         .find(|(s, _)| *s == slug)
-        .map_or("Khác", |(_, l)| *l)
+        .map_or("Other", |(_, l)| *l)
 }
 
 /// Return `true` when `meta` belongs to `category` (primary category or secondary categories list).
@@ -352,7 +352,7 @@ pub fn matches_category(meta: &ToolMeta, category: &str) -> bool {
 pub struct SearchHit {
     /// Tool slug.
     pub slug: String,
-    /// Vietnamese display name.
+    /// English display name.
     pub name: String,
     /// Primary category slug.
     pub category: String,
@@ -427,12 +427,7 @@ pub fn search_tools(query: &str, category: Option<&str>, limit: usize) -> Vec<Se
             }
         }
         if score > 0.0 {
-            let short_desc = meta
-                .description
-                .split(". Miễn phí")
-                .next()
-                .unwrap_or("")
-                .to_owned();
+            let short_desc = meta.description.clone();
             hits.push(SearchHit {
                 slug: slug.clone(),
                 name: meta.name.clone(),
@@ -515,10 +510,10 @@ mod tests {
     }
 
     #[test]
-    fn search_tools_folds_vietnamese_diacritics() {
-        let hits = search_tools("gop pdf", None, 5);
+    fn search_tools_folds_diacritics() {
+        let hits = search_tools("merge pdf", None, 5);
         assert!(hits.iter().any(|h| h.slug == "merge-pdf"));
-        let hits_accented = search_tools("đếm từ", Some("text"), 5);
+        let hits_accented = search_tools("wórd cóunter", Some("text"), 5);
         assert_eq!(
             hits_accented.first().map(|h| h.slug.as_str()),
             Some("word-counter")

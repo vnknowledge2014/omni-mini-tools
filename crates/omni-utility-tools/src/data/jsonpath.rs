@@ -36,7 +36,7 @@ fn parse_quoted(chars: &[char], idx: &mut usize) -> Result<String> {
     }
     Err(ToolError::field(
         "path",
-        "chuỗi trong JSONPath chưa đóng ngoặc nháy",
+        "unclosed string quote in JSONPath",
     ))
 }
 
@@ -79,10 +79,7 @@ fn read_bracket_expr(chars: &[char], idx: &mut usize) -> Result<String> {
         out.push(c);
         *idx += 1;
     }
-    Err(ToolError::field(
-        "path",
-        "ngoặc vuông JSONPath chưa đóng `]`",
-    ))
+    Err(ToolError::field("path", "unclosed bracket `]` in JSONPath"))
 }
 
 fn parse_bracket_segment(inner: &str, recursive: bool) -> Result<Segment> {
@@ -125,7 +122,7 @@ fn parse_bracket_segment(inner: &str, recursive: bool) -> Result<Segment> {
             } else {
                 return Err(ToolError::field(
                     "path",
-                    format!("cú pháp bracket không hợp lệ: `{t}`"),
+                    format!("invalid bracket syntax: `{t}`"),
                 ));
             }
         }
@@ -143,19 +140,16 @@ fn parse_bracket_segment(inner: &str, recursive: bool) -> Result<Segment> {
     if t.contains(':') {
         let parts: Vec<&str> = t.split(':').collect();
         if parts.len() > 3 {
-            return Err(ToolError::field(
-                "path",
-                format!("slice không hợp lệ: `{t}`"),
-            ));
+            return Err(ToolError::field("path", format!("invalid slice: `{t}`")));
         }
         let parse_opt = |s: &str| -> Result<Option<isize>> {
             let st = s.trim();
             if st.is_empty() {
                 Ok(None)
             } else {
-                st.parse::<isize>().map(Some).map_err(|_| {
-                    ToolError::field("path", format!("chỉ số slice không hợp lệ: `{st}`"))
-                })
+                st.parse::<isize>()
+                    .map(Some)
+                    .map_err(|_| ToolError::field("path", format!("invalid slice index: `{st}`")))
             }
         };
         let start = parse_opt(parts[0])?;
@@ -169,7 +163,7 @@ fn parse_bracket_segment(inner: &str, recursive: bool) -> Result<Segment> {
         let n = part
             .trim()
             .parse::<isize>()
-            .map_err(|_| ToolError::field("path", format!("chỉ số không hợp lệ: `{part}`")))?;
+            .map_err(|_| ToolError::field("path", format!("invalid index: `{part}`")))?;
         idxs.push(n);
     }
     Ok(Segment::Indices(idxs))

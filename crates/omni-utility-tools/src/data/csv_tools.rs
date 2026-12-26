@@ -43,7 +43,7 @@ pub(super) fn detect_delim(raw: &str) -> u8 {
 
 fn raw_csv_text(input: &Value) -> Result<String> {
     let raw = str_field(input, &["csv", "text", "content", "input", "value"])
-        .ok_or_else(|| ToolError::field("csv", "thiếu dữ liệu CSV"))?;
+        .ok_or_else(|| ToolError::field("csv", "missing CSV data"))?;
     Ok(raw.strip_prefix('\u{feff}').unwrap_or(raw).to_owned())
 }
 
@@ -59,14 +59,14 @@ pub(super) fn parse_csv_with_delim(
         .from_reader(text.as_bytes());
     let h: Vec<String> = rdr
         .headers()
-        .map_err(|e| ToolError::new(ErrorCode::DecodeError, format!("CSV lỗi header: {e}")))?
+        .map_err(|e| ToolError::new(ErrorCode::DecodeError, format!("CSV header error: {e}")))?
         .iter()
         .map(ToOwned::to_owned)
         .collect();
     let mut rows = Vec::new();
     for rec in rdr.records() {
         let rec =
-            rec.map_err(|e| ToolError::new(ErrorCode::DecodeError, format!("CSV lỗi dòng: {e}")))?;
+            rec.map_err(|e| ToolError::new(ErrorCode::DecodeError, format!("CSV row error: {e}")))?;
         rows.push(rec.iter().map(ToOwned::to_owned).collect());
     }
     Ok((h, rows))
@@ -96,7 +96,7 @@ pub(super) fn write_csv(headers: &[String], rows: &[Vec<String>], delim: u8) -> 
         .into_inner()
         .map_err(|e| ToolError::new(ErrorCode::EncodeError, e.to_string()))?;
     String::from_utf8(bytes)
-        .map_err(|_| ToolError::new(ErrorCode::EncodeError, "CSV không phải UTF-8"))
+        .map_err(|_| ToolError::new(ErrorCode::EncodeError, "CSV is not valid UTF-8"))
 }
 
 fn is_na_token(s: &str, treat_na: bool) -> bool {
@@ -294,16 +294,16 @@ fn apply_csv_edit_op(
         }
         "rename_col" | "rename" => {
             let from = str_field(op_obj, &["from", "column"])
-                .ok_or_else(|| ToolError::field("from", "thiếu cột nguồn"))?;
+                .ok_or_else(|| ToolError::field("from", "missing source column"))?;
             let to = str_field(op_obj, &["to", "name"])
-                .ok_or_else(|| ToolError::field("to", "thiếu tên cột mới"))?;
+                .ok_or_else(|| ToolError::field("to", "missing new column name"))?;
             if let Some(pos) = headers.iter().position(|h| h == from) {
                 headers[pos] = to.to_owned();
             }
         }
         "add_col" => {
             let name = str_field(op_obj, &["name", "column"])
-                .ok_or_else(|| ToolError::field("name", "thiếu tên cột"))?;
+                .ok_or_else(|| ToolError::field("name", "missing column name"))?;
             let val = str_field(op_obj, &["value", "default"]).unwrap_or("");
             headers.push(name.to_owned());
             for row in rows.iter_mut() {
@@ -340,7 +340,7 @@ fn apply_csv_edit_op(
         "set_cell" => {
             let r_idx = u64_or(op_obj, "row", 0) as usize;
             let col = str_field(op_obj, &["column", "col"])
-                .ok_or_else(|| ToolError::field("column", "thiếu cột"))?;
+                .ok_or_else(|| ToolError::field("column", "missing column"))?;
             let val = str_field(op_obj, &["value"]).unwrap_or("");
             if let Some(ci) = headers.iter().position(|h| h == col) {
                 if let Some(row) = rows.get_mut(r_idx) {
@@ -378,13 +378,13 @@ fn apply_csv_edit_op(
         }
         "filter" => {
             let col = str_field(op_obj, &["column"])
-                .ok_or_else(|| ToolError::field("column", "thiếu cột lọc"))?;
+                .ok_or_else(|| ToolError::field("column", "missing filter column"))?;
             let cmp = str_field(op_obj, &["cmp", "operator", "op_type"])
                 .unwrap_or("eq")
                 .to_ascii_lowercase();
             let target = str_field(op_obj, &["value"]).unwrap_or("");
             let Some(ci) = headers.iter().position(|h| h == col) else {
-                return Err(ToolError::field("column", "không tìm thấy cột"));
+                return Err(ToolError::field("column", "column not found"));
             };
             rows.retain(|row| {
                 let cell = row.get(ci).map_or("", String::as_str);
@@ -417,10 +417,10 @@ fn apply_csv_edit_op(
         }
         "sort" => {
             let col = str_field(op_obj, &["column"])
-                .ok_or_else(|| ToolError::field("column", "thiếu cột sắp xếp"))?;
+                .ok_or_else(|| ToolError::field("column", "missing sort column"))?;
             let desc = bool_or(op_obj, "descending", false);
             let Some(ci) = headers.iter().position(|h| h == col) else {
-                return Err(ToolError::field("column", "không tìm thấy cột"));
+                return Err(ToolError::field("column", "column not found"));
             };
             rows.sort_by(|a, b| {
                 let sa = a.get(ci).map_or("", String::as_str).trim();
@@ -472,9 +472,9 @@ fn apply_csv_edit_op(
         }
         "pivot" => {
             let idx_col = str_field(op_obj, &["index", "row_col"])
-                .ok_or_else(|| ToolError::field("index", "thiếu cột index"))?;
+                .ok_or_else(|| ToolError::field("index", "missing index column"))?;
             let piv_col = str_field(op_obj, &["column", "col"])
-                .ok_or_else(|| ToolError::field("column", "thiếu cột pivot"))?;
+                .ok_or_else(|| ToolError::field("column", "missing pivot column"))?;
             let val_col = str_field(op_obj, &["value", "val_col"]);
             let agg = str_field(op_obj, &["agg", "func"])
                 .unwrap_or("sum")
@@ -482,11 +482,11 @@ fn apply_csv_edit_op(
             let ii = headers
                 .iter()
                 .position(|h| h == idx_col)
-                .ok_or_else(|| ToolError::field("index", "không tìm thấy cột index"))?;
+                .ok_or_else(|| ToolError::field("index", "index column not found"))?;
             let pi = headers
                 .iter()
                 .position(|h| h == piv_col)
-                .ok_or_else(|| ToolError::field("column", "không tìm thấy cột pivot"))?;
+                .ok_or_else(|| ToolError::field("column", "pivot column not found"))?;
             let vi = val_col.and_then(|vc| headers.iter().position(|h| h == vc));
 
             let mut col_keys = BTreeSet::new();
@@ -893,7 +893,7 @@ pub(super) fn run_csv_tool(slug: &str, input: &Value) -> Result<Value> {
         "split-csv-column" => {
             let (h, r) = parse_csv(input)?;
             let col = str_field(input, &["column"])
-                .ok_or_else(|| ToolError::field("column", "thiếu cột"))?;
+                .ok_or_else(|| ToolError::field("column", "missing column"))?;
             let sep = str_field(input, &["separator"]).unwrap_or(",");
             let use_regex = bool_or(input, "regex", false);
             let max_parts = u64_or(input, "max_parts", 0) as usize;
@@ -909,15 +909,16 @@ pub(super) fn run_csv_tool(slug: &str, input: &Value) -> Result<Value> {
                 })
                 .unwrap_or_default();
             let Some(ci) = h.iter().position(|x| x == col) else {
-                return Err(ToolError::field("column", "không tìm thấy cột"));
+                return Err(ToolError::field("column", "column not found"));
             };
-            let re_sep = if use_regex {
-                Some(regex::Regex::new(sep).map_err(|e| {
-                    ToolError::field("separator", format!("regex không hợp lệ: {e}"))
-                })?)
-            } else {
-                None
-            };
+            let re_sep =
+                if use_regex {
+                    Some(regex::Regex::new(sep).map_err(|e| {
+                        ToolError::field("separator", format!("invalid regex: {e}"))
+                    })?)
+                } else {
+                    None
+                };
             let split_cell = |val: &str| -> Vec<String> {
                 let mut parts: Vec<String> = if let Some(re) = &re_sep {
                     if max_parts > 0 {
@@ -1168,7 +1169,7 @@ pub(super) fn run_csv_tool(slug: &str, input: &Value) -> Result<Value> {
         _ => {
             // validate-csv: return valid:false cleanly even on malformed quotes/records!
             let raw_orig = str_field(input, &["csv", "text", "content", "input", "value"])
-                .ok_or_else(|| ToolError::field("csv", "thiếu dữ liệu CSV"))?;
+                .ok_or_else(|| ToolError::field("csv", "missing CSV data"))?;
             let has_bom = raw_orig.starts_with('\u{feff}');
             let parsed = parse_csv(input);
             let (h, r) = match parsed {
@@ -1188,17 +1189,17 @@ pub(super) fn run_csv_tool(slug: &str, input: &Value) -> Result<Value> {
             let mut errors = Vec::new();
             let mut warnings = Vec::new();
             if has_bom {
-                warnings.push("Tệp có UTF-8 BOM ở đầu".to_owned());
+                warnings.push("File starts with a UTF-8 BOM".to_owned());
             }
             let mut seen = HashSet::new();
             for (idx, name) in h.iter().enumerate() {
                 if name.trim().is_empty() {
-                    warnings.push(format!("Cột thứ {} có tên header rỗng", idx + 1));
+                    warnings.push(format!("Column {} has an empty header name", idx + 1));
                 } else if name != name.trim() {
-                    warnings.push(format!("Header `{name}` có khoảng trắng đầu/cuối"));
+                    warnings.push(format!("Header `{name}` has leading/trailing whitespace"));
                 }
                 if !seen.insert(name.clone()) {
-                    errors.push(format!("header trùng: {name}"));
+                    errors.push(format!("duplicate header: {name}"));
                 }
             }
             let mut total_error_count = errors.len();
@@ -1207,7 +1208,7 @@ pub(super) fn run_csv_tool(slug: &str, input: &Value) -> Result<Value> {
                     total_error_count += 1;
                     if errors.len() < 100 {
                         errors.push(format!(
-                            "dòng {} có {} cột, mong đợi {}",
+                            "row {} has {} columns, expected {}",
                             i + 2,
                             row.len(),
                             h.len()

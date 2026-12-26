@@ -209,7 +209,7 @@ pub fn meta_input_spec(meta_op: &str) -> ToolInputSpec {
                     false,
                 ),
             ],
-            json!({ "slug": "word-counter", "input": { "text": "xin chào thế giới" } }),
+            json!({ "slug": "word-counter", "input": { "text": "hello world" } }),
         ),
         "omni_utility_batch" => build_spec(
             vec![
@@ -225,7 +225,7 @@ pub fn meta_input_spec(meta_op: &str) -> ToolInputSpec {
             ],
             json!({
                 "calls": [
-                    { "slug": "word-counter", "input": { "text": "xin chào" } },
+                    { "slug": "word-counter", "input": { "text": "hello world" } },
                     { "slug": "to-uppercase", "input": { "text": "omni utility" } }
                 ]
             }),
@@ -512,18 +512,17 @@ fn explicit_spec(slug: &str) -> Option<ToolInputSpec> {
 
         // --- Text ---
         "word-counter" | "to-uppercase" | "to-lowercase" | "url-slug-generator"
-        | "base64-encode" | "base64-decode" | "base32-encode" | "giai-ma-base32"
-        | "extract-emails" | "markdown-to-html" | "html-to-markdown" => build_spec(
+        | "base64-encode" | "base64-decode" | "base32-encode" | "extract-emails"
+        | "markdown-to-html" | "html-to-markdown" => build_spec(
             vec![s_prop("text", "Input text", true)],
             match slug {
                 "base64-decode" => json!({ "text": "T21uaSBVdGlsaXR5" }),
-                "giai-ma-base32" => json!({ "text": "JBSWY3DP" }),
                 "extract-emails" => {
                     json!({ "text": "Contact user@example.com or help@example.org" })
                 }
                 "markdown-to-html" => json!({ "text": "# Hello\n\nOmni **Utility**" }),
                 "html-to-markdown" => json!({ "text": "<h1>Hello</h1><p>Omni</p>" }),
-                _ => json!({ "text": "Xin chào Omni Utility" }),
+                _ => json!({ "text": "Hello Omni Utility" }),
             },
         ),
         "encrypt-text" | "decrypt-text" => build_spec(
@@ -535,7 +534,7 @@ fn explicit_spec(slug: &str) -> Option<ToolInputSpec> {
                 ),
                 s_prop("password", "Passphrase for AES-GCM + PBKDF2", true),
             ],
-            json!({ "text": "Xin chào", "password": "example-password" }),
+            json!({ "text": "Hello", "password": "example-password" }),
         ),
         "compare-text" | "compare-markdown" | "text-diff" => build_spec(
             vec![
@@ -799,7 +798,7 @@ fn explicit_spec(slug: &str) -> Option<ToolInputSpec> {
                 "marker_center": "circle",
                 "logo_icon": "star",
                 "frame": "bottom-banner",
-                "frame_text": "QUÉT MÃ",
+                "frame_text": "SCAN ME",
                 "formats": ["png", "svg"]
             }),
         ),
@@ -964,7 +963,7 @@ fn explicit_spec(slug: &str) -> Option<ToolInputSpec> {
                 s_prop("text", "UTF-8/Vietnamese text content", true),
                 s_prop("title", "Optional document title", false),
             ],
-            json!({ "text": "Xin chào Omni Utility PDF" }),
+            json!({ "text": "Hello Omni Utility PDF" }),
         ),
         "pdf-to-png" | "pdf-to-jpg" | "pdf-to-webp" | "snapshot-pdf-page" => build_spec(
             vec![
@@ -1249,7 +1248,7 @@ fn module_fallback_spec(slug: &str, module: &str) -> ToolInputSpec {
                 s_prop("note", "Optional footer note", false),
             ],
             json!({
-                "items": [{ "name": "Dịch vụ phần mềm", "qty": 1, "price": 1000000 }],
+                "items": [{ "name": "Software services", "qty": 1, "price": 1000000 }],
                 "currency": "VND"
             }),
         ),
@@ -1281,7 +1280,7 @@ fn module_fallback_spec(slug: &str, module: &str) -> ToolInputSpec {
                 s_prop("text", "Primary UTF-8 text input", true),
                 s_prop("mode", "Optional transformation mode", false),
             ],
-            json!({ "text": "Xin chào Omni Utility" }),
+            json!({ "text": "Hello Omni Utility" }),
         ),
     }
 }

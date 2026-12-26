@@ -1312,7 +1312,7 @@ fn parse_markdown_blocks(md: &str, base_sz: f32) -> Vec<DocBlock> {
                                 });
                             }
                         } else if !alt.is_empty() {
-                            cur_runs.push(TextRun::plain(format!("[Ảnh: {alt}]"), base_sz));
+                            cur_runs.push(TextRun::plain(format!("[Image: {alt}]"), base_sz));
                         }
                     }
                 }
@@ -1925,7 +1925,7 @@ fn read_zip_entry_bounded(
     if buf.len() > remaining {
         return Err(ToolError::new(
             ErrorCode::TooLarge,
-            "nội dung OOXML giải nén vượt giới hạn 32 MiB",
+            "decompressed OOXML content exceeds the 32 MiB limit",
         ));
     }
     *total_read += buf.len();
@@ -1980,7 +1980,9 @@ fn parse_docx_blocks(data: &[u8], base_sz: f32) -> Result<(Vec<DocBlock>, usize)
     let mut total_read = 0usize;
 
     let doc_xml = read_zip_entry_bounded(&mut archive, "word/document.xml", &mut total_read)?
-        .ok_or_else(|| ToolError::new(ErrorCode::DecodeError, "DOCX thiếu word/document.xml"))?;
+        .ok_or_else(|| {
+            ToolError::new(ErrorCode::DecodeError, "DOCX is missing word/document.xml")
+        })?;
     let rels = read_zip_entry_bounded(
         &mut archive,
         "word/_rels/document.xml.rels",
@@ -2390,10 +2392,7 @@ fn pptx_to_pdf(data: &[u8]) -> Result<ToolOutput> {
         slide_paths = found;
     }
     if slide_paths.is_empty() {
-        return Err(ToolError::new(
-            ErrorCode::DecodeError,
-            "PPTX không có slide nào",
-        ));
+        return Err(ToolError::new(ErrorCode::DecodeError, "PPTX has no slides"));
     }
 
     let (mut doc, pages_root, _) = new_pdf()?;
@@ -2985,7 +2984,7 @@ fn images_input_to_pdf(input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
     {
         vec![input.clone()]
     } else {
-        return Err(ToolError::field("files", "cần ít nhất một ảnh"));
+        return Err(ToolError::field("files", "at least one image is required"));
     };
 
     let paper = str_field(input, &["paper_size", "size", "paper"]).unwrap_or("A4");

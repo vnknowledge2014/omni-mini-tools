@@ -35,8 +35,8 @@ pub(crate) fn pdfium() -> Result<pdfium_render::prelude::Pdfium> {
         }
     }
     Err(
-        ToolError::new(ErrorCode::UnsupportedCodec, "không tìm thấy libpdfium")
-            .hint("Đặt OMNI_UTILITY_PDFIUM=/path/libpdfium.dylib"),
+        ToolError::new(ErrorCode::UnsupportedCodec, "libpdfium not found")
+            .hint("Set OMNI_UTILITY_PDFIUM=/path/libpdfium.dylib"),
     )
 }
 
@@ -394,7 +394,7 @@ pub(crate) fn run_render(slug: &str, input: &Value, opts: &ExecuteOptions) -> Re
             if combined.trim().is_empty() {
                 return Err(ToolError::new(
                     ErrorCode::DecodeError,
-                    "không tìm thấy text trong PDF",
+                    "text not found in PDF",
                 ));
             }
             let as_file = bool_or(input, "as_file", false) || bool_or(input, "artifact", false);
@@ -690,7 +690,10 @@ fn decode_gray_mask(doc: &Document, s: &Stream) -> Result<::image::GrayImage> {
         .and_then(|o| o.as_i64().ok())
         .unwrap_or(0) as u32;
     if w == 0 || h == 0 {
-        return Err(ToolError::new(ErrorCode::DecodeError, "mask kích thước 0"));
+        return Err(ToolError::new(
+            ErrorCode::DecodeError,
+            "mask has zero dimensions",
+        ));
     }
     let bpc = s
         .dict
@@ -723,7 +726,7 @@ fn decode_gray_mask(doc: &Document, s: &Stream) -> Result<::image::GrayImage> {
         }
     }
     ::image::GrayImage::from_raw(w, h, out)
-        .ok_or_else(|| ToolError::new(ErrorCode::DecodeError, "không tạo được mask"))
+        .ok_or_else(|| ToolError::new(ErrorCode::DecodeError, "failed to create mask"))
 }
 
 pub(crate) fn decode_pdf_image_to_dynamic(
@@ -745,7 +748,7 @@ pub(crate) fn decode_pdf_image_to_dynamic(
     if w == 0 || h == 0 || w > 30_000 || h > 30_000 {
         return Err(ToolError::new(
             ErrorCode::DecodeError,
-            "kích thước ảnh PDF không hợp lệ",
+            "invalid PDF image dimensions",
         ));
     }
 
@@ -863,8 +866,9 @@ pub(crate) fn decode_pdf_image_to_dynamic(
                 }
             }
         }
-        let rgb_img = ::image::RgbImage::from_raw(w, h, rgb_buf)
-            .ok_or_else(|| ToolError::new(ErrorCode::DecodeError, "không dựng được RGB image"))?;
+        let rgb_img = ::image::RgbImage::from_raw(w, h, rgb_buf).ok_or_else(|| {
+            ToolError::new(ErrorCode::DecodeError, "failed to construct RGB image")
+        })?;
         ::image::DynamicImage::ImageRgb8(rgb_img)
     };
 

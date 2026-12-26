@@ -838,7 +838,7 @@ pub(crate) fn extract_text(data: &[u8]) -> Result<String> {
     if joined.trim().is_empty() {
         Err(ToolError::new(
             ErrorCode::DecodeError,
-            "không tìm thấy text trong PDF",
+            "text not found in PDF",
         ))
     } else {
         Ok(joined)
@@ -911,7 +911,7 @@ fn lopdf_extract_pages(data: &[u8]) -> Result<Vec<String>> {
     if out_pages.iter().all(|p| p.trim().is_empty()) {
         Err(ToolError::new(
             ErrorCode::DecodeError,
-            "không tìm thấy text trong PDF",
+            "text not found in PDF",
         ))
     } else {
         Ok(out_pages)

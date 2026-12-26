@@ -785,7 +785,7 @@ fn cli_search_decide_and_schema_no_daemon() {
     let home = TempDir::new("gap-cmds");
 
     let search_out = Command::new(omni_utility_bin())
-        .args(["search", "dem tu", "--first", "5", "--no-daemon"])
+        .args(["search", "word counter", "--first", "5", "--no-daemon"])
         .env("HOME", home.path())
         .output()
         .expect("run omni-utility search");
@@ -1716,7 +1716,7 @@ fn cli_ask_mock_ollama_gemma4_tool_loop_writes_artifacts_to_out_dir() {
                 serde_json::json!({
                     "message": {
                         "role": "assistant",
-                        "content": "Đã tạo mã QR PNG thành công."
+                        "content": "Successfully generated the QR code PNG."
                     }
                 }),
             )
@@ -1736,7 +1736,7 @@ fn cli_ask_mock_ollama_gemma4_tool_loop_writes_artifacts_to_out_dir() {
             out_dir.path().to_str().expect("utf8 out dir"),
             "--max-turns",
             "4",
-            "hãy thực hiện một tác vụ phức tạp giúp tôi nhé",
+            "please perform a complex task for me",
         ])
         .env("HOME", home.path())
         .env_remove("OMNI_UTILITY_PROVIDERS_FILE")
@@ -1759,7 +1759,7 @@ fn cli_ask_mock_ollama_gemma4_tool_loop_writes_artifacts_to_out_dir() {
     assert_eq!(payload["turns"], 2, "{payload}");
     assert_eq!(payload["tool_calls_executed"], 1, "{payload}");
     assert_eq!(
-        payload["answer"], "Đã tạo mã QR PNG thành công.",
+        payload["answer"], "Successfully generated the QR code PNG.",
         "{payload}"
     );
     assert_eq!(
@@ -1855,7 +1855,7 @@ fn cli_ask_laya_system1_routes_and_escalates_to_fallback_provider() {
             &mock_laya.base_url,
             "--laya-model",
             "vega",
-            "hãy lập kế hoạch chi tiết cho tôi",
+            "please draft a detailed plan for me",
         ])
         .env("HOME", home.path())
         .env_remove("OMNI_UTILITY_PROVIDERS_FILE")

@@ -171,7 +171,7 @@ pub(super) fn run_playground(slug: &str, input: &Value) -> Result<ToolOutput> {
             vec![]
         } else {
             vec![format!(
-                "Lỗi thực thi JS trong sandbox Boa: {}",
+                "JS execution error in Boa sandbox: {}",
                 error.as_str().unwrap_or("")
             )]
         };
@@ -210,7 +210,7 @@ pub(super) fn run_playground(slug: &str, input: &Value) -> Result<ToolOutput> {
             }
         });
     if html_part.is_empty() && !has_split {
-        return Err(ToolError::field("html", "thiếu mã HTML/CSS/JS"));
+        return Err(ToolError::field("html", "missing HTML/CSS/JS code"));
     }
     let css_part = str_field(input, &["css"]).unwrap_or("");
     let js_part = str_field(input, &["js", "javascript"]).unwrap_or("");

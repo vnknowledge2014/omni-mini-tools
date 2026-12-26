@@ -586,7 +586,7 @@ fn run_annotator(input: &Value, opts: &ExecuteOptions) -> Result<ToolOutput> {
         });
         vec![json!({
             "type": kind,
-            "text": str_field(input, &["text", "annotation", "note"]).unwrap_or("Ghi chú"),
+            "text": str_field(input, &["text", "annotation", "note"]).unwrap_or("Note"),
             "x": f64_or(input, "x", 40.0),
             "y": f64_or(input, "y", 60.0),
             "width": f64_or(input, "width", 180.0),
@@ -759,7 +759,7 @@ fn run_annotator(input: &Value, opts: &ExecuteOptions) -> Result<ToolOutput> {
                 }
                 _ => {
                     // Sticky note / callout with Unicode NotoSans box!
-                    let txt = str_field(item, &["text", "note", "annotation"]).unwrap_or("Ghi chú");
+                    let txt = str_field(item, &["text", "note", "annotation"]).unwrap_or("Note");
                     let x = f64_or(item, "x", 40.0) as f32;
                     let y = f64_or(item, "y", 60.0) as f32;
                     let size = f64_or(item, "size", 11.0).clamp(7.0, 36.0) as f32;
@@ -1024,7 +1024,7 @@ fn run_signer(input: &Value, opts: &ExecuteOptions) -> Result<ToolOutput> {
                     sub_parts.push(l.to_owned());
                 }
                 if include_date {
-                    sub_parts.push(format!("Ngày ký: {date_text}"));
+                    sub_parts.push(format!("Signed: {date_text}"));
                 }
                 let sub = sub_parts.join(" · ");
                 let sub_style = TextStyle {
@@ -1172,7 +1172,7 @@ fn redact_page_stream(
     if page_has_form_xobject(doc, page_id) {
         return Err(ToolError::new(
             ErrorCode::UnsupportedFormat,
-            "không hỗ trợ che nội dung bên trong Form XObject PDF",
+            "redacting content inside PDF Form XObjects is not supported",
         ));
     }
     for sid in doc.get_page_contents(page_id) {
@@ -1180,7 +1180,7 @@ fn redact_page_stream(
             if stream.dict.get(b"Filter").is_ok() && stream.decompressed_content().is_err() {
                 return Err(ToolError::new(
                     ErrorCode::UnsupportedFormat,
-                    "content stream PDF dùng bộ lọc nén không hỗ trợ",
+                    "PDF content stream uses an unsupported compression filter",
                 ));
             }
         }
@@ -1188,7 +1188,7 @@ fn redact_page_stream(
     let mut content = doc.get_and_decode_page_content(page_id).map_err(|_| {
         ToolError::new(
             ErrorCode::UnsupportedFormat,
-            "không giải mã được content stream PDF để che thông tin",
+            "could not decode PDF content stream for redaction",
         )
     })?;
     let cmaps = page_font_cmaps(doc, page_id);
@@ -1465,7 +1465,7 @@ fn parse_pii_kinds(input: &Value) -> Vec<String> {
 fn run_redact(input: &Value, opts: &ExecuteOptions) -> Result<ToolOutput> {
     let data = bytes(input, opts)?;
     let mut doc = Document::load_mem(&data)
-        .map_err(|e| ToolError::new(ErrorCode::DecodeError, format!("PDF không hợp lệ: {e}")))?;
+        .map_err(|e| ToolError::new(ErrorCode::DecodeError, format!("invalid PDF: {e}")))?;
 
     // Fail closed if encrypted and caller did NOT provide a password!
     if doc.trailer.get(b"Encrypt").is_ok() {
@@ -1474,14 +1474,14 @@ fn run_redact(input: &Value, opts: &ExecuteOptions) -> Result<ToolOutput> {
         } else {
             return Err(ToolError::new(
                 ErrorCode::UnsupportedFormat,
-                "PDF đã mã hoá; không hỗ trợ che thông tin khi chưa giải mã",
+                "PDF is encrypted; redaction is not supported without decrypting first",
             ));
         }
     }
     if doc.trailer.get(b"Encrypt").is_ok() {
         return Err(ToolError::new(
             ErrorCode::UnsupportedFormat,
-            "PDF vẫn ở trạng thái mã hoá; không thể che nội dung an toàn",
+            "PDF is still encrypted; cannot safely redact content",
         ));
     }
 
@@ -1510,7 +1510,7 @@ fn run_redact(input: &Value, opts: &ExecuteOptions) -> Result<ToolOutput> {
     if base_targets.is_empty() && pii_kinds.is_empty() && rect_boxes.is_empty() {
         return Err(ToolError::field(
             "text",
-            "cần truyền `text`/`redact`, `pii` hoặc vùng toạ độ (`box`/`x`,`y`,`width`,`height`) để che",
+            "provide `text`/`redact`, `pii`, or coordinates (`box`/`x`,`y`,`width`,`height`) to redact",
         ));
     }
 
@@ -1580,7 +1580,7 @@ fn run_redact(input: &Value, opts: &ExecuteOptions) -> Result<ToolOutput> {
             {
                 return Err(ToolError::new(
                     ErrorCode::UnsupportedFormat,
-                    "không thể xóa hoàn toàn chuỗi đích khỏi content stream PDF",
+                    "could not completely remove the target string from the PDF content stream",
                 ));
             }
         }

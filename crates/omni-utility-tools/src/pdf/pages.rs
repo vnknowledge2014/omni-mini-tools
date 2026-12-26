@@ -95,7 +95,7 @@ pub(crate) fn clone_obj(
     if depth > MAX_CLONE_DEPTH {
         return Err(ToolError::new(
             ErrorCode::DecodeError,
-            "cấu trúc PDF lồng nhau quá sâu hoặc tuần hoàn",
+            "PDF structure is nested too deeply or contains a cycle",
         ));
     }
     Ok(match obj {
@@ -106,7 +106,7 @@ pub(crate) fn clone_obj(
                 if !visited.insert(*id) {
                     return Err(ToolError::new(
                         ErrorCode::DecodeError,
-                        "phát hiện tham chiếu PDF tuần hoàn",
+                        "circular PDF reference detected",
                     ));
                 }
                 let new_id = dest.add_object(Object::Null);
@@ -334,12 +334,12 @@ pub(crate) fn set_page_order_safe(doc: &mut Document, order: &[u32]) -> Result<u
         .trailer
         .get(b"Root")
         .and_then(Object::as_reference)
-        .map_err(|_| ToolError::new(ErrorCode::Internal, "PDF thiếu catalog"))?;
+        .map_err(|_| ToolError::new(ErrorCode::Internal, "PDF is missing catalog"))?;
     let pages_id = doc
         .get_dictionary(root_id)
         .and_then(|d| d.get(b"Pages"))
         .and_then(Object::as_reference)
-        .map_err(|_| ToolError::new(ErrorCode::Internal, "PDF thiếu pages"))?;
+        .map_err(|_| ToolError::new(ErrorCode::Internal, "PDF is missing Pages"))?;
 
     let count = kids.len();
     if let Ok(dict) = doc.get_dictionary_mut(pages_id) {
@@ -555,7 +555,7 @@ pub(crate) fn run_pages(slug: &str, input: &Value, opts: &ExecuteOptions) -> Res
                 .cloned()
                 .unwrap_or_default();
             if files.len() < 2 {
-                return Err(ToolError::field("files", "cần ít nhất hai PDF"));
+                return Err(ToolError::field("files", "at least two PDFs are required"));
             }
             let (mut dest, pages_root, _) = new_pdf()?;
             let mut ordered: Vec<ObjectId> = Vec::new();
@@ -632,7 +632,7 @@ pub(crate) fn run_pages(slug: &str, input: &Value, opts: &ExecuteOptions) -> Res
                 if ids.len() < 2 {
                     return Err(ToolError::field(
                         "files",
-                        "cần ít nhất hai PDF hoặc một PDF >= 2 trang để xen kẽ",
+                        "at least two PDFs or one PDF with >= 2 pages is required to interleave",
                     ));
                 }
                 let mid = ids.len().div_ceil(2);
@@ -683,7 +683,7 @@ pub(crate) fn run_pages(slug: &str, input: &Value, opts: &ExecuteOptions) -> Res
             } else if matches!(mode.as_str(), "each" | "single" | "every_n" | "every") {
                 (1..=total).collect()
             } else {
-                return Err(ToolError::field("pages", "thiếu danh sách trang (1-based)"));
+                return Err(ToolError::field("pages", "missing page list (1-based)"));
             };
 
             if mode == "delete" {
@@ -715,7 +715,7 @@ pub(crate) fn run_pages(slug: &str, input: &Value, opts: &ExecuteOptions) -> Res
                 if valid.len() > MAX_PAGE_RANGE {
                     return Err(ToolError::new(
                         ErrorCode::LimitExceeded,
-                        "số trang vượt giới hạn 10.000",
+                        "page count exceeds the 10,000 limit",
                     ));
                 }
                 let mut outputs: Vec<(String, Vec<u8>)> = Vec::new();
@@ -801,7 +801,7 @@ pub(crate) fn run_pages(slug: &str, input: &Value, opts: &ExecuteOptions) -> Res
             let bytes = save(&mut doc)?;
             let mut warnings = Vec::new();
             if remaining == 0 {
-                warnings.push("PDF không còn trang nào sau khi xóa".to_owned());
+                warnings.push("PDF has no pages remaining after deletion".to_owned());
             }
             Ok(ToolOutput {
                 result: json!({"deleted": valid.len(), "remaining": remaining}),
@@ -1070,7 +1070,7 @@ fn organize_pages(input: &Value, opts: &ExecuteOptions) -> Result<ToolOutput> {
                         .catalog()
                         .and_then(|c| c.get(b"Pages"))
                         .and_then(Object::as_reference)
-                        .map_err(|_| ToolError::new(ErrorCode::Internal, "PDF thiếu Pages"))?;
+                        .map_err(|_| ToolError::new(ErrorCode::Internal, "PDF is missing Pages"))?;
                     let mut map = HashMap::new();
                     let mut imported = Vec::new();
                     for pid in extra.get_pages().values() {
@@ -1154,12 +1154,12 @@ pub(crate) fn insert_blank_page(
         .trailer
         .get(b"Root")
         .and_then(Object::as_reference)
-        .map_err(|_| ToolError::new(ErrorCode::Internal, "PDF thiếu catalog"))?;
+        .map_err(|_| ToolError::new(ErrorCode::Internal, "PDF is missing catalog"))?;
     let pages_id = doc
         .get_dictionary(root_id)
         .and_then(|d| d.get(b"Pages"))
         .and_then(Object::as_reference)
-        .map_err(|_| ToolError::new(ErrorCode::Internal, "PDF thiếu Pages"))?;
+        .map_err(|_| ToolError::new(ErrorCode::Internal, "PDF is missing Pages"))?;
     let blank_id = doc.add_object(dictionary! {
         "Type" => "Page",
         "Parent" => pages_id,

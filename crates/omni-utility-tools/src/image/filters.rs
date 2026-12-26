@@ -1600,7 +1600,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
             let im = match load_from_bytes(&raw) {
                 Ok(im) => im,
                 Err(e) => {
-                    warnings.push(format!("ảnh {i}: {}", e.message));
+                    warnings.push(format!("image {i}: {}", e.message));
                     continue;
                 }
             };
@@ -1620,7 +1620,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
             )?);
         }
         if artifacts.is_empty() {
-            return Err(ToolError::field("files", "không xử lý được ảnh nào"));
+            return Err(ToolError::field("files", "could not process any image"));
         }
         let count = artifacts.len();
         if count > 1 || bool_or(input, "zip", false) {

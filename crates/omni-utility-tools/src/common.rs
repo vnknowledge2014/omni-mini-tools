@@ -56,7 +56,7 @@ pub fn decode_base64(input: &str) -> Result<Vec<u8>> {
     }
     base64::engine::general_purpose::STANDARD
         .decode(&normalized)
-        .map_err(|e| ToolError::new(ErrorCode::DecodeError, format!("base64 không hợp lệ: {e}")))
+        .map_err(|e| ToolError::new(ErrorCode::DecodeError, format!("invalid base64: {e}")))
 }
 
 /// Read the first present string field among `keys`.
@@ -73,7 +73,7 @@ pub fn str_field<'a>(input: &'a Value, keys: &[&str]) -> Option<&'a str> {
 pub fn text(input: &Value) -> Result<String> {
     str_field(input, &["text", "content", "input", "value", "source"])
         .map(ToOwned::to_owned)
-        .ok_or_else(|| ToolError::field("text", "thiếu trường văn bản `text`"))
+        .ok_or_else(|| ToolError::field("text", "missing required text field `text`"))
 }
 
 /// Optional text-like argument with default.
@@ -94,7 +94,7 @@ pub fn u64_field(input: &Value, key: &str) -> Result<u64> {
                 .and_then(Value::as_str)
                 .and_then(|s| s.trim().parse().ok())
         })
-        .ok_or_else(|| ToolError::field(key, format!("thiếu hoặc sai số nguyên `{key}`")))
+        .ok_or_else(|| ToolError::field(key, format!("missing or invalid integer field `{key}`")))
 }
 
 /// Optional integer with default.
@@ -146,28 +146,27 @@ pub fn bytes(input: &Value, opts: &ExecuteOptions) -> Result<Vec<u8>> {
         if !opts.allow_fs {
             return Err(ToolError::new(
                 ErrorCode::NetworkDenied,
-                "không được phép đọc tệp hệ thống khi allow_fs=false",
+                "local filesystem reads are disabled when allow_fs=false",
             ));
         }
         let p = Path::new(path);
-        let meta =
-            std::fs::metadata(p).map_err(|_| ToolError::field("path", "không tìm thấy tệp"))?;
+        let meta = std::fs::metadata(p).map_err(|_| ToolError::field("path", "file not found"))?;
         if !meta.is_file() {
-            return Err(ToolError::field("path", "không tìm thấy tệp"));
+            return Err(ToolError::field("path", "file not found"));
         }
         if meta.len() > opts.max_output_bytes as u64 {
             return Err(ToolError::new(
                 ErrorCode::TooLarge,
-                "tệp đầu vào vượt giới hạn cho phép",
+                "input file exceeds maximum allowed size",
             ));
         }
         return std::fs::read(p).map_err(|e| {
-            ToolError::new(ErrorCode::DecodeError, format!("không đọc được tệp: {e}"))
+            ToolError::new(ErrorCode::DecodeError, format!("failed to read file: {e}"))
         });
     }
     Err(ToolError::field(
         "file",
-        "cần `file_base64`/`data_uri` hoặc `path`",
+        "provide `file_base64`/`data_uri` or `path`",
     ))
 }
 
@@ -187,7 +186,10 @@ pub fn bytes_field(
             return bytes(&serde_json::json!({ "path": p }), opts);
         }
     }
-    Err(ToolError::field(key, format!("thiếu dữ liệu tệp `{key}`")))
+    Err(ToolError::field(
+        key,
+        format!("missing file data for `{key}`"),
+    ))
 }
 
 /// Base64 standard encode.

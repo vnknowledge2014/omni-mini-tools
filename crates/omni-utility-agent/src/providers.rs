@@ -172,7 +172,7 @@ impl ProviderKind {
             "vllm" => Ok(Self::Vllm),
             "lmstudio" | "lm-studio" => Ok(Self::LmStudio),
             "llamacpp" | "llama.cpp" | "llama-cpp" => Ok(Self::LlamaCpp),
-            other => Err(format!("provider không hỗ trợ: {other}")),
+            other => Err(format!("unsupported provider: {other}")),
         }
     }
 
@@ -733,13 +733,13 @@ impl ProviderConfig {
     pub fn from_spec(spec: &str) -> Result<Self, String> {
         let trimmed = spec.trim();
         if trimmed.is_empty() {
-            return Err("provider spec rỗng".to_owned());
+            return Err("empty provider spec".to_owned());
         }
         if let Some((prefix, rest)) = trimmed.split_once('/') {
             if let Ok(kind) = ProviderKind::parse(prefix) {
                 let model = rest.trim();
                 if model.is_empty() {
-                    return Err(format!("thiếu tên model trong provider spec: {trimmed}"));
+                    return Err(format!("missing model name in provider spec: {trimmed}"));
                 }
                 let mut cfg = Self::from_env_checked(Some(kind.canonical_name()))?;
                 cfg.model = model.to_owned();
@@ -812,7 +812,7 @@ fn reject_plaintext_secret_toml(value: &toml::Value) -> Result<(), String> {
             if let Some(table) = entry.as_table() {
                 if table.contains_key("api_key") {
                     return Err(format!(
-                        "provider `{name}` không được chứa plaintext `api_key`; hãy dùng `api_key_env`"
+                        "provider `{name}` must not contain a plaintext `api_key`; use `api_key_env` instead"
                     ));
                 }
             }
@@ -831,7 +831,7 @@ fn reject_plaintext_secret_yaml(value: &serde_yaml::Value) -> Result<(), String>
                 if map.contains_key(serde_yaml::Value::String("api_key".to_owned())) {
                     let label = name.as_str().unwrap_or("<unknown>");
                     return Err(format!(
-                        "provider `{label}` không được chứa plaintext `api_key`; hãy dùng `api_key_env`"
+                        "provider `{label}` must not contain a plaintext `api_key`; use `api_key_env` instead"
                     ));
                 }
             }
@@ -845,16 +845,17 @@ pub fn parse_providers_file(raw: &str, ext: &str) -> Result<AgentProvidersFile, 
     match ext.trim().to_ascii_lowercase().as_str() {
         "yaml" | "yml" => {
             let val: serde_yaml::Value = serde_yaml::from_str(raw)
-                .map_err(|e| format!("lỗi parse YAML providers file: {e}"))?;
+                .map_err(|e| format!("failed to parse YAML providers file: {e}"))?;
             reject_plaintext_secret_yaml(&val)?;
-            serde_yaml::from_value(val).map_err(|e| format!("lỗi schema YAML providers file: {e}"))
+            serde_yaml::from_value(val)
+                .map_err(|e| format!("invalid YAML providers file schema: {e}"))
         }
         _ => {
-            let val: toml::Value =
-                toml::from_str(raw).map_err(|e| format!("lỗi parse TOML providers file: {e}"))?;
+            let val: toml::Value = toml::from_str(raw)
+                .map_err(|e| format!("failed to parse TOML providers file: {e}"))?;
             reject_plaintext_secret_toml(&val)?;
             val.try_into()
-                .map_err(|e| format!("lỗi schema TOML providers file: {e}"))
+                .map_err(|e| format!("invalid TOML providers file schema: {e}"))
         }
     }
 }
@@ -890,16 +891,13 @@ pub fn load_providers_file(path: Option<&Path>) -> Result<Option<AgentProvidersF
 
     if !target.exists() {
         if required {
-            return Err(format!(
-                "không tìm thấy providers file: {}",
-                target.display()
-            ));
+            return Err(format!("providers file not found: {}", target.display()));
         }
         return Ok(None);
     }
 
     let raw = std::fs::read_to_string(&target)
-        .map_err(|e| format!("không đọc được providers file {}: {e}", target.display()))?;
+        .map_err(|e| format!("failed to read providers file {}: {e}", target.display()))?;
     let ext = target
         .extension()
         .and_then(|s| s.to_str())
@@ -968,7 +966,7 @@ fn resolve_single_spec(
 ) -> Result<ProviderConfig, String> {
     let trimmed = spec.trim();
     if trimmed.is_empty() {
-        return Err("provider spec rỗng".to_owned());
+        return Err("empty provider spec".to_owned());
     }
     if let Some(f) = file {
         if let Some(entry) = f.providers.get(trimmed) {
@@ -980,7 +978,7 @@ fn resolve_single_spec(
         if let Some(f) = file {
             if let Some(entry) = f.providers.get(prefix) {
                 if model_part.is_empty() {
-                    return Err(format!("thiếu tên model trong provider spec: {trimmed}"));
+                    return Err(format!("missing model name in provider spec: {trimmed}"));
                 }
                 let mut cfg = config_from_entry(prefix, entry)?;
                 cfg.model = model_part.to_owned();
@@ -989,7 +987,7 @@ fn resolve_single_spec(
         }
         if let Ok(kind) = ProviderKind::parse(prefix) {
             if model_part.is_empty() {
-                return Err(format!("thiếu tên model trong provider spec: {trimmed}"));
+                return Err(format!("missing model name in provider spec: {trimmed}"));
             }
             let mut cfg =
                 if let Some(entry) = file.and_then(|f| f.providers.get(kind.canonical_name())) {
@@ -1137,9 +1135,9 @@ fn build_extra_headers(config: &ProviderConfig) -> Result<HeaderMap, String> {
             continue;
         }
         let header_name = HeaderName::from_bytes(name.as_bytes())
-            .map_err(|_| format!("tên header không hợp lệ: {name}"))?;
-        let header_val = HeaderValue::from_str(val)
-            .map_err(|_| format!("giá trị header không hợp lệ cho: {name}"))?;
+            .map_err(|_| format!("invalid header name: {name}"))?;
+        let header_val =
+            HeaderValue::from_str(val).map_err(|_| format!("invalid header value for: {name}"))?;
         headers.insert(header_name, header_val);
     }
     Ok(headers)
@@ -1527,7 +1525,7 @@ pub async fn chat_with_fallback(
     messages: &[ChatMessage],
 ) -> Result<ChatAttemptResult, String> {
     if chain.is_empty() {
-        return Err("danh sách provider rỗng".to_owned());
+        return Err("provider list is empty".to_owned());
     }
     let mut fallback_errors = Vec::new();
     for (idx, cfg) in chain.iter().enumerate() {
@@ -1548,7 +1546,7 @@ pub async fn chat_with_fallback(
         }
     }
     Err(format!(
-        "tất cả {} provider đều thất bại: {}",
+        "all {} providers failed: {}",
         fallback_errors.len(),
         fallback_errors.join(" | ")
     ))
@@ -1647,7 +1645,7 @@ async fn chat_anthropic(
         .as_deref()
         .map(str::trim)
         .filter(|s| !s.is_empty())
-        .ok_or_else(|| "thiếu OMNI_UTILITY_ANTHROPIC_API_KEY".to_owned())?;
+        .ok_or_else(|| "missing OMNI_UTILITY_ANTHROPIC_API_KEY".to_owned())?;
     let url = format!("{}/messages", config.base_url.trim_end_matches('/'));
     let body = build_anthropic_payload(config, messages);
     let extra = build_extra_headers(config)?;
@@ -1724,7 +1722,7 @@ async fn chat_gemini(
     {
         req = req.header("x-goog-api-key", key);
     } else if !is_loopback_url(&url) {
-        return Err("thiếu OMNI_UTILITY_GEMINI_API_KEY".to_owned());
+        return Err("missing OMNI_UTILITY_GEMINI_API_KEY".to_owned());
     }
     let resp = req
         .send()
@@ -2215,7 +2213,7 @@ providers:
                         "candidates": [{
                             "content": {
                                 "role": "model",
-                                "parts": [{"text": "Có 2 từ."}]
+                                "parts": [{"text": "There are 2 words."}]
                             }
                         }]
                     }),
@@ -2232,13 +2230,13 @@ providers:
         let mut messages = vec![
             ChatMessage {
                 role: "system".into(),
-                content: "Trả lời ngắn gọn.".into(),
+                content: "Reply concisely.".into(),
                 tool_calls: None,
                 tool_call_id: None,
             },
             ChatMessage {
                 role: "user".into(),
-                content: "đếm từ xin chao".into(),
+                content: "count words xin chao".into(),
                 tool_calls: None,
                 tool_call_id: None,
             },
@@ -2247,7 +2245,7 @@ providers:
         let payload = build_gemini_payload(&cfg, &messages);
         assert_eq!(
             payload["systemInstruction"]["parts"][0]["text"],
-            "Trả lời ngắn gọn."
+            "Reply concisely."
         );
         assert_eq!(payload["contents"][0]["role"], "user");
         assert!(payload["tools"][0]["functionDeclarations"]
@@ -2278,7 +2276,7 @@ providers:
         });
 
         let turn2 = chat(&cfg, &messages).await.expect("gemini turn 2");
-        assert_eq!(turn2.content, "Có 2 từ.");
+        assert_eq!(turn2.content, "There are 2 words.");
 
         let reqs = server.requests.lock().unwrap();
         assert_eq!(reqs.len(), 2);

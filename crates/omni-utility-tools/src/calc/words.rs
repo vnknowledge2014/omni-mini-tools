@@ -107,7 +107,7 @@ fn read_int_digits_vn(digits: &str, d: VnDialect) -> Result<String> {
         return Ok("không".to_owned());
     }
     if trimmed.len() > VN_UNITS.len() * 3 {
-        return Err(ToolError::field("amount", "số vượt quá 36 chữ số"));
+        return Err(ToolError::field("amount", "number exceeds 36 digits"));
     }
     let units = if d.south { &VN_UNITS_SOUTH } else { &VN_UNITS };
     let mut groups = Vec::new();
@@ -315,7 +315,7 @@ fn clean_number_string(raw: &str) -> Result<(bool, String, Option<String>)> {
     };
 
     if int_raw.is_empty() && frac_raw.as_ref().is_none_or(String::is_empty) {
-        return Err(ToolError::field("amount", "số không hợp lệ"));
+        return Err(ToolError::field("amount", "invalid number"));
     }
     let int_clean = if int_raw.is_empty() {
         "0".to_owned()
@@ -323,11 +323,14 @@ fn clean_number_string(raw: &str) -> Result<(bool, String, Option<String>)> {
         int_raw
     };
     if !int_clean.bytes().all(|b| b.is_ascii_digit()) {
-        return Err(ToolError::field("amount", "số chứa ký tự không hợp lệ"));
+        return Err(ToolError::field(
+            "amount",
+            "number contains invalid characters",
+        ));
     }
     if let Some(ref f) = frac_raw {
         if !f.bytes().all(|b| b.is_ascii_digit()) {
-            return Err(ToolError::field("amount", "phần thập phân không hợp lệ"));
+            return Err(ToolError::field("amount", "invalid fractional part"));
         }
     }
     let frac = frac_raw.and_then(|f| {

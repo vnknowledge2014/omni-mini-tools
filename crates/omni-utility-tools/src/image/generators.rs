@@ -75,7 +75,7 @@ pub fn social_preset(name: &str) -> (u32, u32, &'static str) {
         "tiktok" | "tiktok-cover" => (1080, 1920, "TikTok"),
         "pinterest" | "pinterest-pin" => (1000, 1500, "Pinterest pin"),
         "zalo" | "zalo-post" => (1200, 630, "Zalo"),
-        "profile" | "avatar" => (512, 512, "Ảnh đại diện"),
+        "profile" | "avatar" => (512, 512, "Profile avatar"),
         "og" | "open-graph" => (1200, 630, "Open Graph"),
         _ => (1080, 1080, "Social"),
     }
@@ -1087,7 +1087,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
             if decode_mode {
                 let raw_b64 =
                     str_field(input, &["base64", "data_uri", "text"]).ok_or_else(|| {
-                        ToolError::field("base64", "thiếu chuỗi Base64 hoặc Data URI")
+                        ToolError::field("base64", "missing Base64 string or Data URI")
                     })?;
                 let data = decode_base64(raw_b64)?;
                 let img = load_from_bytes(&data)?;

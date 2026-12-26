@@ -1,25 +1,25 @@
-# Giải mã file (`decrypt-file`)
+# Decrypt File (`decrypt-file`)
 
 > Omni Utility — A product designed by Infinite Agent Labs.
 
-- **Danh mục chính:** [Tệp & Lưu trữ](../../categories/file.md) (`file`)
+- **Primary category:** [File & Archive](../../categories/file.md) (`file`)
 - **GAP field:** `decrypt_file`
-- **Mô tả:** Công cụ Giải mã file (Tệp & Lưu trữ) trong bộ Omni Utility của Infinite Agent Labs. Chạy offline bằng Rust native qua CLI (`omni-utility run decrypt-file`) hoặc cổng GAP (`omni-utility-server`), ưu tiên tốc độ, tính xác định và quyền riêng tư cục bộ.
+- **Description:** Decrypt File (File) tool in Omni Utility by Infinite Agent Labs. Runs offline in native Rust via CLI (`omni-utility run decrypt-file`) or the GAP gateway (`omni-utility-server`), prioritizing speed, determinism, and local privacy.
 
-## Cách sử dụng
+## Usage
 
 ```bash
 omni-utility describe decrypt-file
 omni-utility run decrypt-file --input '{}' --out ./out
 ```
 
-## Quy trình xử lý
+## Workflow
 
-1. Chuẩn bị dữ liệu đầu vào JSON (hoặc đọc từ file bằng `--in`) cho `decrypt-file`.
-2. Thực thi bằng lệnh `omni-utility run decrypt-file --input '{...}'` hoặc gọi field tương ứng qua `omni-utility-server`.
-3. Nhận kết quả JSON trên stdout và xuất artifact (nếu có) vào thư mục đích an toàn qua `--out <DIR>`.
+1. Prepare JSON input (or read from a file with `--in`) for `decrypt-file`.
+2. Run `omni-utility run decrypt-file --input '{...}'` or call the `decrypt_file` field via `omni-utility-server`.
+3. Read the JSON result from stdout and write any artifacts safely with `--out <DIR>`.
 
-## Câu hỏi thường gặp
+## FAQ
 
-- **Công cụ Giải mã file có gửi dữ liệu ra máy chủ ngoài không?** Không. Omni Utility (Infinite Agent Labs) xử lý cục bộ bằng Rust native; quyền đọc file máy chỉ mở ở CLI nội bộ và bị khóa mặc định trên gateway.
-- **Làm sao tự động hóa công cụ này trong script hoặc AI agent?** Gọi trực tiếp `omni-utility run decrypt-file --stdin`, `omni-utility batch`, hoặc truy vấn qua GAP GraphQL/MCP/A2A bằng `omni-utility-server`.
+- **Does Decrypt File send data to external servers?** No. Omni Utility (Infinite Agent Labs) processes everything locally in native Rust; local filesystem access is only enabled in the local CLI and disabled by default on the gateway.
+- **How can I automate this tool in scripts or AI agents?** Invoke `omni-utility run decrypt-file --stdin`, `omni-utility batch`, or query it through GAP GraphQL/MCP/A2A via `omni-utility-server`.

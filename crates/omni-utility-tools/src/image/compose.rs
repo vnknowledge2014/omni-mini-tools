@@ -837,7 +837,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 .cloned()
                 .unwrap_or_default();
             if files.is_empty() {
-                return Err(ToolError::field("files", "cần ít nhất một ảnh"));
+                return Err(ToolError::field("files", "at least one image is required"));
             }
             let mut imgs = Vec::with_capacity(files.len());
             for f in &files {
@@ -847,7 +847,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 }
             }
             if imgs.is_empty() {
-                return Err(ToolError::field("files", "không đọc được ảnh"));
+                return Err(ToolError::field("files", "could not read image"));
             }
             let layout = str_field(input, &["layout", "direction", "mode"]).unwrap_or(match slug {
                 "stitch-images-vertical" => "vertical",
@@ -1003,7 +1003,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
             if w > 16384 || h > 16384 {
                 return Err(ToolError::new(
                     ErrorCode::TooLarge,
-                    "kích thước ảnh ghép vượt giới hạn 16384px",
+                    "composed image dimensions exceed the 16384px limit",
                 ));
             }
             let mut canvas = RgbaImage::from_pixel(w, h, canvas_bg);
@@ -1075,7 +1075,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 .cloned()
                 .unwrap_or_default();
             if files.is_empty() {
-                return Err(ToolError::field("files", "cần ít nhất một ảnh"));
+                return Err(ToolError::field("files", "at least one image is required"));
             }
             let mut items: Vec<(String, DynamicImage)> = Vec::with_capacity(files.len());
             for (i, f) in files.iter().enumerate() {
@@ -1090,7 +1090,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 }
             }
             if items.is_empty() {
-                return Err(ToolError::field("files", "không đọc được ảnh"));
+                return Err(ToolError::field("files", "could not read image"));
             }
             let cols = u64_or(input, "columns", 3).clamp(1, 64) as u32;
             let cell = u64_or(input, "cell", 300).clamp(16, 1024) as u32;
@@ -1107,7 +1107,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
             if w > 16384 || h > 16384 {
                 return Err(ToolError::new(
                     ErrorCode::TooLarge,
-                    "kích thước sheet vượt giới hạn 16384px",
+                    "sheet dimensions exceed the 16384px limit",
                 ));
             }
             let canvas_bg = bg_opt.unwrap_or(Rgba([255, 255, 255, 255]));
@@ -1170,7 +1170,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 .cloned()
                 .unwrap_or_default();
             if files.is_empty() {
-                return Err(ToolError::field("files", "cần ít nhất một ảnh"));
+                return Err(ToolError::field("files", "at least one image is required"));
             }
             let mut sprites: Vec<(String, DynamicImage)> = Vec::with_capacity(files.len());
             for (i, f) in files.iter().enumerate() {
@@ -1186,7 +1186,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 }
             }
             if sprites.is_empty() {
-                return Err(ToolError::field("files", "không đọc được ảnh"));
+                return Err(ToolError::field("files", "could not read image"));
             }
             let pad = u64_or(input, "padding", u64_or(input, "gap", 2)).min(64) as u32;
             let prefix = sanitize_filename(str_field(input, &["prefix"]).unwrap_or("sprite"));
@@ -1280,7 +1280,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
             if sheet_w > 16384 || sheet_h > 16384 {
                 return Err(ToolError::new(
                     ErrorCode::TooLarge,
-                    "kích thước sprite sheet vượt giới hạn 16384px",
+                    "sprite sheet dimensions exceed the 16384px limit",
                 ));
             }
             let mut canvas = RgbaImage::from_pixel(sheet_w, sheet_h, Rgba([0, 0, 0, 0]));

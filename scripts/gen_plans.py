@@ -13,23 +13,23 @@ CAT_DIR = PLANS / "categories"
 TOOL_DIR = PLANS / "tools"
 
 CATEGORY_LABELS = {
-    "image": "Hình ảnh",
+    "image": "Image",
     "pdf": "PDF",
-    "data": "Dữ liệu",
-    "developer": "Lập trình",
-    "text": "Văn bản",
-    "design": "Thiết kế",
-    "file": "Tệp & Lưu trữ",
-    "utilities": "Tiện ích",
-    "business": "Kinh doanh",
-    "social": "Mạng xã hội",
-    "media": "Đa phương tiện",
-    "security": "Bảo mật",
+    "data": "Data",
+    "developer": "Developer",
+    "text": "Text",
+    "design": "Design",
+    "file": "File & Archive",
+    "utilities": "Utilities",
+    "business": "Business",
+    "social": "Social",
+    "media": "Media",
+    "security": "Security",
 }
 
 EXAMPLE_INPUTS = {
     "http-request": '{"url":"https://example.com","method":"GET"}',
-    "pro-qr-generator": '{"url":"https://infiniteagentlabs.com","preset":"adobe-modern","logo_icon":"star","frame":"bottom-banner","frame_text":"QUÉT MÃ NGAY","formats":["svg","png"]}',
+    "pro-qr-generator": '{"url":"https://infiniteagentlabs.com","preset":"adobe-modern","logo_icon":"star","frame":"bottom-banner","frame_text":"SCAN ME","formats":["svg","png"]}',
 }
 
 
@@ -51,23 +51,23 @@ def main() -> None:
             "",
             "> Omni Utility — A product designed by Infinite Agent Labs.",
             "",
-            f"- **Danh mục chính:** [{cat_label}](../../categories/{cat}.md) (`{cat}`)",
+            f"- **Primary category:** [{cat_label}](../../categories/{cat}.md) (`{cat}`)",
             f"- **GAP field:** `{field_name}`",
-            f"- **Mô tả:** {meta['description']}",
+            f"- **Description:** {meta['description']}",
             "",
-            "## Cách sử dụng",
+            "## Usage",
             "",
             "```bash",
             f"omni-utility describe {slug}",
             f"omni-utility run {slug} --input '{EXAMPLE_INPUTS.get(slug, '{}')}' --out ./out",
             "```",
             "",
-            "## Quy trình xử lý",
+            "## Workflow",
             "",
         ]
         for idx, step in enumerate(meta.get("steps", []), 1):
             lines.append(f"{idx}. {step}")
-        lines.extend(["", "## Câu hỏi thường gặp", ""])
+        lines.extend(["", "## FAQ", ""])
         for q, a in meta.get("faq", []):
             lines.append(f"- **{q}** {a}")
         lines.append("")
@@ -78,11 +78,11 @@ def main() -> None:
     for cat, items in sorted(by_cat.items()):
         cat_label = CATEGORY_LABELS.get(cat, cat)
         lines = [
-            f"# Danh mục: {cat_label} (`{cat}`)",
+            f"# Category: {cat_label} (`{cat}`)",
             "",
-            f"Tổng số lượt gắn công cụ: **{len(items)}** (Omni Utility — Infinite Agent Labs).",
+            f"Total tool assignments: **{len(items)}** (Omni Utility — Infinite Agent Labs).",
             "",
-            "| Slug | Tên | GAP field |",
+            "| Slug | Name | GAP field |",
             "|---|---|---|",
         ]
         for slug, meta in items:
@@ -98,11 +98,11 @@ def main() -> None:
         "# Plan index — Omni Utility (Infinite Agent Labs)",
         "",
         "- [Master plan](00-master-plan.md)",
-        "- [Kiến trúc](01-architecture.md)",
+        "- [Architecture](01-architecture.md)",
         "- [GAP integration](02-gap-integration.md)",
         "- [AI Agent](03-agent.md)",
-        "- [Kiểm thử](04-verification.md)",
-        "- [Trạng thái thi công](05-implementation-status.md)",
+        "- [Verification](04-verification.md)",
+        "- [Implementation status](05-implementation-status.md)",
         "- [Coverage](06-coverage.md)",
         "- [GAP v1.3.0](07-gap-v1.3.0.md)",
         "- [Ollama / System-1](08-ollama-system1.md)",
@@ -113,12 +113,12 @@ def main() -> None:
         "- [GAP v2.0.1](23-gap-v2.0.1.md)",
         "- [Registry JSON](../registry/tools.json)",
         "",
-        "## Danh mục",
+        "## Categories",
         "",
     ]
     for cat, items in sorted(by_cat.items()):
         cat_label = CATEGORY_LABELS.get(cat, cat)
-        index_lines.append(f"- [{cat_label}](categories/{cat}.md) — {len(items)} lượt gắn")
+        index_lines.append(f"- [{cat_label}](categories/{cat}.md) — {len(items)} assignments")
     index_lines.append("")
     (PLANS / "index.md").write_text("\n".join(index_lines), encoding="utf-8")
 

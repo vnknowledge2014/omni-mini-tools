@@ -69,28 +69,30 @@ fn parse_bigint_str(input: &Value, keys: &[&str], default: &str) -> Result<BigIn
                 return Ok(BigInt::from(u));
             }
             if let Some(s) = v.as_str() {
-                return s.trim().replace('_', "").parse::<BigInt>().map_err(|_| {
-                    ToolError::field(keys[0], format!("số nguyên `{k}` không hợp lệ"))
-                });
+                return s
+                    .trim()
+                    .replace('_', "")
+                    .parse::<BigInt>()
+                    .map_err(|_| ToolError::field(keys[0], format!("invalid integer `{k}`")));
             }
         }
     }
     default
         .parse::<BigInt>()
-        .map_err(|_| ToolError::field(keys[0], "số nguyên không hợp lệ"))
+        .map_err(|_| ToolError::field(keys[0], "invalid integer"))
 }
 
 fn parse_fraction_token(raw: &str) -> Result<(BigInt, BigInt)> {
     let s = raw.trim();
     if s.is_empty() {
-        return Err(ToolError::field("a", "thiếu phân số"));
+        return Err(ToolError::field("a", "missing fraction"));
     }
     // Mixed number `"1 1/2"` or `"-1 1/2"`
     if let Some((whole_s, frac_s)) = s.split_once(' ') {
         let whole: BigInt = whole_s
             .trim()
             .parse()
-            .map_err(|_| ToolError::field("a", "hỗn số không hợp lệ"))?;
+            .map_err(|_| ToolError::field("a", "invalid mixed number"))?;
         let (fn_, fd_) = parse_fraction_token(frac_s.trim())?;
         let combined = if whole.is_negative() {
             whole * &fd_ - fn_
@@ -104,13 +106,13 @@ fn parse_fraction_token(raw: &str) -> Result<(BigInt, BigInt)> {
         let a: BigInt = a_s
             .trim()
             .parse()
-            .map_err(|_| ToolError::field("a", "tử số không hợp lệ"))?;
+            .map_err(|_| ToolError::field("a", "invalid numerator"))?;
         let b: BigInt = b_s
             .trim()
             .parse()
-            .map_err(|_| ToolError::field("b", "mẫu số không hợp lệ"))?;
+            .map_err(|_| ToolError::field("b", "invalid denominator"))?;
         if b.is_zero() {
-            return Err(ToolError::field("b", "mẫu số phải khác 0"));
+            return Err(ToolError::field("b", "denominator must not be 0"));
         }
         return Ok((a, b));
     }
@@ -122,7 +124,7 @@ fn parse_fraction_token(raw: &str) -> Result<(BigInt, BigInt)> {
         let combined_s = format!("{int_abs}{dec_p}");
         let mut num_bi: BigInt = combined_s
             .parse()
-            .map_err(|_| ToolError::field("a", "số thập phân không hợp lệ"))?;
+            .map_err(|_| ToolError::field("a", "invalid decimal number"))?;
         if neg {
             num_bi = -num_bi;
         }
@@ -131,13 +133,13 @@ fn parse_fraction_token(raw: &str) -> Result<(BigInt, BigInt)> {
     }
     let int_v: BigInt = norm
         .parse()
-        .map_err(|_| ToolError::field("a", "phân số không hợp lệ"))?;
+        .map_err(|_| ToolError::field("a", "invalid fraction"))?;
     Ok((int_v, BigInt::one()))
 }
 
 fn reduce_fraction(num: BigInt, den: BigInt) -> Result<(BigInt, BigInt)> {
     if den.is_zero() {
-        return Err(ToolError::field("b", "mẫu phải khác 0"));
+        return Err(ToolError::field("b", "denominator must not be 0"));
     }
     let g = num.abs().gcd(&den.abs());
     let (mut n, mut d) = (num / &g, den / &g);
@@ -285,7 +287,7 @@ fn to_roman(mut n: i64) -> String {
 fn from_roman(raw: &str) -> Result<i64> {
     let s = raw.trim().to_ascii_uppercase();
     if s.is_empty() {
-        return Err(ToolError::field("roman", "thiếu số La Mã"));
+        return Err(ToolError::field("roman", "missing Roman numeral"));
     }
     let val = |c: char| -> Option<i64> {
         match c {
@@ -302,8 +304,8 @@ fn from_roman(raw: &str) -> Result<i64> {
     let chars: Vec<char> = s.chars().collect();
     let mut total = 0i64;
     for i in 0..chars.len() {
-        let cur =
-            val(chars[i]).ok_or_else(|| ToolError::field("roman", "ký tự La Mã không hợp lệ"))?;
+        let cur = val(chars[i])
+            .ok_or_else(|| ToolError::field("roman", "invalid Roman numeral character"))?;
         let next = chars.get(i + 1).and_then(|&c| val(c)).unwrap_or(0);
         if cur < next {
             total -= cur;
@@ -314,7 +316,7 @@ fn from_roman(raw: &str) -> Result<i64> {
     if !(1..=3999).contains(&total) || to_roman(total) != s {
         return Err(ToolError::field(
             "roman",
-            "số La Mã không hợp chuẩn (1..3999)",
+            "non-standard Roman numeral (1..3999)",
         ));
     }
     Ok(total)
@@ -327,7 +329,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
             let b = num(input, &["b", "y", "total"], 0.0);
             let mode = str_field(input, &["mode"]).unwrap_or("all");
             if b == 0.0 && matches!(mode, "all" | "what_percent") {
-                return Err(ToolError::field("b", "mẫu phải khác 0"));
+                return Err(ToolError::field("b", "denominator must not be 0"));
             }
             let what_pct = if b != 0.0 { round2(a / b * 100.0) } else { 0.0 };
             let pct_of = round2(b * a / 100.0);
@@ -355,7 +357,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
             let old = num(input, &["old", "from"], 0.0);
             let new = num(input, &["new", "to"], 0.0);
             if old == 0.0 {
-                return Err(ToolError::field("old", "giá trị cũ phải khác 0"));
+                return Err(ToolError::field("old", "old value must not be 0"));
             }
             let diff = new - old;
             let change = diff / old.abs() * 100.0;
@@ -381,7 +383,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
         "average-calculator" => {
             let mut nums = parse_locale_nums(input);
             if nums.is_empty() {
-                return Err(ToolError::field("values", "cần danh sách số"));
+                return Err(ToolError::field("values", "a list of numbers is required"));
             }
             let n = nums.len() as f64;
             let sum: f64 = nums.iter().sum();
@@ -505,13 +507,13 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
             if pairs.is_empty() {
                 return Err(ToolError::field(
                     "weights",
-                    "cần danh sách giá trị và trọng số",
+                    "lists of values and weights are required",
                 ));
             }
             let sum: f64 = pairs.iter().map(|(v, w)| v * w).sum();
             let wsum: f64 = pairs.iter().map(|(_, w)| *w).sum();
             if wsum <= 0.0 {
-                return Err(ToolError::field("weights", "tổng trọng số phải > 0"));
+                return Err(ToolError::field("weights", "sum of weights must be > 0"));
             }
             let unweighted = pairs.iter().map(|(v, _)| *v).sum::<f64>() / pairs.len() as f64;
             json!({
@@ -536,7 +538,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
                     .unwrap_or_else(|| vec![a, b]);
                 let psum: f64 = parts.iter().sum();
                 if psum == 0.0 {
-                    return Err(ToolError::field("a", "tổng tỷ lệ phải khác 0"));
+                    return Err(ToolError::field("a", "sum of ratios must not be 0"));
                 }
                 let shares: Vec<f64> = parts.iter().map(|p| round2(total * p / psum)).collect();
                 return Ok(ToolOutput::json(json!({
@@ -547,7 +549,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
                 })));
             }
             if a == 0.0 {
-                return Err(ToolError::field("a", "giá trị `a` phải khác 0"));
+                return Err(ToolError::field("a", "value `a` must not be 0"));
             }
             // A : B = C : D  =>  D = C * B / A
             let d = c * b / a;
@@ -568,13 +570,13 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
             let inverse = bool_or(input, "inverse", false);
             if inverse {
                 if c == 0.0 {
-                    return Err(ToolError::field("c", "giá trị `c` phải khác 0"));
+                    return Err(ToolError::field("c", "value `c` must not be 0"));
                 }
                 let x = a * b / c;
                 json!({"inverse": true, "x": round2(x), "exact": x})
             } else {
                 if a == 0.0 {
-                    return Err(ToolError::field("a", "giá trị `a` phải khác 0"));
+                    return Err(ToolError::field("a", "value `a` must not be 0"));
                 }
                 let x = b * c / a;
                 json!({"inverse": false, "x": round2(x), "exact": x, "ratio": format!("1:{}", b / a)})
@@ -601,7 +603,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
             if !val.is_finite() {
                 return Err(ToolError::field(
                     "exponent",
-                    "kết quả không xác định hoặc vượt giới hạn số thực",
+                    "result is undefined or overflows floating-point range",
                 ));
             }
             let nth_root = if exp != 0.0 && base >= 0.0 {
@@ -618,7 +620,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
         "factorial-calculator" => {
             let n = int(input, &["n", "number"], 0);
             if !(0..=5000).contains(&n) {
-                return Err(ToolError::field("n", "n phải từ 0..5000"));
+                return Err(ToolError::field("n", "n must be in 0..5000"));
             }
             let mut acc = BigUint::one();
             for k in 2..=(n as u32) {
@@ -675,7 +677,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
                     "mul" | "*" => reduce_fraction(n1 * n2, d1 * d2)?,
                     "div" | "/" => {
                         if n2.is_zero() {
-                            return Err(ToolError::field("c", "không thể chia cho phân số 0"));
+                            return Err(ToolError::field("c", "cannot divide by zero fraction"));
                         }
                         reduce_fraction(n1 * d2, d1 * n2)?
                     }
@@ -793,7 +795,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
             let a = parse_bigint_str(input, &["a"], "0")?;
             let b = parse_bigint_str(input, &["b"], "1")?;
             if b.is_zero() {
-                return Err(ToolError::field("b", "số chia phải khác 0"));
+                return Err(ToolError::field("b", "divisor must not be 0"));
             }
             let (q_trunc, r_trunc) = a.div_rem(&b);
             let r_euc = ((&r_trunc % &b.abs()) + &b.abs()) % &b.abs();
@@ -969,7 +971,7 @@ pub fn run(slug: &str, input: &Value) -> Result<ToolOutput> {
                 json!({"roman": to_roman(n), "number": n})
             }
         }
-        _ => return Err(ToolError::field("slug", "math handler không hỗ trợ")),
+        _ => return Err(ToolError::field("slug", "unsupported math handler")),
     };
     Ok(ToolOutput::json(out))
 }

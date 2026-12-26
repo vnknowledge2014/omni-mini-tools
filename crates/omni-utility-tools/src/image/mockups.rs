@@ -406,7 +406,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
 
     if slug == "code-snapshot" {
         let code = str_field(input, &["code", "text"])
-            .unwrap_or("fn main() {\n    println!(\"Xin chào Omni Utility!\");\n}\n");
+            .unwrap_or("fn main() {\n    println!(\"Hello, Omni Utility!\");\n}\n");
         let lang = str_field(input, &["language", "lang"]).unwrap_or("auto");
         let theme_name = str_field(input, &["theme"]).unwrap_or("one-dark");
         let theme = code_theme(theme_name);

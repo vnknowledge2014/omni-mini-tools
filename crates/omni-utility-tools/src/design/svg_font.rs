@@ -215,7 +215,7 @@ fn should_strip_attr(name: &str) -> bool {
 
 pub fn run_svg_optimizer(input: &Value) -> Result<ToolOutput> {
     let raw = str_field(input, &["svg", "text", "content"])
-        .ok_or_else(|| ToolError::field("svg", "thiếu SVG"))?;
+        .ok_or_else(|| ToolError::field("svg", "missing SVG"))?;
     let precision = u64_or(input, "precision", 2).clamp(0, 6) as usize;
     let remove_comments = bool_or(input, "remove_comments", true);
     let remove_metadata = bool_or(input, "remove_metadata", true);
@@ -349,7 +349,7 @@ pub fn run_svg_optimizer(input: &Value) -> Result<ToolOutput> {
                 | quick_xml::events::Event::PI(_),
             ) => {}
             Ok(quick_xml::events::Event::Eof) => break,
-            Err(e) => return Err(ToolError::field("svg", format!("SVG lỗi: {e}"))),
+            Err(e) => return Err(ToolError::field("svg", format!("SVG error: {e}"))),
         }
     }
 
@@ -382,7 +382,7 @@ pub fn run_svg_optimizer(input: &Value) -> Result<ToolOutput> {
 
 pub fn run_svg_analyzer(input: &Value) -> Result<ToolOutput> {
     let raw = str_field(input, &["svg", "text", "content"])
-        .ok_or_else(|| ToolError::field("svg", "thiếu SVG"))?;
+        .ok_or_else(|| ToolError::field("svg", "missing SVG"))?;
     let mut reader = quick_xml::Reader::from_str(raw);
     let mut elements = 0usize;
     let mut paths = 0usize;
@@ -404,9 +404,9 @@ pub fn run_svg_analyzer(input: &Value) -> Result<ToolOutput> {
                          path_commands: &mut usize,
                          security_warnings: &mut Vec<String>| {
         if tag.eq_ignore_ascii_case("script") {
-            security_warnings.push("Phát hiện thẻ <script> trong SVG".to_owned());
+            security_warnings.push("Detected <script> tag in SVG".to_owned());
         } else if tag.eq_ignore_ascii_case("foreignobject") {
-            security_warnings.push("Phát hiện <foreignObject> có thể chứa HTML".to_owned());
+            security_warnings.push("Detected <foreignObject> that may contain HTML".to_owned());
         }
         for attr in e.attributes().flatten() {
             let k = String::from_utf8_lossy(attr.key.as_ref()).into_owned();
@@ -416,13 +416,15 @@ pub fn run_svg_analyzer(input: &Value) -> Result<ToolOutput> {
             );
             let kl = k.to_ascii_lowercase();
             if kl.starts_with("on") && kl.len() > 2 {
-                security_warnings.push(format!("Thuộc tính sự kiện nguy hiểm `{k}` trên <{tag}>"));
+                security_warnings.push(format!(
+                    "Dangerous event handler attribute `{k}` on <{tag}>"
+                ));
             }
             if (kl == "href" || kl == "xlink:href")
                 && (v.trim().to_ascii_lowercase().starts_with("javascript:")
                     || v.trim().to_ascii_lowercase().starts_with("data:text/html"))
             {
-                security_warnings.push(format!("Liên kết `{k}` chứa payload nguy hiểm"));
+                security_warnings.push(format!("Link `{k}` contains dangerous payload"));
             }
             match k.as_str() {
                 "viewBox" if view_box.is_none() => *view_box = Some(v),
@@ -514,7 +516,7 @@ pub fn run_svg_analyzer(input: &Value) -> Result<ToolOutput> {
                 depth = depth.saturating_sub(1);
             }
             Ok(quick_xml::events::Event::Eof) => break,
-            Err(e) => return Err(ToolError::field("svg", format!("SVG lỗi: {e}"))),
+            Err(e) => return Err(ToolError::field("svg", format!("SVG error: {e}"))),
             _ => {}
         }
     }
@@ -603,7 +605,7 @@ fn unpremultiply_pixmap(data: &[u8]) -> Vec<u8> {
 
 pub fn run_svg_converter(input: &Value) -> Result<ToolOutput> {
     let raw = str_field(input, &["svg", "text", "content"])
-        .ok_or_else(|| ToolError::field("svg", "thiếu SVG"))?;
+        .ok_or_else(|| ToolError::field("svg", "missing SVG"))?;
     let svg_src = if let Some(col_s) = str_field(input, &["replace_color", "recolor", "color"]) {
         let col = parse_color_str(col_s, "replace_color")?;
         recolor_svg(raw, &col.hex6())
@@ -612,7 +614,7 @@ pub fn run_svg_converter(input: &Value) -> Result<ToolOutput> {
     };
 
     let tree = resvg::usvg::Tree::from_str(&svg_src, &usvg_options())
-        .map_err(|e| ToolError::field("svg", format!("SVG không hợp lệ: {e}")))?;
+        .map_err(|e| ToolError::field("svg", format!("invalid SVG: {e}")))?;
     let scale = input
         .get("scale")
         .and_then(Value::as_f64)
@@ -624,7 +626,7 @@ pub fn run_svg_converter(input: &Value) -> Result<ToolOutput> {
     let w = (tw * eff_scale).round().clamp(1.0, 4096.0) as u32;
     let h = (th * eff_scale).round().clamp(1.0, 4096.0) as u32;
     let mut pixmap = resvg::tiny_skia::Pixmap::new(w, h)
-        .ok_or_else(|| ToolError::new(ErrorCode::Internal, "không tạo được pixmap"))?;
+        .ok_or_else(|| ToolError::new(ErrorCode::Internal, "failed to create pixmap"))?;
     resvg::render(
         &tree,
         resvg::tiny_skia::Transform::from_scale(eff_scale, eff_scale),
@@ -680,7 +682,7 @@ pub fn run_svg_converter(input: &Value) -> Result<ToolOutput> {
         _ => {
             let mut png = Vec::new();
             let img = image::RgbaImage::from_raw(w, h, rgba)
-                .ok_or_else(|| ToolError::new(ErrorCode::Internal, "lỗi buffer ảnh"))?;
+                .ok_or_else(|| ToolError::new(ErrorCode::Internal, "image buffer error"))?;
             image::DynamicImage::ImageRgba8(img)
                 .write_to(&mut Cursor::new(&mut png), image::ImageFormat::Png)
                 .map_err(|e| ToolError::new(ErrorCode::EncodeError, e.to_string()))?;
@@ -721,7 +723,7 @@ fn check_vietnamese_coverage(face: &ttf_parser::Face<'_>) -> (usize, usize, Vec<
 pub fn run_font_inspector(input: &Value, opts: &ExecuteOptions) -> Result<ToolOutput> {
     let font_bytes = bytes(input, opts)?;
     let face = ttf_parser::Face::parse(&font_bytes, 0)
-        .map_err(|e| ToolError::field("file", format!("font không hợp lệ: {e}")))?;
+        .map_err(|e| ToolError::field("file", format!("invalid font: {e}")))?;
     let name_by_id = |id: u16| -> Option<String> {
         face.names()
             .into_iter()
@@ -1091,7 +1093,7 @@ pub fn run_font_pairing(input: &Value, opts: &ExecuteOptions) -> Result<ToolOutp
     let (family, styles, vn_ok) = if has_file {
         let font_bytes = bytes(input, opts)?;
         let face = ttf_parser::Face::parse(&font_bytes, 0)
-            .map_err(|e| ToolError::field("file", format!("font không hợp lệ: {e}")))?;
+            .map_err(|e| ToolError::field("file", format!("invalid font: {e}")))?;
         let family = face
             .names()
             .into_iter()

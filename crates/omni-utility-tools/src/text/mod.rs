@@ -236,7 +236,7 @@ pub fn run(slug_str: &str, input: &Value, _opts: &ExecuteOptions) -> Result<Tool
         _ => {
             return Err(ToolError::new(
                 ErrorCode::NotFound,
-                format!("không có tool {slug_str}"),
+                format!("text handler does not support `{slug_str}`"),
             ));
         }
     };
@@ -421,9 +421,9 @@ mod tests {
         let rs = red.result["text"].as_str().unwrap();
         assert!(
             rs.contains("[EMAIL]")
-                && rs.contains("[SĐT]")
-                && rs.contains("[SỐ GIẤY TỜ]")
-                && rs.contains("[SỐ THẺ]")
+                && rs.contains("[PHONE]")
+                && rs.contains("[ID]")
+                && rs.contains("[CARD]")
                 && rs.contains("1234 5678 9012 3456")
                 && rs.contains("[IP]")
         );

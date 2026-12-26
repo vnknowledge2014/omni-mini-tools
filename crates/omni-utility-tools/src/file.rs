@@ -1064,9 +1064,9 @@ fn file_name(input: &Value, fallback: &str) -> String {
 
 fn password(input: &Value) -> Result<&str> {
     let pw = str_field(input, &["password", "passphrase", "key"])
-        .ok_or_else(|| ToolError::field("password", "thiếu mật khẩu"))?;
+        .ok_or_else(|| ToolError::field("password", "missing password"))?;
     if pw.is_empty() {
-        return Err(ToolError::field("password", "mật khẩu không được để trống"));
+        return Err(ToolError::field("password", "password must not be empty"));
     }
     Ok(pw)
 }
@@ -1110,10 +1110,7 @@ pub(crate) fn sanitize_svg_color(raw: &str, fallback: &str) -> String {
 /// `APP2` `ICC_PROFILE`, `0xFF` fill bytes, and `RST0..RST7` markers before `SOS`.
 fn jpeg_without_metadata(data: &[u8]) -> Result<Vec<u8>> {
     if data.len() < 4 || data[0..2] != [0xFF, 0xD8] {
-        return Err(ToolError::new(
-            ErrorCode::DecodeError,
-            "dữ liệu JPEG không hợp lệ",
-        ));
+        return Err(ToolError::new(ErrorCode::DecodeError, "invalid JPEG data"));
     }
     let mut out = Vec::with_capacity(data.len());
     out.extend_from_slice(&[0xFF, 0xD8]);
@@ -1123,7 +1120,7 @@ fn jpeg_without_metadata(data: &[u8]) -> Result<Vec<u8>> {
         if data[i] != 0xFF {
             return Err(ToolError::new(
                 ErrorCode::DecodeError,
-                "luồng marker JPEG bị hỏng trước SOS",
+                "corrupted JPEG marker stream before SOS",
             ));
         }
         // Skip extra 0xFF fill bytes cleanly.
@@ -1133,7 +1130,7 @@ fn jpeg_without_metadata(data: &[u8]) -> Result<Vec<u8>> {
         if i + 1 >= data.len() {
             return Err(ToolError::new(
                 ErrorCode::DecodeError,
-                "marker JPEG bị cắt cụt",
+                "truncated JPEG marker",
             ));
         }
         let marker = data[i + 1];
@@ -1143,7 +1140,7 @@ fn jpeg_without_metadata(data: &[u8]) -> Result<Vec<u8>> {
             0x00 => {
                 return Err(ToolError::new(
                     ErrorCode::DecodeError,
-                    "gặp byte stuffed 0xFF00 ngoài dữ liệu scan JPEG",
+                    "unexpected stuffed byte 0xFF00 outside JPEG scan data",
                 ));
             }
             // Standalone markers without length field (TEM, RST0..RST7, SOI, EOI).
@@ -1168,14 +1165,14 @@ fn jpeg_without_metadata(data: &[u8]) -> Result<Vec<u8>> {
                 if i + 2 > data.len() {
                     return Err(ToolError::new(
                         ErrorCode::DecodeError,
-                        "độ dài segment JPEG bị cắt",
+                        "truncated JPEG segment length",
                     ));
                 }
                 let len = u16::from_be_bytes([data[i], data[i + 1]]) as usize;
                 if len < 2 || i + len > data.len() {
                     return Err(ToolError::new(
                         ErrorCode::DecodeError,
-                        "độ dài segment JPEG vượt kích thước tệp",
+                        "JPEG segment length exceeds file size",
                     ));
                 }
                 let payload = &data[i + 2..i + len];
@@ -1209,7 +1206,7 @@ fn png_without_metadata(data: &[u8]) -> Result<Vec<u8>> {
     if !data.starts_with(SIG) {
         return Err(ToolError::new(
             ErrorCode::DecodeError,
-            "chữ ký PNG không hợp lệ",
+            "invalid PNG signature",
         ));
     }
     let mut out = Vec::with_capacity(data.len());
@@ -1221,12 +1218,15 @@ fn png_without_metadata(data: &[u8]) -> Result<Vec<u8>> {
     while i + 12 <= data.len() {
         let len = u32::from_be_bytes([data[i], data[i + 1], data[i + 2], data[i + 3]]) as usize;
         let Some(chunk_end) = i.checked_add(12).and_then(|v| v.checked_add(len)) else {
-            return Err(ToolError::new(ErrorCode::DecodeError, "chunk PNG tràn số"));
+            return Err(ToolError::new(
+                ErrorCode::DecodeError,
+                "PNG chunk length overflow",
+            ));
         };
         if chunk_end > data.len() {
             return Err(ToolError::new(
                 ErrorCode::DecodeError,
-                "chunk PNG bị cắt cụt",
+                "truncated PNG chunk",
             ));
         }
         let typ = &data[i + 4..i + 8];
@@ -1255,7 +1255,7 @@ fn png_without_metadata(data: &[u8]) -> Result<Vec<u8>> {
     if !saw_ihdr || !saw_iend {
         return Err(ToolError::new(
             ErrorCode::DecodeError,
-            "cấu trúc PNG thiếu IHDR hoặc IEND",
+            "PNG structure is missing IHDR or IEND",
         ));
     }
     Ok(out)
@@ -1265,10 +1265,7 @@ fn png_without_metadata(data: &[u8]) -> Result<Vec<u8>> {
 /// EXIF/XMP feature bits (`0x08` | `0x04`) and updating the RIFF `u32` size safely.
 fn webp_without_metadata(data: &[u8]) -> Result<Vec<u8>> {
     if data.len() < 12 || &data[0..4] != b"RIFF" || &data[8..12] != b"WEBP" {
-        return Err(ToolError::new(
-            ErrorCode::DecodeError,
-            "tệp WebP không hợp lệ",
-        ));
+        return Err(ToolError::new(ErrorCode::DecodeError, "invalid WebP file"));
     }
     let declared_riff_end = u32::from_le_bytes([data[4], data[5], data[6], data[7]]) as usize;
     let max_end = declared_riff_end.saturating_add(8).min(data.len());
@@ -1283,15 +1280,21 @@ fn webp_without_metadata(data: &[u8]) -> Result<Vec<u8>> {
         let chunk_len =
             u32::from_le_bytes([data[i + 4], data[i + 5], data[i + 6], data[i + 7]]) as usize;
         let Some(payload_start) = i.checked_add(8) else {
-            return Err(ToolError::new(ErrorCode::DecodeError, "chunk WebP tràn số"));
+            return Err(ToolError::new(
+                ErrorCode::DecodeError,
+                "WebP chunk length overflow",
+            ));
         };
         let Some(payload_end) = payload_start.checked_add(chunk_len) else {
-            return Err(ToolError::new(ErrorCode::DecodeError, "chunk WebP tràn số"));
+            return Err(ToolError::new(
+                ErrorCode::DecodeError,
+                "WebP chunk length overflow",
+            ));
         };
         if payload_end > max_end {
             return Err(ToolError::new(
                 ErrorCode::DecodeError,
-                "chunk WebP bị cắt cụt",
+                "truncated WebP chunk",
             ));
         }
         let padded_end = payload_end + (chunk_len & 1);
@@ -1305,7 +1308,7 @@ fn webp_without_metadata(data: &[u8]) -> Result<Vec<u8>> {
                 if payload.len() < 10 {
                     return Err(ToolError::new(
                         ErrorCode::DecodeError,
-                        "chunk VP8X không đủ 10 byte",
+                        "VP8X chunk is shorter than 10 bytes",
                     ));
                 }
                 let mut patched = payload.to_vec();
@@ -1336,13 +1339,13 @@ fn webp_without_metadata(data: &[u8]) -> Result<Vec<u8>> {
     if !has_image_chunk {
         return Err(ToolError::new(
             ErrorCode::DecodeError,
-            "tệp WebP không có dữ liệu ảnh",
+            "WebP file contains no image data",
         ));
     }
     let riff_size = u32::try_from(out.len().saturating_sub(8)).map_err(|_| {
         ToolError::new(
             ErrorCode::TooLarge,
-            "kích thước WebP vượt giới hạn RIFF 4 GiB",
+            "WebP size exceeds the 4 GiB RIFF limit",
         )
     })?;
     out[4..8].copy_from_slice(&riff_size.to_le_bytes());
@@ -1551,7 +1554,7 @@ fn exif_json(data: &[u8]) -> Result<Value> {
     let mut cursor = Cursor::new(data);
     let exif = exif::Reader::new()
         .read_from_container(&mut cursor)
-        .map_err(|e| ToolError::new(ErrorCode::DecodeError, format!("không đọc được EXIF: {e}")))?;
+        .map_err(|e| ToolError::new(ErrorCode::DecodeError, format!("failed to read EXIF: {e}")))?;
     let mut fields = serde_json::Map::new();
     for f in exif.fields() {
         let key = if f.ifd_num == exif::In::PRIMARY {
@@ -1582,7 +1585,7 @@ fn inspect_exif_full(data: &[u8]) -> Value {
         Ok(exif) => {
             gps = extract_gps_json(&exif).unwrap_or(Value::Null);
             if !gps.is_null() {
-                risks.push("Ảnh chứa tọa độ GPS — có thể lộ vị trí chụp.");
+                risks.push("Image contains GPS coordinates — may reveal capture location.");
             }
             for f in exif.fields() {
                 let val = f.display_value().with_unit(&exif).to_string();
@@ -1597,10 +1600,10 @@ fn inspect_exif_full(data: &[u8]) -> Value {
                     f.tag,
                     exif::Tag::BodySerialNumber | exif::Tag::LensSerialNumber
                 ) {
-                    risks.push("Chứa số sê-ri thiết bị/ống kính.");
+                    risks.push("Contains camera/lens serial number.");
                 }
                 if matches!(f.tag, exif::Tag::Artist | exif::Tag::ImageDescription) {
-                    risks.push("Chứa thông tin tác giả hoặc mô tả.");
+                    risks.push("Contains author or description metadata.");
                 }
             }
         }
@@ -1614,10 +1617,10 @@ fn inspect_exif_full(data: &[u8]) -> Value {
     let webp_xmp = scan_webp_xmp(data);
     let xmp = jpeg_xmp.or(webp_xmp);
     if xmp.is_some() {
-        risks.push("Chứa metadata XMP nhúng.");
+        risks.push("Contains embedded XMP metadata.");
     }
     if !png_text.is_empty() || png_has_exif {
-        risks.push("PNG chứa chunk văn bản hoặc eXIf.");
+        risks.push("PNG contains text or eXIf chunks.");
     }
     risks.sort_unstable();
     risks.dedup();
@@ -1982,7 +1985,7 @@ fn parse_vietqr_amount(input: &Value) -> Result<String> {
             }
             let val: f64 = cleaned
                 .parse()
-                .map_err(|_| ToolError::field("amount", "số tiền VietQR không hợp lệ"))?;
+                .map_err(|_| ToolError::field("amount", "invalid VietQR amount"))?;
             if !val.is_finite() || val <= 0.0 {
                 return Ok(String::new());
             }
@@ -1995,7 +1998,7 @@ fn parse_vietqr_amount(input: &Value) -> Result<String> {
                     .to_owned())
             }
         }
-        _ => Err(ToolError::field("amount", "số tiền VietQR không hợp lệ")),
+        _ => Err(ToolError::field("amount", "invalid VietQR amount")),
     }
 }
 
@@ -2005,7 +2008,7 @@ pub(crate) fn vietqr_payload(
     let bank_query = str_field(input, &["bank_bin", "bin", "bank", "bank_code", "code"])
         .map(str::trim)
         .filter(|s| !s.is_empty())
-        .ok_or_else(|| ToolError::field("bank_bin", "thiếu mã BIN hoặc tên/mã ngân hàng"))?;
+        .ok_or_else(|| ToolError::field("bank_bin", "missing bank BIN, code, or name"))?;
 
     let matched_bank = lookup_vietqr_bank(bank_query);
     let bin = if let Some(b) = matched_bank {
@@ -2015,19 +2018,19 @@ pub(crate) fn vietqr_payload(
     } else {
         return Err(ToolError::field(
             "bank_bin",
-            format!("không nhận diện được ngân hàng `{bank_query}` và không phải BIN 6 chữ số"),
+            format!("unrecognized bank `{bank_query}` and not a 6-digit BIN"),
         ));
     };
 
     let raw_account = str_field(input, &["account", "account_no", "account_number"])
         .map(str::trim)
         .filter(|s| !s.is_empty())
-        .ok_or_else(|| ToolError::field("account", "thiếu số tài khoản"))?;
+        .ok_or_else(|| ToolError::field("account", "missing account number"))?;
     let account = emv_ascii(raw_account, 32);
     if account.is_empty() {
         return Err(ToolError::field(
             "account",
-            "số tài khoản phải chứa ký tự ASCII hợp lệ",
+            "account number must contain valid ASCII characters",
         ));
     }
 
@@ -2085,7 +2088,10 @@ pub(crate) fn vietqr_payload(
 
 fn gs1_check_digit(digits_without_check: &str) -> Result<u8> {
     if !digits_without_check.bytes().all(|b| b.is_ascii_digit()) {
-        return Err(ToolError::field("text", "mã vạch chỉ được chứa chữ số 0-9"));
+        return Err(ToolError::field(
+            "text",
+            "barcode must contain digits 0-9 only",
+        ));
     }
     let mut sum = 0u32;
     for (idx, b) in digits_without_check.bytes().rev().enumerate() {
@@ -2115,7 +2121,7 @@ fn gs1_country_prefix(code: &str) -> Option<&'static str> {
         885 => "GS1 Thailand",
         888 => "GS1 Singapore",
         890 => "GS1 India",
-        893 => "GS1 Việt Nam (893)",
+        893 => "GS1 Vietnam (893)",
         930..=939 => "GS1 Australia",
         955 => "GS1 Malaysia",
         978 | 979 => "ISBN (Bookland)",
@@ -2497,21 +2503,21 @@ fn crack_time_estimate(entropy_bits: f64) -> String {
     // Assume 10^10 guesses/sec offline GPU cluster.
     let log10_secs = entropy_bits * std::f64::consts::LOG10_2 - 10.0;
     if log10_secs < 0.0 {
-        return "< 1 giây".to_owned();
+        return "< 1 second".to_owned();
     }
     let secs = 10f64.powf(log10_secs.min(20.0));
     if secs < 60.0 {
-        format!("{:.0} giây", secs.max(1.0))
+        format!("{:.0} seconds", secs.max(1.0))
     } else if secs < 3600.0 {
-        format!("{:.0} phút", secs / 60.0)
+        format!("{:.0} minutes", secs / 60.0)
     } else if secs < 86_400.0 {
-        format!("{:.1} giờ", secs / 3600.0)
+        format!("{:.1} hours", secs / 3600.0)
     } else if secs < 31_536_000.0 {
-        format!("{:.1} ngày", secs / 86_400.0)
+        format!("{:.1} days", secs / 86_400.0)
     } else if secs < 3.1536e10 {
-        format!("{:.0} năm", secs / 31_536_000.0)
+        format!("{:.0} years", secs / 31_536_000.0)
     } else {
-        "hàng triệu+ năm".to_owned()
+        "millions+ years".to_owned()
     }
 }
 
@@ -2523,11 +2529,11 @@ fn is_weak_pin(pin: &str) -> Option<&'static str> {
         "2020", "123456", "654321", "000000", "111111",
     ];
     if COMMON.contains(&pin) {
-        return Some("nằm trong danh sách PIN phổ biến");
+        return Some("found in common PIN list");
     }
     let bytes = pin.as_bytes();
     if bytes.iter().all(|&b| b == bytes[0]) {
-        return Some("tất cả chữ số giống nhau");
+        return Some("all digits are identical");
     }
     let asc = bytes
         .windows(2)
@@ -2536,18 +2542,18 @@ fn is_weak_pin(pin: &str) -> Option<&'static str> {
         .windows(2)
         .all(|w| (w[1] - b'0' + 1) % 10 == (w[0] - b'0'));
     if asc || desc {
-        return Some("chuỗi số liên tiếp tăng/giảm");
+        return Some("sequential ascending/descending digits");
     }
     if pin.len() >= 4 && pin.len().is_multiple_of(2) {
         let half = pin.len() / 2;
         if pin[..half] == pin[half..] {
-            return Some("lặp lại nửa chuỗi");
+            return Some("repeated half pattern");
         }
     }
     if pin.len() == 4 {
         if let Ok(year) = pin.parse::<u16>() {
             if (1940..=2035).contains(&year) {
-                return Some("trùng dạng năm sinh/năm lịch");
+                return Some("resembles a calendar/birth year");
             }
         }
     }
@@ -2622,7 +2628,7 @@ fn collect_fs_entries(root: &Path, max_entries: usize) -> Result<Vec<(String, u6
         let rd = std::fs::read_dir(&dir).map_err(|e| {
             ToolError::new(
                 ErrorCode::DecodeError,
-                format!("không đọc được thư mục: {e}"),
+                format!("failed to read directory: {e}"),
             )
         })?;
         let mut children = Vec::new();
@@ -2912,14 +2918,14 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 if !opts.allow_fs {
                     return Err(ToolError::new(
                         ErrorCode::NetworkDenied,
-                        "không được phép quét thư mục hệ thống khi allow_fs=false",
+                        "scanning local directories is disabled when allow_fs=false",
                     ));
                 }
                 let root = Path::new(dir);
                 let found = collect_fs_entries(root, 2000)?;
                 for (rel, len) in found {
                     if len > opts.max_output_bytes as u64 {
-                        errors.push(json!({"file": rel, "error": "vượt kích thước cho phép"}));
+                        errors.push(json!({"file": rel, "error": "exceeds maximum allowed size"}));
                         continue;
                     }
                     match std::fs::read(root.join(&rel)) {
@@ -3042,7 +3048,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
             let compiled_re = if use_regex && !find.is_empty() {
                 Some(
                     regex::Regex::new(find)
-                        .map_err(|e| ToolError::field("find", format!("regex lỗi: {e}")))?,
+                        .map_err(|e| ToolError::field("find", format!("invalid regex: {e}")))?,
                 )
             } else {
                 None
@@ -3190,7 +3196,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 && !(declared_ext == "yml" && real_ext == "yaml");
             let warning = if mismatch {
                 Some(format!(
-                    "Cảnh báo: phần mở rộng `.{declared_ext}` không khớp định dạng thật `{real_ext}` ({})",
+                    "Warning: extension `.{declared_ext}` does not match detected format `{real_ext}` ({})",
                     kind["mime"].as_str().unwrap_or("")
                 ))
             } else {
@@ -3324,7 +3330,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 if !opts.allow_fs {
                     return Err(ToolError::new(
                         ErrorCode::NetworkDenied,
-                        "không được phép quét thư mục hệ thống khi allow_fs=false",
+                        "scanning local directories is disabled when allow_fs=false",
                     ));
                 }
                 entries = collect_fs_entries(Path::new(dir), 5000)?;
@@ -3436,7 +3442,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 if !opts.allow_fs {
                     return Err(ToolError::new(
                         ErrorCode::NetworkDenied,
-                        "không được phép đọc thư mục hệ thống khi allow_fs=false",
+                        "reading local directories is disabled when allow_fs=false",
                     ));
                 }
                 entries = collect_fs_entries(Path::new(dir), 5000)?;
@@ -3527,7 +3533,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                     let raw_name = f.get("name").and_then(Value::as_str).unwrap_or("file.bin");
                     let clean_rel = raw_name.trim_start_matches(['/', '\\']);
                     if is_unsafe_zip_entry(clean_rel) {
-                        return Err(ToolError::field("files", "tên tệp trong ZIP không an toàn"));
+                        return Err(ToolError::field("files", "unsafe filename in ZIP archive"));
                     }
                     let final_path = if seen_paths.insert(clean_rel.to_owned()) {
                         clean_rel.to_owned()
@@ -3545,7 +3551,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                             }
                             k += 1;
                         };
-                        warnings.push(format!("Đổi tên tệp trùng `{clean_rel}` thành `{alt}`"));
+                        warnings.push(format!("Renamed duplicate file `{clean_rel}` to `{alt}`"));
                         alt
                     };
                     let data = bytes(f, opts)?;
@@ -3648,10 +3654,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
 
             if let Some(target_name) = extract_target {
                 if is_unsafe_zip_entry(target_name) {
-                    return Err(ToolError::new(
-                        ErrorCode::DecodeError,
-                        "entry ZIP không an toàn",
-                    ));
+                    return Err(ToolError::new(ErrorCode::DecodeError, "unsafe ZIP entry"));
                 }
                 let mut f = archive
                     .by_name(target_name)
@@ -3663,7 +3666,10 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                     .read_to_end(&mut buf)
                     .map_err(|e| ToolError::new(ErrorCode::DecodeError, e.to_string()))?;
                 if buf.len() > max_b {
-                    return Err(ToolError::new(ErrorCode::TooLarge, "tệp giải nén quá lớn"));
+                    return Err(ToolError::new(
+                        ErrorCode::TooLarge,
+                        "extracted file exceeds maximum size",
+                    ));
                 }
                 return Ok(ToolOutput {
                     result: json!({
@@ -3722,10 +3728,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                     .map_err(|e| ToolError::new(ErrorCode::DecodeError, e.to_string()))?;
                 let name = file.name().to_owned();
                 if is_unsafe_zip_entry(&name) {
-                    return Err(ToolError::new(
-                        ErrorCode::DecodeError,
-                        "entry ZIP không an toàn",
-                    ));
+                    return Err(ToolError::new(ErrorCode::DecodeError, "unsafe ZIP entry"));
                 }
                 if file.is_dir() {
                     continue;
@@ -3743,7 +3746,10 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 // Pre-check claimed uncompressed size against remaining bomb budget.
                 let remaining = max_total.saturating_sub(total);
                 if file.size() > remaining as u64 {
-                    return Err(ToolError::new(ErrorCode::TooLarge, "ZIP giải nén quá lớn"));
+                    return Err(ToolError::new(
+                        ErrorCode::TooLarge,
+                        "extracted ZIP exceeds maximum size",
+                    ));
                 }
                 let mut buf = Vec::new();
                 (&mut file)
@@ -3751,7 +3757,10 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                     .read_to_end(&mut buf)
                     .map_err(|e| ToolError::new(ErrorCode::DecodeError, e.to_string()))?;
                 if buf.len() > remaining {
-                    return Err(ToolError::new(ErrorCode::TooLarge, "ZIP giải nén quá lớn"));
+                    return Err(ToolError::new(
+                        ErrorCode::TooLarge,
+                        "extracted ZIP exceeds maximum size",
+                    ));
                 }
                 total += buf.len();
                 let (art_name, collided) = disambiguate_filename(&name, &mut seen_names);
@@ -3767,13 +3776,13 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
             }
             if !collisions.is_empty() {
                 warnings.push(format!(
-                    "Đã đổi tên {} tệp trùng basename để tránh ghi đè.",
+                    "Renamed {} file(s) with duplicate basenames to avoid overwriting.",
                     collisions.len()
                 ));
             }
             if truncated {
                 warnings.push(format!(
-                    "Chỉ giải nén {limit}/{total_file_entries} tệp do đạt giới hạn."
+                    "Extracted only {limit}/{total_file_entries} files due to limit."
                 ));
             }
             return Ok(ToolOutput {
@@ -3957,7 +3966,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
             if groups.is_empty() {
                 return Err(ToolError::field(
                     "charset",
-                    "phải bật ít nhất một nhóm ký tự không rỗng",
+                    "enable at least one non-empty character group",
                 ));
             }
             let all_chars: Vec<char> = groups.iter().flatten().copied().collect();
@@ -4009,7 +4018,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
             } else {
                 return Err(ToolError::new(
                     ErrorCode::UnsupportedFormat,
-                    "chỉ hỗ trợ xóa EXIF/metadata cho JPEG, PNG và WebP",
+                    "EXIF/metadata removal is only supported for JPEG, PNG, and WebP",
                 ));
             };
             return Ok(ToolOutput {
@@ -4240,11 +4249,11 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                     &mut pixmap.as_mut(),
                 );
                 let rgba = image::RgbaImage::from_raw(w, h, pixmap.take())
-                    .ok_or_else(|| ToolError::new(ErrorCode::DecodeError, "SVG raster hỏng"))?;
+                    .ok_or_else(|| ToolError::new(ErrorCode::DecodeError, "invalid SVG raster"))?;
                 DynamicImage::ImageRgba8(rgba)
             } else {
                 image::load_from_memory(&data).map_err(|e| {
-                    ToolError::new(ErrorCode::DecodeError, format!("ảnh không hợp lệ: {e}"))
+                    ToolError::new(ErrorCode::DecodeError, format!("invalid image: {e}"))
                 })?
             };
 
@@ -4290,7 +4299,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
             if results.is_empty() {
                 return Err(ToolError::new(
                     ErrorCode::DecodeError,
-                    "không tìm thấy mã QR hoặc mã vạch trong ảnh",
+                    "no QR code or barcode found in image",
                 ));
             }
             let codes: Vec<Value> = results
@@ -4322,7 +4331,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
             let raw_data = str_field(input, &["text", "value", "code"])
                 .map(str::trim)
                 .filter(|s| !s.is_empty())
-                .ok_or_else(|| ToolError::field("text", "thiếu nội dung"))?;
+                .ok_or_else(|| ToolError::field("text", "missing barcode content"))?;
 
             let default_fmt = match slug {
                 "ean-barcode-generator" => "EAN13",
@@ -4331,10 +4340,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
             };
             let fmt_str = str_field(input, &["format", "type", "symbology"]).unwrap_or(default_fmt);
             let format = parse_barcode_format(fmt_str).ok_or_else(|| {
-                ToolError::field(
-                    "format",
-                    format!("định dạng mã vạch `{fmt_str}` chưa hỗ trợ"),
-                )
+                ToolError::field("format", format!("unsupported barcode format `{fmt_str}`"))
             })?;
 
             // Validate & auto-compute GS1 check digits for EAN/UPC/ITF-14.
@@ -4352,7 +4358,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                         if expected != actual {
                             return Err(ToolError::field(
                                 "text",
-                                format!("chữ số kiểm tra EAN-13 sai (nhận `{actual}`, đúng phải là `{expected}`)"),
+                                format!("invalid EAN-13 check digit (got `{actual}`, expected `{expected}`)"),
                             ));
                         }
                         check_digit = Some(actual);
@@ -4360,7 +4366,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                     } else {
                         return Err(ToolError::field(
                             "text",
-                            "EAN-13 cần đúng 12 hoặc 13 chữ số",
+                            "EAN-13 requires exactly 12 or 13 digits",
                         ));
                     }
                 }
@@ -4375,13 +4381,16 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                         if expected != actual {
                             return Err(ToolError::field(
                                 "text",
-                                format!("chữ số kiểm tra EAN-8 sai (nhận `{actual}`, đúng phải là `{expected}`)"),
+                                format!("invalid EAN-8 check digit (got `{actual}`, expected `{expected}`)"),
                             ));
                         }
                         check_digit = Some(actual);
                         raw_data.to_owned()
                     } else {
-                        return Err(ToolError::field("text", "EAN-8 cần đúng 7 hoặc 8 chữ số"));
+                        return Err(ToolError::field(
+                            "text",
+                            "EAN-8 requires exactly 7 or 8 digits",
+                        ));
                     }
                 }
                 rxing::BarcodeFormat::UPC_A => {
@@ -4395,20 +4404,23 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                         if expected != actual {
                             return Err(ToolError::field(
                                 "text",
-                                format!("chữ số kiểm tra UPC-A sai (nhận `{actual}`, đúng phải là `{expected}`)"),
+                                format!("invalid UPC-A check digit (got `{actual}`, expected `{expected}`)"),
                             ));
                         }
                         check_digit = Some(actual);
                         raw_data.to_owned()
                     } else {
-                        return Err(ToolError::field("text", "UPC-A cần đúng 11 hoặc 12 chữ số"));
+                        return Err(ToolError::field(
+                            "text",
+                            "UPC-A requires exactly 11 or 12 digits",
+                        ));
                     }
                 }
                 rxing::BarcodeFormat::UPC_E => {
                     if !(raw_data.len() == 7 || raw_data.len() == 8)
                         || !raw_data.bytes().all(|b| b.is_ascii_digit())
                     {
-                        return Err(ToolError::field("text", "UPC-E cần 7 hoặc 8 chữ số"));
+                        return Err(ToolError::field("text", "UPC-E requires 7 or 8 digits"));
                     }
                     if raw_data.len() == 8 {
                         check_digit = Some(raw_data.as_bytes()[7] - b'0');
@@ -4417,7 +4429,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 }
                 rxing::BarcodeFormat::ITF => {
                     if !raw_data.bytes().all(|b| b.is_ascii_digit()) {
-                        return Err(ToolError::field("text", "ITF chỉ chấp nhận chữ số 0-9"));
+                        return Err(ToolError::field("text", "ITF accepts digits 0-9 only"));
                     }
                     if raw_data.len() == 13 {
                         let cd = gs1_check_digit(raw_data)?;
@@ -4428,7 +4440,9 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                             let expected = gs1_check_digit(&raw_data[..13])?;
                             let actual = raw_data.as_bytes()[13] - b'0';
                             if expected != actual {
-                                warnings.push(format!("ITF-14 check digit chuẩn là `{expected}` (hiện là `{actual}`)."));
+                                warnings.push(format!(
+                                    "Expected ITF-14 check digit `{expected}` (got `{actual}`)."
+                                ));
                             }
                             check_digit = Some(actual);
                         }
@@ -4436,7 +4450,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                     } else {
                         return Err(ToolError::field(
                             "text",
-                            "ITF cần số chữ số chẵn (hoặc 13 số cho ITF-14)",
+                            "ITF requires an even number of digits (or 13 digits for ITF-14)",
                         ));
                     }
                 }
@@ -4482,7 +4496,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
         _ => {
             return Err(ToolError::new(
                 ErrorCode::NotFound,
-                format!("file handler không có `{slug}`"),
+                format!("file handler does not support `{slug}`"),
             ))
         }
     };

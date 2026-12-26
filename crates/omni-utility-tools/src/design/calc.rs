@@ -143,7 +143,7 @@ pub fn run_aspect_ratio(input: &Value) -> Result<ToolOutput> {
     let w = f64_or(input, "width", 16.0);
     let h = f64_or(input, "height", 9.0);
     if w <= 0.0 || h <= 0.0 {
-        return Err(ToolError::field("width", "width và height phải > 0"));
+        return Err(ToolError::field("width", "width and height must be > 0"));
     }
     let iw = (w * 1000.0).round() as u64;
     let ih = (h * 1000.0).round() as u64;
@@ -154,12 +154,12 @@ pub fn run_aspect_ratio(input: &Value) -> Result<ToolOutput> {
     let friendly = match (rw, rh) {
         (16, 9) => "16:9 (HD / Full HD / 4K / YouTube)",
         (9, 16) => "9:16 (Story / Reels / TikTok)",
-        (4, 3) => "4:3 (Chuẩn cổ điển / iPad)",
-        (3, 2) => "3:2 (Ảnh DSLR)",
-        (1, 1) => "1:1 (Vuông / Instagram)",
+        (4, 3) => "4:3 (Classic standard / iPad)",
+        (3, 2) => "3:2 (DSLR photo)",
+        (1, 1) => "1:1 (Square / Instagram)",
         (21, 9) => "21:9 (Ultrawide Cinema)",
         (4, 5) => "4:5 (Instagram Portrait)",
-        _ => "Tùy chỉnh",
+        _ => "Custom",
     };
 
     let tw = f64_or(input, "target_width", 0.0);
@@ -182,7 +182,7 @@ pub fn run_aspect_ratio(input: &Value) -> Result<ToolOutput> {
 pub fn run_dpi(input: &Value) -> Result<ToolOutput> {
     let dpi = f64_or(input, "dpi", 300.0);
     if dpi <= 0.0 {
-        return Err(ToolError::field("dpi", "dpi phải > 0"));
+        return Err(ToolError::field("dpi", "dpi must be > 0"));
     }
     let paper = str_field(input, &["paper"])
         .unwrap_or("")
@@ -227,11 +227,11 @@ pub fn run_dpi(input: &Value) -> Result<ToolOutput> {
     };
 
     let quality = if dpi >= 300.0 {
-        "Xuất sắc (In ấn sắc nét)"
+        "Excellent (Sharp print quality)"
     } else if dpi >= 150.0 {
-        "Khá (Poster / Banner)"
+        "Good (Poster / Banner)"
     } else {
-        "Thấp (Chỉ phù hợp xem màn hình / nhìn xa)"
+        "Low (Suitable for screen / distant viewing only)"
     };
 
     Ok(ToolOutput::json(json!({
@@ -254,10 +254,13 @@ pub fn run_clamp(input: &Value) -> Result<ToolOutput> {
     let root = f64_or(input, "root", 16.0);
     let prop = str_field(input, &["property"]).unwrap_or("font-size");
     if max_vw <= min_vw {
-        return Err(ToolError::field("max_vw", "max_vw phải lớn hơn min_vw"));
+        return Err(ToolError::field(
+            "max_vw",
+            "max_vw must be greater than min_vw",
+        ));
     }
     if root <= 0.0 {
-        return Err(ToolError::field("root", "root phải > 0"));
+        return Err(ToolError::field("root", "root must be > 0"));
     }
     let slope = (max_px - min_px) / (max_vw - min_vw);
     let vw_part = r4(slope * 100.0);
@@ -285,7 +288,7 @@ pub fn run_clamp(input: &Value) -> Result<ToolOutput> {
 pub fn run_px_rem(input: &Value) -> Result<ToolOutput> {
     let root = f64_or(input, "root", 16.0);
     if root <= 0.0 {
-        return Err(ToolError::field("root", "root phải > 0"));
+        return Err(ToolError::field("root", "root must be > 0"));
     }
     if let Some(css_text) = str_field(input, &["css", "text"]) {
         let re = regex::Regex::new(r"(-?\d+(?:\.\d+)?)px\b").expect("regex");
@@ -318,7 +321,7 @@ pub fn run_px_vw(input: &Value) -> Result<ToolOutput> {
     let vw_width = f64_or(input, "viewport", f64_or(input, "viewport_width", 1440.0));
     let vh_height = f64_or(input, "viewport_height", 900.0);
     if vw_width <= 0.0 || vh_height <= 0.0 {
-        return Err(ToolError::field("viewport", "viewport phải > 0"));
+        return Err(ToolError::field("viewport", "viewport must be > 0"));
     }
     if let Some(vw_in) = input.get("vw").and_then(Value::as_f64) {
         let px = r4(vw_in * vw_width / 100.0);
@@ -355,14 +358,14 @@ pub fn run_grid(input: &Value) -> Result<ToolOutput> {
     let gap = f64_or(input, "gap", 24.0);
     let margin = f64_or(input, "margin", 0.0);
     if width <= 0.0 || gap < 0.0 || margin < 0.0 {
-        return Err(ToolError::field("width", "thông số lưới không hợp lệ"));
+        return Err(ToolError::field("width", "invalid grid parameters"));
     }
     let inner = width - 2.0 * margin;
     let col = (inner - gap * (cols - 1.0)) / cols;
     if col <= 0.0 {
         return Err(ToolError::field(
             "gap",
-            "khoảng cách quá lớn khiến độ rộng cột <= 0",
+            "gap is too large; column width <= 0",
         ));
     }
     let cols_i = cols.round() as usize;
@@ -394,7 +397,7 @@ pub fn run_grid(input: &Value) -> Result<ToolOutput> {
 pub fn run_golden(input: &Value) -> Result<ToolOutput> {
     let n = f64_or(input, "n", f64_or(input, "value", 100.0));
     if n <= 0.0 {
-        return Err(ToolError::field("n", "giá trị phải > 0"));
+        return Err(ToolError::field("n", "value must be > 0"));
     }
     let phi = (1.0 + 5.0_f64.sqrt()) / 2.0;
     let larger = r4(n * phi);

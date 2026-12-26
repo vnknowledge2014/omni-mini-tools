@@ -203,11 +203,11 @@ fn parse_alpha(raw: &str, field: &str) -> Result<f64> {
     let v = if let Some(p) = t.strip_suffix('%') {
         p.trim()
             .parse::<f64>()
-            .map_err(|_| ToolError::field(field, "giá trị alpha không hợp lệ"))?
+            .map_err(|_| ToolError::field(field, "invalid alpha value"))?
             / 100.0
     } else {
         t.parse::<f64>()
-            .map_err(|_| ToolError::field(field, "giá trị alpha không hợp lệ"))?
+            .map_err(|_| ToolError::field(field, "invalid alpha value"))?
     };
     Ok(v.clamp(0.0, 1.0))
 }
@@ -238,11 +238,11 @@ fn parse_pct_or_num(raw: &str, scale_num: f64, field: &str) -> Result<f64> {
     if let Some(p) = t.strip_suffix('%') {
         Ok(p.trim()
             .parse::<f64>()
-            .map_err(|_| ToolError::field(field, "giá trị phần trăm không hợp lệ"))?
+            .map_err(|_| ToolError::field(field, "invalid percentage value"))?
             / 100.0)
     } else {
         Ok(t.parse::<f64>()
-            .map_err(|_| ToolError::field(field, "giá trị số màu không hợp lệ"))?
+            .map_err(|_| ToolError::field(field, "invalid numeric color value"))?
             / scale_num)
     }
 }
@@ -258,7 +258,7 @@ fn parse_angle(raw: &str, field: &str) -> Result<f64> {
     } else {
         t.parse::<f64>()
     }
-    .map_err(|_| ToolError::field(field, "góc màu không hợp lệ"))
+    .map_err(|_| ToolError::field(field, "invalid hue angle"))
 }
 
 pub fn parse_color_str(raw: &str, field: &str) -> Result<Rgb> {
@@ -266,8 +266,7 @@ pub fn parse_color_str(raw: &str, field: &str) -> Result<Rgb> {
     if let Some(hex) = trimmed.strip_prefix('#') {
         let h = hex.trim();
         let expand = |s: &str| {
-            u8::from_str_radix(s, 16)
-                .map_err(|_| ToolError::field(field, "mã màu hex không hợp lệ"))
+            u8::from_str_radix(s, 16).map_err(|_| ToolError::field(field, "invalid hex color code"))
         };
         return Ok(match h.len() {
             3 => Rgb {
@@ -298,7 +297,7 @@ pub fn parse_color_str(raw: &str, field: &str) -> Result<Rgb> {
                 a: f64::from(expand(&h[6..8])?) / 255.0,
                 has_alpha: true,
             },
-            _ => return Err(ToolError::field(field, "mã màu hex không hợp lệ")),
+            _ => return Err(ToolError::field(field, "invalid hex color code")),
         });
     }
 
@@ -326,12 +325,12 @@ pub fn parse_color_str(raw: &str, field: &str) -> Result<Rgb> {
                     let v = p
                         .trim()
                         .parse::<f64>()
-                        .map_err(|_| ToolError::field(field, "giá trị RGB không hợp lệ"))?;
+                        .map_err(|_| ToolError::field(field, "invalid RGB value"))?;
                     Ok((v.clamp(0.0, 100.0) * 2.55).round() as u8)
                 } else {
                     s.trim()
                         .parse::<u8>()
-                        .map_err(|_| ToolError::field(field, "giá trị RGB phải từ 0..255"))
+                        .map_err(|_| ToolError::field(field, "RGB value must be in 0..255"))
                 }
             };
             let (a, has_alpha) = match alpha_opt {
@@ -472,10 +471,10 @@ pub fn parse_color_str(raw: &str, field: &str) -> Result<Rgb> {
             let l = parse_pct_or_num(&parts[0], 1.0, field)?;
             let la = parts[1]
                 .parse::<f64>()
-                .map_err(|_| ToolError::field(field, "giá trị Lab a không hợp lệ"))?;
+                .map_err(|_| ToolError::field(field, "invalid Lab a value"))?;
             let lb = parts[2]
                 .parse::<f64>()
-                .map_err(|_| ToolError::field(field, "giá trị Lab b không hợp lệ"))?;
+                .map_err(|_| ToolError::field(field, "invalid Lab b value"))?;
             let (a, has_alpha) = match alpha_opt {
                 Some(ap) => (parse_alpha(&ap, field)?, true),
                 None => (1.0, false),
@@ -493,7 +492,7 @@ pub fn parse_color_str(raw: &str, field: &str) -> Result<Rgb> {
 
     Err(ToolError::field(
         field,
-        "màu phải là hex, tên CSS, rgb/hsl/hsv/hwb/cmyk/oklch/lab",
+        "color must be hex, CSS name, or rgb/hsl/hsv/hwb/cmyk/oklch/lab",
     ))
 }
 

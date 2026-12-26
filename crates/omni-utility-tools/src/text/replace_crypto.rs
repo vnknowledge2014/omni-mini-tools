@@ -38,9 +38,9 @@ static RE_SENS_MONEY: LazyLock<Regex> = LazyLock::new(|| {
 
 pub(super) fn crypto_tool(slug: &str, input: &Value, t: &str) -> Result<ToolOutput> {
     let password = str_field(input, &["password", "passphrase"])
-        .ok_or_else(|| ToolError::field("password", "thiếu mật khẩu"))?;
+        .ok_or_else(|| ToolError::field("password", "missing password"))?;
     if password.is_empty() {
-        return Err(ToolError::field("password", "mật khẩu không được rỗng"));
+        return Err(ToolError::field("password", "password must not be empty"));
     }
     let payload = if slug == "encrypt-text" {
         crate::crypto::encrypt_text(password, t)?
@@ -225,7 +225,7 @@ pub(super) fn replace_tool(input: &Value, t: &str) -> Result<Value> {
     }
     if pairs.is_empty() {
         let find = str_field(input, &["find", "search", "pattern"])
-            .ok_or_else(|| ToolError::field("find", "thiếu chuỗi tìm"))?;
+            .ok_or_else(|| ToolError::field("find", "missing search string"))?;
         let replace = str_field(input, &["replace", "replacement", "with"]).unwrap_or("");
         pairs.push((find.to_owned(), replace.to_owned()));
     }
@@ -243,7 +243,7 @@ pub(super) fn replace_tool(input: &Value, t: &str) -> Result<Value> {
                 .case_insensitive(!case_sensitive)
                 .multi_line(multiline)
                 .build()
-                .map_err(|e| ToolError::field("find", format!("regex không hợp lệ: {e}")))?;
+                .map_err(|e| ToolError::field("find", format!("invalid regex: {e}")))?;
             let count = re.find_iter(&cur).count();
             cur = re.replace_all(&cur, replace.as_str()).into_owned();
             total_replacements += count;
@@ -443,13 +443,20 @@ pub(super) fn redact_tool(input: &Value, t: &str) -> Value {
                     end: m.end(),
                     priority: 3,
                     cat_key: "card",
-                    tag: "[SỐ THẺ]",
+                    tag: "[CARD]",
                 });
             }
         }
     }
     if has("phone") {
-        push_regex_spans(t, &RE_SENS_PHONE_INTL, 4, "phone", "[SĐT]", &mut candidates);
+        push_regex_spans(
+            t,
+            &RE_SENS_PHONE_INTL,
+            4,
+            "phone",
+            "[PHONE]",
+            &mut candidates,
+        );
     }
     if has("national_id") {
         for m in RE_SENS_CCCD.find_iter(t) {
@@ -460,7 +467,7 @@ pub(super) fn redact_tool(input: &Value, t: &str) -> Value {
                     end: m.end(),
                     priority: 5,
                     cat_key: "national_id",
-                    tag: "[SỐ GIẤY TỜ]",
+                    tag: "[ID]",
                 });
             }
         }
@@ -478,7 +485,7 @@ pub(super) fn redact_tool(input: &Value, t: &str) -> Value {
                     end: m.end(),
                     priority: 6,
                     cat_key: "phone",
-                    tag: "[SĐT]",
+                    tag: "[PHONE]",
                 });
             }
         }
@@ -492,22 +499,15 @@ pub(super) fn redact_tool(input: &Value, t: &str) -> Value {
             &RE_SENS_PASSPORT,
             8,
             "passport",
-            "[HỘ CHIẾU]",
+            "[PASSPORT]",
             &mut candidates,
         );
     }
     if has("tax_id") {
-        push_regex_spans(
-            t,
-            &RE_SENS_MST,
-            9,
-            "tax_id",
-            "[MÃ SỐ THUẾ]",
-            &mut candidates,
-        );
+        push_regex_spans(t, &RE_SENS_MST, 9, "tax_id", "[TAX_ID]", &mut candidates);
     }
     if has("money") {
-        push_regex_spans(t, &RE_SENS_MONEY, 10, "money", "[SỐ TIỀN]", &mut candidates);
+        push_regex_spans(t, &RE_SENS_MONEY, 10, "money", "[AMOUNT]", &mut candidates);
     }
 
     if !keywords.is_empty() {
@@ -533,7 +533,7 @@ pub(super) fn redact_tool(input: &Value, t: &str) -> Value {
                                 end: u[i + nlen - 1].orig_end,
                                 priority: 11,
                                 cat_key: "keyword",
-                                tag: "[TỪ KHÓA]",
+                                tag: "[KEYWORD]",
                             });
                             i += nlen;
                             continue;
@@ -548,7 +548,7 @@ pub(super) fn redact_tool(input: &Value, t: &str) -> Value {
                         end: start + part.len(),
                         priority: 11,
                         cat_key: "keyword",
-                        tag: "[TỪ KHÓA]",
+                        tag: "[KEYWORD]",
                     });
                 }
             }

@@ -140,14 +140,17 @@ pub fn execute(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolO
     if omni_utility_core::get(slug).is_none() {
         return Err(ToolError::new(
             ErrorCode::NotFound,
-            format!("không có tool `{slug}`"),
+            format!("unknown tool `{slug}`"),
         ));
     }
     let out = dispatch(slug, input, opts)?;
     let serialized = serde_json::to_vec(&out.result)
         .map_err(|e| ToolError::new(ErrorCode::Internal, format!("serialize: {e}")))?;
     if serialized.len() > opts.max_output_bytes {
-        return Err(ToolError::new(ErrorCode::TooLarge, "kết quả vượt giới hạn"));
+        return Err(ToolError::new(
+            ErrorCode::TooLarge,
+            "result exceeds maximum output size",
+        ));
     }
     let total_artifact_bytes: usize = out
         .artifacts
@@ -157,7 +160,7 @@ pub fn execute(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolO
     if total_artifact_bytes > opts.max_total_artifact_bytes {
         return Err(ToolError::new(
             ErrorCode::TooLarge,
-            "tổng dung lượng tệp đầu ra vượt giới hạn",
+            "total output artifact size exceeds limit",
         ));
     }
     Ok(out)
@@ -169,7 +172,7 @@ fn dispatch(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutp
     }
     Err(ToolError::new(
         ErrorCode::UnsupportedFormat,
-        format!("chưa có handler cho `{slug}`"),
+        format!("no handler registered for `{slug}`"),
     ))
 }
 

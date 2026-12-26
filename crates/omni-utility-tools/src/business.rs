@@ -66,20 +66,20 @@ fn schema_for(slug: &str, input: &Value) -> DocSchema {
     match slug {
         "quote-generator" => DocSchema {
             kind: "quote",
-            title: "BÁO GIÁ",
-            subtitle: "BẢNG CHÀO GIÁ SẢN PHẨM & DỊCH VỤ",
-            from_label: "Đơn vị báo giá",
-            to_label: "Khách hàng",
-            number_label: "Số báo giá",
-            date_label: "Ngày báo giá",
-            due_label: "Hiệu lực đến",
-            ref_label: "Dự án / Yêu cầu",
-            method_label: "Điều kiện giao nhận",
-            shipping_label: "Phí giao hàng / lắp đặt",
-            paid_label: "Đặt cọc dự kiến",
-            balance_label: "Còn lại",
-            total_label: "TỔNG GIÁ TRỊ BÁO GIÁ",
-            default_unit: "cái",
+            title: "QUOTATION",
+            subtitle: "PRODUCT & SERVICE PRICE QUOTE",
+            from_label: "Quoted By",
+            to_label: "Customer",
+            number_label: "Quote No.",
+            date_label: "Quote Date",
+            due_label: "Valid Until",
+            ref_label: "Project / Reference",
+            method_label: "Delivery Terms",
+            shipping_label: "Delivery / Setup Fee",
+            paid_label: "Estimated Deposit",
+            balance_label: "Balance Due",
+            total_label: "TOTAL QUOTED AMOUNT",
+            default_unit: "pcs",
             show_ship_to: false,
             show_prices: true,
             show_discount: true,
@@ -94,7 +94,7 @@ fn schema_for(slug: &str, input: &Value) -> DocSchema {
             show_packing_cols: false,
             show_stamp: false,
             show_hours_total: false,
-            signatures: &["Đại diện báo giá", "Xác nhận của khách hàng"],
+            signatures: &["Sales Representative", "Customer Acceptance"],
             footer_note: "",
         },
         "receipt-generator" => {
@@ -106,45 +106,41 @@ fn schema_for(slug: &str, input: &Value) -> DocSchema {
                     "receipt"
                 },
                 title: if is_payment_voucher {
-                    "PHIẾU CHI"
+                    "PAYMENT VOUCHER"
                 } else if circular_200 {
-                    "PHIẾU THU"
+                    "RECEIPT VOUCHER"
                 } else {
-                    "BIÊN LAI THU TIỀN"
+                    "RECEIPT"
                 },
                 subtitle: if circular_200 {
-                    "Ban hành theo Thông tư 200/2014/TT-BTC"
+                    "Issued under Circular 200/2014/TT-BTC"
                 } else {
-                    "XÁC NHẬN ĐÃ THANH TOÁN"
+                    "PAYMENT CONFIRMATION"
                 },
                 from_label: if is_payment_voucher {
-                    "Đơn vị chi tiền"
+                    "Payer Organization"
                 } else {
-                    "Đơn vị thu tiền"
+                    "Payee Organization"
                 },
-                to_label: if is_payment_voucher {
-                    "Người nhận tiền"
-                } else {
-                    "Người nộp tiền"
-                },
-                number_label: "Số chứng từ",
+                to_label: if is_payment_voucher { "Payee" } else { "Payer" },
+                number_label: "Voucher No.",
                 date_label: if is_payment_voucher {
-                    "Ngày chi"
+                    "Payment Date"
                 } else {
-                    "Ngày thu"
+                    "Receipt Date"
                 },
-                due_label: "Kỳ thanh toán",
-                ref_label: "Hóa đơn / ĐH liên quan",
-                method_label: "Hình thức thanh toán",
-                shipping_label: "Phí khác",
-                paid_label: "Số tiền đã thu",
-                balance_label: "Còn lại",
+                due_label: "Payment Period",
+                ref_label: "Related Invoice / Order",
+                method_label: "Payment Method",
+                shipping_label: "Other Fees",
+                paid_label: "Amount Received",
+                balance_label: "Balance",
                 total_label: if is_payment_voucher {
-                    "TỔNG SỐ TIỀN CHI"
+                    "TOTAL AMOUNT PAID"
                 } else {
-                    "TỔNG SỐ TIỀN ĐÃ THU"
+                    "TOTAL AMOUNT RECEIVED"
                 },
-                default_unit: "lần",
+                default_unit: "item",
                 show_ship_to: false,
                 show_prices: true,
                 show_discount: false,
@@ -161,34 +157,34 @@ fn schema_for(slug: &str, input: &Value) -> DocSchema {
                 show_hours_total: false,
                 signatures: if circular_200 {
                     &[
-                        "Thủ trưởng đơn vị",
-                        "Kế toán trưởng",
-                        "Người lập phiếu",
-                        "Người nộp / nhận",
-                        "Thủ quỹ",
+                        "Director",
+                        "Chief Accountant",
+                        "Prepared By",
+                        "Payer / Payee",
+                        "Cashier",
                     ]
                 } else {
-                    &["Người nộp tiền", "Người thu tiền / Thủ quỹ"]
+                    &["Payer", "Collector / Cashier"]
                 },
                 footer_note: "",
             }
         }
         "bill-generator" => DocSchema {
             kind: "bill",
-            title: "PHIẾU TÍNH TIỀN",
-            subtitle: "HÓA ĐƠN BÁN LẺ / DỊCH VỤ",
-            from_label: "Cửa hàng / Quán",
-            to_label: "Khách hàng",
-            number_label: "Số phiếu",
-            date_label: "Ngày giờ",
-            due_label: "Giờ ra",
-            ref_label: "Bàn / Quầy",
-            method_label: "Thanh toán",
-            shipping_label: "Phí phục vụ",
-            paid_label: "Khách đưa",
-            balance_label: "Tiền thừa trả khách",
-            total_label: "TỔNG THANH TOÁN",
-            default_unit: "phần",
+            title: "BILL",
+            subtitle: "RETAIL / SERVICE BILL",
+            from_label: "Store / Merchant",
+            to_label: "Customer",
+            number_label: "Bill No.",
+            date_label: "Date & Time",
+            due_label: "Time Out",
+            ref_label: "Table / Counter",
+            method_label: "Payment",
+            shipping_label: "Service Charge",
+            paid_label: "Cash Given",
+            balance_label: "Change Due",
+            total_label: "TOTAL DUE",
+            default_unit: "qty",
             show_ship_to: false,
             show_prices: true,
             show_discount: true,
@@ -203,25 +199,25 @@ fn schema_for(slug: &str, input: &Value) -> DocSchema {
             show_packing_cols: false,
             show_stamp: false,
             show_hours_total: false,
-            signatures: &["Thu ngân", "Khách hàng"],
-            footer_note: "Cảm ơn quý khách và hẹn gặp lại!",
+            signatures: &["Cashier", "Customer"],
+            footer_note: "Thank you for your business!",
         },
         "proforma-invoice-generator" => DocSchema {
             kind: "proforma",
-            title: "HÓA ĐƠN CHIẾU LỆ",
-            subtitle: "PROFORMA INVOICE — Chứng từ tạm tính, không có giá trị kê khai thuế",
-            from_label: "Bên bán (Seller / Exporter)",
-            to_label: "Bên mua (Buyer / Importer)",
-            number_label: "Số Proforma",
-            date_label: "Ngày phát hành",
-            due_label: "Hiệu lực đến",
-            ref_label: "Báo giá / Hợp đồng",
-            method_label: "Điều kiện / Phương thức",
-            shipping_label: "Cước vận chuyển",
-            paid_label: "Đặt cọc yêu cầu",
-            balance_label: "Còn lại khi giao hàng",
-            total_label: "TỔNG GIÁ TRỊ LÔ HÀNG",
-            default_unit: "chiếc",
+            title: "PROFORMA INVOICE",
+            subtitle: "Provisional estimate — not valid for tax filing",
+            from_label: "Seller / Exporter",
+            to_label: "Buyer / Importer",
+            number_label: "Proforma No.",
+            date_label: "Issue Date",
+            due_label: "Valid Until",
+            ref_label: "Quote / Contract",
+            method_label: "Terms / Method",
+            shipping_label: "Freight",
+            paid_label: "Required Deposit",
+            balance_label: "Balance on Delivery",
+            total_label: "TOTAL SHIPMENT VALUE",
+            default_unit: "pcs",
             show_ship_to: true,
             show_prices: true,
             show_discount: true,
@@ -236,25 +232,25 @@ fn schema_for(slug: &str, input: &Value) -> DocSchema {
             show_packing_cols: false,
             show_stamp: false,
             show_hours_total: false,
-            signatures: &["Đại diện Bên bán", "Xác nhận của Bên mua"],
+            signatures: &["Seller Representative", "Buyer Confirmation"],
             footer_note: "",
         },
         "purchase-order-generator" => DocSchema {
             kind: "purchase-order",
-            title: "ĐƠN ĐẶT HÀNG (PO)",
-            subtitle: "PURCHASE ORDER",
-            from_label: "Bên đặt hàng (Buyer)",
-            to_label: "Nhà cung cấp (Supplier)",
-            number_label: "Số PO",
-            date_label: "Ngày đặt hàng",
-            due_label: "Ngày giao dự kiến",
-            ref_label: "Tham chiếu báo giá",
-            method_label: "Đơn vị vận chuyển",
-            shipping_label: "Phí vận chuyển",
-            paid_label: "Tạm ứng PO",
-            balance_label: "Còn lại khi nghiệm thu",
-            total_label: "TỔNG GIÁ TRỊ ĐƠN HÀNG",
-            default_unit: "cái",
+            title: "PURCHASE ORDER",
+            subtitle: "PO — Formal order to supplier",
+            from_label: "Buyer",
+            to_label: "Supplier",
+            number_label: "PO No.",
+            date_label: "Order Date",
+            due_label: "Expected Delivery",
+            ref_label: "Quote Reference",
+            method_label: "Carrier",
+            shipping_label: "Shipping Fee",
+            paid_label: "PO Advance",
+            balance_label: "Balance on Acceptance",
+            total_label: "TOTAL ORDER VALUE",
+            default_unit: "pcs",
             show_ship_to: true,
             show_prices: true,
             show_discount: true,
@@ -269,25 +265,25 @@ fn schema_for(slug: &str, input: &Value) -> DocSchema {
             show_packing_cols: false,
             show_stamp: false,
             show_hours_total: false,
-            signatures: &["Bên đặt hàng (Buyer)", "Xác nhận Nhà cung cấp (Supplier)"],
+            signatures: &["Buyer", "Supplier Confirmation"],
             footer_note: "",
         },
         "credit-note-generator" => DocSchema {
             kind: "credit-note",
-            title: "GIẤY GHI CÓ",
-            subtitle: "CREDIT NOTE — Điều chỉnh giảm công nợ / hoàn trả",
-            from_label: "Đơn vị phát hành",
-            to_label: "Khách hàng",
-            number_label: "Số Credit Note",
-            date_label: "Ngày lập",
-            due_label: "Ngày áp dụng",
-            ref_label: "Số hóa đơn gốc",
-            method_label: "Hình thức bù trừ",
-            shipping_label: "Phí hoàn trả",
-            paid_label: "Đã hoàn",
-            balance_label: "Còn ghi có",
-            total_label: "TỔNG GIÁ TRỊ GHI CÓ",
-            default_unit: "cái",
+            title: "CREDIT NOTE",
+            subtitle: "Balance adjustment / refund notice",
+            from_label: "Issued By",
+            to_label: "Customer",
+            number_label: "Credit Note No.",
+            date_label: "Issue Date",
+            due_label: "Effective Date",
+            ref_label: "Original Invoice No.",
+            method_label: "Settlement Method",
+            shipping_label: "Return Fee",
+            paid_label: "Refunded",
+            balance_label: "Remaining Credit",
+            total_label: "TOTAL CREDIT AMOUNT",
+            default_unit: "pcs",
             show_ship_to: false,
             show_prices: true,
             show_discount: false,
@@ -302,25 +298,25 @@ fn schema_for(slug: &str, input: &Value) -> DocSchema {
             show_packing_cols: false,
             show_stamp: false,
             show_hours_total: false,
-            signatures: &["Đơn vị phát hành", "Khách hàng xác nhận"],
+            signatures: &["Issued By", "Customer Confirmation"],
             footer_note: "",
         },
         "packing-slip-generator" => DocSchema {
             kind: "packing-slip",
-            title: "PHIẾU ĐÓNG GÓI",
-            subtitle: "PACKING SLIP — Chứng từ kiểm đếm hàng hóa (không hiển thị giá)",
-            from_label: "Người gửi (Sender)",
-            to_label: "Người nhận (Recipient)",
-            number_label: "Số phiếu đóng gói",
-            date_label: "Ngày đóng gói",
-            due_label: "Ngày giao dự kiến",
-            ref_label: "Đơn hàng gốc",
-            method_label: "Đơn vị vận chuyển / Mã vận đơn",
+            title: "PACKING SLIP",
+            subtitle: "Shipment verification list (prices omitted)",
+            from_label: "Sender",
+            to_label: "Recipient",
+            number_label: "Packing Slip No.",
+            date_label: "Pack Date",
+            due_label: "Expected Delivery",
+            ref_label: "Order No.",
+            method_label: "Carrier / Tracking",
             shipping_label: "",
             paid_label: "",
             balance_label: "",
             total_label: "",
-            default_unit: "cái",
+            default_unit: "pcs",
             show_ship_to: true,
             show_prices: false,
             show_discount: false,
@@ -335,25 +331,25 @@ fn schema_for(slug: &str, input: &Value) -> DocSchema {
             show_packing_cols: true,
             show_stamp: false,
             show_hours_total: false,
-            signatures: &["Người đóng gói", "Đơn vị vận chuyển", "Người nhận kiểm đếm"],
+            signatures: &["Packed By", "Carrier", "Received By"],
             footer_note: "",
         },
         "expense-report-generator" => DocSchema {
             kind: "expense-report",
-            title: "BÁO CÁO CHI PHÍ",
-            subtitle: "BẢNG KÊ ĐỀ NGHỊ THANH TOÁN / HOÀN ỨNG",
-            from_label: "Người đề nghị (Claimant)",
-            to_label: "Đơn vị / Bộ phận phê duyệt",
-            number_label: "Số báo cáo",
-            date_label: "Ngày lập",
-            due_label: "Kỳ công tác",
-            ref_label: "Đợt / Dự án",
-            method_label: "Hình thức thanh toán",
+            title: "EXPENSE REPORT",
+            subtitle: "REIMBURSEMENT / ADVANCE SETTLEMENT STATEMENT",
+            from_label: "Claimant",
+            to_label: "Department / Approver",
+            number_label: "Report No.",
+            date_label: "Report Date",
+            due_label: "Expense Period",
+            ref_label: "Trip / Project",
+            method_label: "Payment Method",
             shipping_label: "",
-            paid_label: "Đã tạm ứng",
-            balance_label: "Đề nghị thanh toán thêm",
-            total_label: "TỔNG CHI PHÍ ĐÃ KÊ",
-            default_unit: "lần",
+            paid_label: "Advance Received",
+            balance_label: "Reimbursement Due",
+            total_label: "TOTAL EXPENSES CLAIMED",
+            default_unit: "item",
             show_ship_to: false,
             show_prices: true,
             show_discount: false,
@@ -369,37 +365,28 @@ fn schema_for(slug: &str, input: &Value) -> DocSchema {
             show_stamp: false,
             show_hours_total: false,
             signatures: if circular_200 {
-                &[
-                    "Người đề nghị (Creator)",
-                    "Kế toán kiểm tra (Checker)",
-                    "Thủ trưởng phê duyệt (Approver)",
-                    "Thủ quỹ",
-                ]
+                &["Requester", "Accounting Review", "Approver", "Cashier"]
             } else {
-                &[
-                    "Người đề nghị (Creator)",
-                    "Kế toán kiểm tra (Checker)",
-                    "Người phê duyệt (Approver)",
-                ]
+                &["Requester", "Accounting Review", "Approver"]
             },
             footer_note: "",
         },
         "hourly-invoice-generator" => DocSchema {
             kind: "invoice-hours",
-            title: "HÓA ĐƠN DỊCH VỤ THEO GIỜ",
+            title: "HOURLY INVOICE",
             subtitle: "TIMESHEET & HOURLY BILLING STATEMENT",
-            from_label: "Người cung cấp dịch vụ",
-            to_label: "Khách hàng",
-            number_label: "Số hóa đơn",
-            date_label: "Ngày lập",
-            due_label: "Hạn thanh toán",
-            ref_label: "Dự án / Hợp đồng",
-            method_label: "Hình thức thanh toán",
-            shipping_label: "Phí khác",
-            paid_label: "Đã tạm ứng",
-            balance_label: "Còn phải thanh toán",
-            total_label: "TỔNG CỘNG THANH TOÁN",
-            default_unit: "giờ",
+            from_label: "Service Provider",
+            to_label: "Customer",
+            number_label: "Invoice No.",
+            date_label: "Issue Date",
+            due_label: "Due Date",
+            ref_label: "Project / Contract",
+            method_label: "Payment Method",
+            shipping_label: "Other Fees",
+            paid_label: "Advance Paid",
+            balance_label: "Balance Due",
+            total_label: "TOTAL DUE",
+            default_unit: "h",
             show_ship_to: false,
             show_prices: true,
             show_discount: true,
@@ -414,25 +401,25 @@ fn schema_for(slug: &str, input: &Value) -> DocSchema {
             show_packing_cols: false,
             show_stamp: false,
             show_hours_total: true,
-            signatures: &["Người cung cấp dịch vụ", "Khách hàng xác nhận"],
+            signatures: &["Service Provider", "Customer Acceptance"],
             footer_note: "",
         },
         _ => DocSchema {
             kind: "invoice",
-            title: "HÓA ĐƠN BÁN HÀNG",
+            title: "INVOICE",
             subtitle: "SALES INVOICE",
-            from_label: "Bên bán (Seller)",
-            to_label: "Khách hàng (Buyer)",
-            number_label: "Số hóa đơn",
-            date_label: "Ngày lập",
-            due_label: "Hạn thanh toán",
-            ref_label: "Tham chiếu",
-            method_label: "Hình thức thanh toán",
-            shipping_label: "Phí vận chuyển",
-            paid_label: "Đã thanh toán",
-            balance_label: "Còn phải trả",
-            total_label: "TỔNG CỘNG",
-            default_unit: "cái",
+            from_label: "Seller",
+            to_label: "Buyer",
+            number_label: "Invoice No.",
+            date_label: "Issue Date",
+            due_label: "Due Date",
+            ref_label: "Reference",
+            method_label: "Payment Method",
+            shipping_label: "Shipping Fee",
+            paid_label: "Amount Paid",
+            balance_label: "Balance Due",
+            total_label: "TOTAL",
+            default_unit: "pcs",
             show_ship_to: true,
             show_prices: true,
             show_discount: true,
@@ -447,7 +434,7 @@ fn schema_for(slug: &str, input: &Value) -> DocSchema {
             show_packing_cols: false,
             show_stamp: false,
             show_hours_total: false,
-            signatures: &["Người lập / Bên bán", "Khách hàng"],
+            signatures: &["Prepared By / Seller", "Customer"],
             footer_note: "",
         },
     }
@@ -559,7 +546,7 @@ fn parse_items(input: &Value, schema: &DocSchema) -> Vec<LineItem> {
             .or_else(|| item.get("description"))
             .or_else(|| item.get("content"))
             .and_then(Value::as_str)
-            .unwrap_or("Hạng mục")
+            .unwrap_or("Item")
             .to_owned();
         let sku = item
             .get("sku")
@@ -576,7 +563,7 @@ fn parse_items(input: &Value, schema: &DocSchema) -> Vec<LineItem> {
             .get("category")
             .or_else(|| item.get("type"))
             .and_then(Value::as_str)
-            .unwrap_or("Chi phí chung")
+            .unwrap_or("General Expense")
             .to_owned();
         let qty = parse_item_f64(&item, &["qty", "quantity", "hours"], 1.0);
         let ordered_qty =
@@ -610,13 +597,13 @@ fn parse_items(input: &Value, schema: &DocSchema) -> Vec<LineItem> {
         out.push(LineItem {
             sku: "".to_owned(),
             date: "".to_owned(),
-            category: "Chi phí chung".to_owned(),
+            category: "General Expense".to_owned(),
             name: if schema.kind == "expense-report" {
-                "Khoản chi".to_owned()
+                "Expense".to_owned()
             } else if schema.kind == "packing-slip" {
-                "Kiện hàng tiêu chuẩn".to_owned()
+                "Standard Package".to_owned()
             } else {
-                "Dịch vụ".to_owned()
+                "Service".to_owned()
             },
             qty: 1.0,
             ordered_qty: 1.0,
@@ -788,7 +775,7 @@ fn build_context(slug: &str, input: &Value, default_date: &str) -> DocContext {
     .to_owned();
     let method = str_field(input, &["method", "payment_method", "carrier"])
         .unwrap_or(if schema.kind == "receipt" {
-            "Tiền mặt / Chuyển khoản"
+            "Cash / Bank Transfer"
         } else {
             ""
         })
@@ -820,11 +807,11 @@ fn build_context(slug: &str, input: &Value, default_date: &str) -> DocContext {
         ],
     )
     .unwrap_or(if schema.kind == "expense-report" {
-        "Nhân viên đề nghị"
+        "Employee Claimant"
     } else if schema.kind == "purchase-order" {
-        "Công ty đặt hàng"
+        "Purchasing Company"
     } else {
-        "Công ty của bạn"
+        "Your Company"
     })
     .to_owned();
     let from_addr = str_field(
@@ -864,11 +851,11 @@ fn build_context(slug: &str, input: &Value, default_date: &str) -> DocContext {
         ],
     )
     .unwrap_or(if schema.kind == "purchase-order" {
-        "Nhà cung cấp"
+        "Supplier"
     } else if schema.kind == "expense-report" {
-        "Phòng Kế toán / Ban Giám đốc"
+        "Accounting / Management"
     } else {
-        "Khách hàng"
+        "Customer"
     })
     .to_owned();
     let to_addr = str_field(
@@ -1147,7 +1134,7 @@ fn build_html(ctx: &DocContext) -> String {
     };
 
     let stamp_html = if s.show_stamp {
-        r#"<div class="stamp">ĐÃ THANH TOÁN</div>"#.to_owned()
+        r#"<div class="stamp">PAID</div>"#.to_owned()
     } else {
         String::new()
     };
@@ -1182,19 +1169,19 @@ fn build_html(ctx: &DocContext) -> String {
         ));
     }
     if !ctx.tracking.is_empty() {
-        meta_lines.push(format!("Mã vận đơn: {}", html_escape(&ctx.tracking)));
+        meta_lines.push(format!("Tracking No.: {}", html_escape(&ctx.tracking)));
     }
     if !ctx.box_info.is_empty() {
-        meta_lines.push(format!("Số kiện: {}", html_escape(&ctx.box_info)));
+        meta_lines.push(format!("Boxes: {}", html_escape(&ctx.box_info)));
     }
     if !ctx.dimensions.is_empty() {
-        meta_lines.push(format!("Kích thước: {}", html_escape(&ctx.dimensions)));
+        meta_lines.push(format!("Dimensions: {}", html_escape(&ctx.dimensions)));
     }
     if !ctx.reason.is_empty() {
-        meta_lines.push(format!("Lý do: {}", html_escape(&ctx.reason)));
+        meta_lines.push(format!("Reason: {}", html_escape(&ctx.reason)));
     }
     if !ctx.attached_docs.is_empty() {
-        meta_lines.push(format!("Kèm theo: {}", html_escape(&ctx.attached_docs)));
+        meta_lines.push(format!("Attachments: {}", html_escape(&ctx.attached_docs)));
     }
 
     let party_block = |label: &str,
@@ -1210,16 +1197,16 @@ fn build_html(ctx: &DocContext) -> String {
             html_escape(name)
         )];
         if !dept.is_empty() {
-            lines.push(format!("<div>Phòng ban: {}</div>", html_escape(dept)));
+            lines.push(format!("<div>Department: {}</div>", html_escape(dept)));
         }
         if !tax_id.is_empty() {
-            lines.push(format!("<div>MST: {}</div>", html_escape(tax_id)));
+            lines.push(format!("<div>Tax ID: {}</div>", html_escape(tax_id)));
         }
         if !addr.is_empty() {
-            lines.push(format!("<div>Địa chỉ: {}</div>", html_escape(addr)));
+            lines.push(format!("<div>Address: {}</div>", html_escape(addr)));
         }
         if !phone.is_empty() {
-            lines.push(format!("<div>SĐT: {}</div>", html_escape(phone)));
+            lines.push(format!("<div>Phone: {}</div>", html_escape(phone)));
         }
         if !email.is_empty() {
             lines.push(format!("<div>Email: {}</div>", html_escape(email)));
@@ -1247,7 +1234,7 @@ fn build_html(ctx: &DocContext) -> String {
     );
     let ship_card = if s.show_ship_to && !ctx.ship_to.is_empty() {
         format!(
-            r#"<div class="card" style="margin-top:12px"><div class="label">Địa chỉ giao nhận (Ship To)</div><div>{}</div></div>"#,
+            r#"<div class="card" style="margin-top:12px"><div class="label">Ship To</div><div>{}</div></div>"#,
             html_escape(&ctx.ship_to)
         )
     } else {
@@ -1255,7 +1242,7 @@ fn build_html(ctx: &DocContext) -> String {
     };
 
     let (thead, tbody) = if s.show_packing_cols {
-        let head = "<tr><th>STT</th><th>Mã hàng</th><th>Tên hàng hóa</th><th>ĐVT</th><th class=\"r\">SL đặt</th><th class=\"r\">SL giao</th><th class=\"r\">KL (kg)</th><th class=\"c\">Kiểm</th></tr>".to_owned();
+        let head = "<tr><th>#</th><th>SKU</th><th>Item</th><th>Unit</th><th class=\"r\">Ordered</th><th class=\"r\">Shipped</th><th class=\"r\">Wt (kg)</th><th class=\"c\">Check</th></tr>".to_owned();
         let body = ctx
             .items
             .iter()
@@ -1276,7 +1263,7 @@ fn build_html(ctx: &DocContext) -> String {
             .join("");
         (head, body)
     } else if s.show_category_col {
-        let head = "<tr><th>STT</th><th>Ngày chi</th><th>Loại chi phí</th><th>Nội dung chi</th><th class=\"r\">Số tiền</th></tr>".to_owned();
+        let head = "<tr><th>#</th><th>Date</th><th>Category</th><th>Description</th><th class=\"r\">Amount</th></tr>".to_owned();
         let body = ctx
             .items
             .iter()
@@ -1300,7 +1287,7 @@ fn build_html(ctx: &DocContext) -> String {
             .join("");
         (head, body)
     } else if s.show_date_col {
-        let head = "<tr><th>STT</th><th>Ngày làm</th><th>Nội dung công việc</th><th class=\"r\">Số giờ</th><th class=\"r\">Đơn giá/giờ</th><th class=\"r\">Thành tiền</th></tr>".to_owned();
+        let head = "<tr><th>#</th><th>Date</th><th>Description</th><th class=\"r\">Hours</th><th class=\"r\">Rate/hr</th><th class=\"r\">Amount</th></tr>".to_owned();
         let body = ctx
             .items
             .iter()
@@ -1321,7 +1308,7 @@ fn build_html(ctx: &DocContext) -> String {
             .join("");
         (head, body)
     } else if s.show_sku {
-        let head = "<tr><th>STT</th><th>Mã hàng</th><th>Mô tả hàng hóa</th><th>ĐVT</th><th class=\"r\">SL</th><th class=\"r\">Đơn giá</th><th class=\"r\">Thành tiền</th></tr>".to_owned();
+        let head = "<tr><th>#</th><th>SKU</th><th>Description</th><th>Unit</th><th class=\"r\">Qty</th><th class=\"r\">Unit Price</th><th class=\"r\">Amount</th></tr>".to_owned();
         let body = ctx
             .items
             .iter()
@@ -1342,7 +1329,7 @@ fn build_html(ctx: &DocContext) -> String {
             .join("");
         (head, body)
     } else {
-        let head = "<tr><th>STT</th><th>Hạng mục</th><th>ĐVT</th><th class=\"r\">SL</th><th class=\"r\">Đơn giá</th><th class=\"r\">Thành tiền</th></tr>".to_owned();
+        let head = "<tr><th>#</th><th>Item</th><th>Unit</th><th class=\"r\">Qty</th><th class=\"r\">Unit Price</th><th class=\"r\">Amount</th></tr>".to_owned();
         let body = ctx
             .items
             .iter()
@@ -1366,10 +1353,10 @@ fn build_html(ctx: &DocContext) -> String {
     let totals_html = if !s.show_prices {
         format!(
             r#"<div class="totals">
-<div><span>Tổng số mặt hàng</span><span>{}</span></div>
-<div><span>Tổng SL đặt</span><span>{}</span></div>
-<div><span>Tổng SL giao</span><span>{}</span></div>
-<div class="total"><span>Tổng trọng lượng</span><span>{} kg</span></div>
+<div><span>Total Items</span><span>{}</span></div>
+<div><span>Total Ordered</span><span>{}</span></div>
+<div><span>Total Shipped</span><span>{}</span></div>
+<div class="total"><span>Total Weight</span><span>{} kg</span></div>
 </div>"#,
             ctx.items.len(),
             fmt_num(ctx.total_ordered),
@@ -1380,19 +1367,19 @@ fn build_html(ctx: &DocContext) -> String {
         let mut t = String::from(r#"<div class="totals">"#);
         if s.show_hours_total {
             t.push_str(&format!(
-                "<div><span>Tổng số giờ</span><span>{} giờ</span></div>",
+                "<div><span>Total Hours</span><span>{} h</span></div>",
                 fmt_num(ctx.total_hours)
             ));
         }
         t.push_str(&format!(
-            "<div><span>Tạm tính</span><span>{}</span></div>",
+            "<div><span>Subtotal</span><span>{}</span></div>",
             money(ctx.subtotal, cur)
         ));
         if s.show_discount {
             let dlabel = if ctx.discount_is_amt {
-                "Chiết khấu".to_owned()
+                "Discount".to_owned()
             } else {
-                format!("Chiết khấu ({}%)", fmt_num(ctx.discount_val))
+                format!("Discount ({}%)", fmt_num(ctx.discount_val))
             };
             t.push_str(&format!(
                 "<div><span>{}</span><span>-{}</span></div>",
@@ -1402,7 +1389,7 @@ fn build_html(ctx: &DocContext) -> String {
         }
         if s.show_tax {
             t.push_str(&format!(
-                "<div><span>Thuế GTGT ({}%)</span><span>{}</span></div>",
+                "<div><span>VAT ({}%)</span><span>{}</span></div>",
                 fmt_num(ctx.tax_rate),
                 money(ctx.tax, cur)
             ));
@@ -1433,24 +1420,24 @@ fn build_html(ctx: &DocContext) -> String {
         }
         if s.show_cash_change && ctx.cash_given > 0.0 {
             t.push_str(&format!(
-                "<div><span>Khách đưa</span><span>{}</span></div><div><span><strong>Tiền thừa trả khách</strong></span><span><strong>{}</strong></span></div>",
+                "<div><span>Cash Given</span><span>{}</span></div><div><span><strong>Change Due</strong></span><span><strong>{}</strong></span></div>",
                 money(ctx.cash_given, cur),
                 money(ctx.change_due, cur)
             ));
         }
         if s.show_advance_refund {
             t.push_str(&format!(
-                "<div><span>Đã tạm ứng</span><span>{}</span></div>",
+                "<div><span>Advance Paid</span><span>{}</span></div>",
                 money(ctx.paid, cur)
             ));
             if ctx.refund_due > 0.0 {
                 t.push_str(&format!(
-                    r#"<div class="total"><span>Số tiền phải hoàn lại</span><span>{}</span></div>"#,
+                    r#"<div class="total"><span>Refund Due</span><span>{}</span></div>"#,
                     money(ctx.refund_due, cur)
                 ));
             } else {
                 t.push_str(&format!(
-                    r#"<div class="total"><span>Đề nghị thanh toán thêm</span><span>{}</span></div>"#,
+                    r#"<div class="total"><span>Reimbursement Due</span><span>{}</span></div>"#,
                     money(ctx.balance, cur)
                 ));
             }
@@ -1461,9 +1448,9 @@ fn build_html(ctx: &DocContext) -> String {
 
     let words_html = if !ctx.amount_in_words.is_empty() {
         let lbl = if s.show_advance_refund && ctx.refund_due > 0.0 {
-            "Số tiền phải hoàn lại (bằng chữ)"
+            "Refund due (in words)"
         } else {
-            "Số tiền bằng chữ"
+            "Amount in words"
         };
         format!(
             r#"<div class="words"><strong>{lbl}:</strong> <em>{}</em></div>"#,
@@ -1476,19 +1463,19 @@ fn build_html(ctx: &DocContext) -> String {
     let mut extras = String::new();
     if !ctx.bank_info.is_empty() {
         extras.push_str(&format!(
-            r#"<p><strong>Thông tin chuyển khoản:</strong> {}</p>"#,
+            r#"<p><strong>Bank Transfer Details:</strong> {}</p>"#,
             html_escape(&ctx.bank_info)
         ));
     }
     if !ctx.terms.is_empty() {
         extras.push_str(&format!(
-            r#"<p><strong>Điều khoản:</strong> {}</p>"#,
+            r#"<p><strong>Terms:</strong> {}</p>"#,
             html_escape(&ctx.terms)
         ));
     }
     if !ctx.notes.is_empty() {
         extras.push_str(&format!(
-            r#"<p class="muted"><strong>Ghi chú:</strong> {}</p>"#,
+            r#"<p class="muted"><strong>Notes:</strong> {}</p>"#,
             html_escape(&ctx.notes)
         ));
     }
@@ -1524,7 +1511,7 @@ fn build_html(ctx: &DocContext) -> String {
                 r#"<div style="height:44px"></div>"#
             };
             format!(
-                r#"<div class="sig"><div><strong>{}</strong></div><div class="muted" style="font-size:12px">(Ký, ghi rõ họ tên)</div>{body}</div>"#,
+                r#"<div class="sig"><div><strong>{}</strong></div><div class="muted" style="font-size:12px">(Signature &amp; printed name)</div>{body}</div>"#,
                 html_escape(label)
             )
         })
@@ -1532,14 +1519,14 @@ fn build_html(ctx: &DocContext) -> String {
         .join("");
 
     let footer_meta = if s.show_prices {
-        format!("Đơn vị tiền tệ: {}. ", html_escape(cur))
+        format!("Currency: {}. ", html_escape(cur))
     } else {
         String::new()
     };
 
     format!(
         r#"<!doctype html>
-<html lang="vi"><head><meta charset="utf-8"><title>{title} {number}</title>
+<html lang="en"><head><meta charset="utf-8"><title>{title} {number}</title>
 <style>
 body{{font-family:'Noto Sans',system-ui,sans-serif;color:#111827;max-width:860px;margin:28px auto;padding:0 24px;line-height:1.45;font-size:14px}}
 .top-bar{{height:6px;background:{accent};border-radius:3px;margin-bottom:18px}}
@@ -1576,7 +1563,7 @@ footer{{margin-top:32px;border-top:1px solid #e5e7eb;padding-top:10px;color:#6b7
 {words_html}
 {extras}
 <div class="sigs">{sigs_html}</div>
-<footer>{footer_meta}Tạo bởi Omni Utility.</footer>
+<footer>{footer_meta}Generated by Omni Utility.</footer>
 </body></html>"#,
         title = html_escape(&ctx.title),
         number = html_escape(&ctx.number),
@@ -1873,7 +1860,7 @@ fn build_pdf(ctx: &DocContext) -> Result<Vec<u8>> {
             1.1,
         );
         c.text_aligned(
-            "ĐÃ THANH TOÁN",
+            "PAID",
             8.5,
             PdfTextBox {
                 x: left_x,
@@ -1901,22 +1888,22 @@ fn build_pdf(ctx: &DocContext) -> Result<Vec<u8>> {
         meta_rows.push(format!("{}: {}", s.method_label, ctx.method));
     }
     if !ctx.tracking.is_empty() {
-        meta_rows.push(format!("Mã vận đơn: {}", ctx.tracking));
+        meta_rows.push(format!("Tracking No.: {}", ctx.tracking));
     }
     if !ctx.box_info.is_empty() {
-        meta_rows.push(format!("Số kiện: {}", ctx.box_info));
+        meta_rows.push(format!("Boxes: {}", ctx.box_info));
     }
     if !ctx.dimensions.is_empty() {
-        meta_rows.push(format!("Kích thước: {}", ctx.dimensions));
+        meta_rows.push(format!("Dimensions: {}", ctx.dimensions));
     }
     if !ctx.reason.is_empty() {
-        meta_rows.push(format!("Lý do: {}", ctx.reason));
+        meta_rows.push(format!("Reason: {}", ctx.reason));
     }
     if !ctx.attached_docs.is_empty() {
-        meta_rows.push(format!("Kèm theo: {}", ctx.attached_docs));
+        meta_rows.push(format!("Attachments: {}", ctx.attached_docs));
     }
     if s.show_prices {
-        meta_rows.push(format!("Tiền tệ: {}", ctx.currency));
+        meta_rows.push(format!("Currency: {}", ctx.currency));
     }
     let mut right_y = top_y - 3.0;
     for line in &meta_rows {
@@ -1951,16 +1938,16 @@ fn build_pdf(ctx: &DocContext) -> Result<Vec<u8>> {
             (name.to_owned(), false, 9.5),
         ];
         if !dept.is_empty() {
-            lines.push((format!("Phòng ban: {dept}"), false, 8.2));
+            lines.push((format!("Department: {dept}"), false, 8.2));
         }
         if !tax_id.is_empty() {
-            lines.push((format!("MST: {tax_id}"), false, 8.2));
+            lines.push((format!("Tax ID: {tax_id}"), false, 8.2));
         }
         if !addr.is_empty() {
-            lines.push((format!("Địa chỉ: {addr}"), false, 8.2));
+            lines.push((format!("Address: {addr}"), false, 8.2));
         }
         if !phone.is_empty() {
-            lines.push((format!("SĐT: {phone}"), false, 8.2));
+            lines.push((format!("Phone: {phone}"), false, 8.2));
         }
         if !email.is_empty() {
             lines.push((format!("Email: {email}"), false, 8.2));
@@ -2044,11 +2031,9 @@ fn build_pdf(ctx: &DocContext) -> Result<Vec<u8>> {
     c.y = box_bot - 4.0;
 
     if s.show_ship_to && !ctx.ship_to.is_empty() {
-        let ship_lines = c.metrics.wrap(
-            &format!("Địa chỉ giao nhận: {}", ctx.ship_to),
-            content_w - 6.0,
-            8.5,
-        );
+        let ship_lines = c
+            .metrics
+            .wrap(&format!("Ship To: {}", ctx.ship_to), content_w - 6.0, 8.5);
         let sh = ship_lines.len() as f32 * 4.2 + 4.0;
         let sb = c.y - sh;
         c.fill_rect(left_x, sb, content_w, sh, light_bg.clone());
@@ -2065,42 +2050,42 @@ fn build_pdf(ctx: &DocContext) -> Result<Vec<u8>> {
     let cols: Vec<ColSpec> = if s.show_packing_cols {
         vec![
             ColSpec {
-                title: "STT",
+                title: "#",
                 width_mm: 10.0,
                 align: Align::Center,
             },
             ColSpec {
-                title: "Mã hàng",
+                title: "SKU",
                 width_mm: 24.0,
                 align: Align::Left,
             },
             ColSpec {
-                title: "Tên hàng hóa",
+                title: "Item",
                 width_mm: 66.0,
                 align: Align::Left,
             },
             ColSpec {
-                title: "ĐVT",
+                title: "Unit",
                 width_mm: 16.0,
                 align: Align::Center,
             },
             ColSpec {
-                title: "SL đặt",
+                title: "Ordered",
                 width_mm: 18.0,
                 align: Align::Right,
             },
             ColSpec {
-                title: "SL giao",
+                title: "Shipped",
                 width_mm: 18.0,
                 align: Align::Right,
             },
             ColSpec {
-                title: "KL (kg)",
+                title: "Wt (kg)",
                 width_mm: 16.0,
                 align: Align::Right,
             },
             ColSpec {
-                title: "Kiểm",
+                title: "Check",
                 width_mm: 14.0,
                 align: Align::Center,
             },
@@ -2108,27 +2093,27 @@ fn build_pdf(ctx: &DocContext) -> Result<Vec<u8>> {
     } else if s.show_category_col {
         vec![
             ColSpec {
-                title: "STT",
+                title: "#",
                 width_mm: 10.0,
                 align: Align::Center,
             },
             ColSpec {
-                title: "Ngày chi",
+                title: "Date",
                 width_mm: 24.0,
                 align: Align::Left,
             },
             ColSpec {
-                title: "Loại chi phí",
+                title: "Category",
                 width_mm: 36.0,
                 align: Align::Left,
             },
             ColSpec {
-                title: "Nội dung chi",
+                title: "Description",
                 width_mm: 76.0,
                 align: Align::Left,
             },
             ColSpec {
-                title: "Số tiền",
+                title: "Amount",
                 width_mm: 36.0,
                 align: Align::Right,
             },
@@ -2136,32 +2121,32 @@ fn build_pdf(ctx: &DocContext) -> Result<Vec<u8>> {
     } else if s.show_date_col {
         vec![
             ColSpec {
-                title: "STT",
+                title: "#",
                 width_mm: 10.0,
                 align: Align::Center,
             },
             ColSpec {
-                title: "Ngày làm",
+                title: "Date",
                 width_mm: 24.0,
                 align: Align::Left,
             },
             ColSpec {
-                title: "Nội dung công việc",
+                title: "Description",
                 width_mm: 72.0,
                 align: Align::Left,
             },
             ColSpec {
-                title: "Số giờ",
+                title: "Hours",
                 width_mm: 18.0,
                 align: Align::Right,
             },
             ColSpec {
-                title: "Đơn giá/h",
+                title: "Rate/hr",
                 width_mm: 28.0,
                 align: Align::Right,
             },
             ColSpec {
-                title: "Thành tiền",
+                title: "Amount",
                 width_mm: 30.0,
                 align: Align::Right,
             },
@@ -2169,37 +2154,37 @@ fn build_pdf(ctx: &DocContext) -> Result<Vec<u8>> {
     } else if s.show_sku {
         vec![
             ColSpec {
-                title: "STT",
+                title: "#",
                 width_mm: 10.0,
                 align: Align::Center,
             },
             ColSpec {
-                title: "Mã hàng",
+                title: "SKU",
                 width_mm: 24.0,
                 align: Align::Left,
             },
             ColSpec {
-                title: "Mô tả hàng hóa",
+                title: "Description",
                 width_mm: 64.0,
                 align: Align::Left,
             },
             ColSpec {
-                title: "ĐVT",
+                title: "Unit",
                 width_mm: 16.0,
                 align: Align::Center,
             },
             ColSpec {
-                title: "SL",
+                title: "Qty",
                 width_mm: 14.0,
                 align: Align::Right,
             },
             ColSpec {
-                title: "Đơn giá",
+                title: "Unit Price",
                 width_mm: 26.0,
                 align: Align::Right,
             },
             ColSpec {
-                title: "Thành tiền",
+                title: "Amount",
                 width_mm: 28.0,
                 align: Align::Right,
             },
@@ -2207,32 +2192,32 @@ fn build_pdf(ctx: &DocContext) -> Result<Vec<u8>> {
     } else {
         vec![
             ColSpec {
-                title: "STT",
+                title: "#",
                 width_mm: 10.0,
                 align: Align::Center,
             },
             ColSpec {
-                title: "Hạng mục",
+                title: "Item",
                 width_mm: 82.0,
                 align: Align::Left,
             },
             ColSpec {
-                title: "ĐVT",
+                title: "Unit",
                 width_mm: 18.0,
                 align: Align::Center,
             },
             ColSpec {
-                title: "SL",
+                title: "Qty",
                 width_mm: 14.0,
                 align: Align::Right,
             },
             ColSpec {
-                title: "Đơn giá",
+                title: "Unit Price",
                 width_mm: 28.0,
                 align: Align::Right,
             },
             ColSpec {
-                title: "Thành tiền",
+                title: "Amount",
                 width_mm: 30.0,
                 align: Align::Right,
             },
@@ -2358,37 +2343,45 @@ fn build_pdf(ctx: &DocContext) -> Result<Vec<u8>> {
     let mut sum_rows: Vec<(String, String, bool)> = Vec::new();
     if !s.show_prices {
         sum_rows.push((
-            "Tổng số mặt hàng".to_owned(),
+            "Total Items".to_owned(),
             format!("{}", ctx.items.len()),
             false,
         ));
-        sum_rows.push(("Tổng SL đặt".to_owned(), fmt_num(ctx.total_ordered), false));
-        sum_rows.push(("Tổng SL giao".to_owned(), fmt_num(ctx.total_shipped), false));
         sum_rows.push((
-            "Tổng trọng lượng".to_owned(),
+            "Total Ordered".to_owned(),
+            fmt_num(ctx.total_ordered),
+            false,
+        ));
+        sum_rows.push((
+            "Total Shipped".to_owned(),
+            fmt_num(ctx.total_shipped),
+            false,
+        ));
+        sum_rows.push((
+            "Total Weight".to_owned(),
             format!("{} kg", fmt_num(ctx.total_weight_kg)),
             true,
         ));
     } else {
         if s.show_hours_total {
             sum_rows.push((
-                "Tổng số giờ".to_owned(),
-                format!("{} giờ", fmt_num(ctx.total_hours)),
+                "Total Hours".to_owned(),
+                format!("{} h", fmt_num(ctx.total_hours)),
                 false,
             ));
         }
-        sum_rows.push(("Tạm tính".to_owned(), money(ctx.subtotal, cur), false));
+        sum_rows.push(("Subtotal".to_owned(), money(ctx.subtotal, cur), false));
         if s.show_discount {
             let lbl = if ctx.discount_is_amt {
-                "Chiết khấu".to_owned()
+                "Discount".to_owned()
             } else {
-                format!("Chiết khấu ({}%)", fmt_num(ctx.discount_val))
+                format!("Discount ({}%)", fmt_num(ctx.discount_val))
             };
             sum_rows.push((lbl, format!("-{}", money(ctx.discount_amount, cur)), false));
         }
         if s.show_tax {
             sum_rows.push((
-                format!("Thuế GTGT ({}%)", fmt_num(ctx.tax_rate)),
+                format!("VAT ({}%)", fmt_num(ctx.tax_rate)),
                 money(ctx.tax, cur),
                 false,
             ));
@@ -2402,24 +2395,16 @@ fn build_pdf(ctx: &DocContext) -> Result<Vec<u8>> {
             sum_rows.push((s.balance_label.to_owned(), money(ctx.balance, cur), true));
         }
         if s.show_cash_change && ctx.cash_given > 0.0 {
-            sum_rows.push(("Khách đưa".to_owned(), money(ctx.cash_given, cur), false));
-            sum_rows.push((
-                "Tiền thừa trả khách".to_owned(),
-                money(ctx.change_due, cur),
-                true,
-            ));
+            sum_rows.push(("Cash Given".to_owned(), money(ctx.cash_given, cur), false));
+            sum_rows.push(("Change Due".to_owned(), money(ctx.change_due, cur), true));
         }
         if s.show_advance_refund {
-            sum_rows.push(("Đã tạm ứng".to_owned(), money(ctx.paid, cur), false));
+            sum_rows.push(("Advance Paid".to_owned(), money(ctx.paid, cur), false));
             if ctx.refund_due > 0.0 {
-                sum_rows.push((
-                    "Số tiền phải hoàn lại".to_owned(),
-                    money(ctx.refund_due, cur),
-                    true,
-                ));
+                sum_rows.push(("Refund Due".to_owned(), money(ctx.refund_due, cur), true));
             } else {
                 sum_rows.push((
-                    "Đề nghị thanh toán thêm".to_owned(),
+                    "Reimbursement Due".to_owned(),
                     money(ctx.balance, cur),
                     true,
                 ));
@@ -2458,9 +2443,9 @@ fn build_pdf(ctx: &DocContext) -> Result<Vec<u8>> {
 
     if !ctx.amount_in_words.is_empty() {
         let lbl = if s.show_advance_refund && ctx.refund_due > 0.0 {
-            "Số tiền phải hoàn lại (bằng chữ)"
+            "Refund due (in words)"
         } else {
-            "Số tiền bằng chữ"
+            "Amount in words"
         };
         let wlines = c.metrics.wrap(
             &format!("{lbl}: {}", ctx.amount_in_words),
@@ -2484,9 +2469,9 @@ fn build_pdf(ctx: &DocContext) -> Result<Vec<u8>> {
 
     // Bank / Terms / Notes
     for (prefix, val) in [
-        ("Thông tin chuyển khoản", &ctx.bank_info),
-        ("Điều khoản", &ctx.terms),
-        ("Ghi chú", &ctx.notes),
+        ("Bank Transfer Details", &ctx.bank_info),
+        ("Terms", &ctx.terms),
+        ("Notes", &ctx.notes),
     ] {
         if !val.is_empty() {
             let lines = c.metrics.wrap(&format!("{prefix}: {val}"), content_w, 8.5);
@@ -2542,7 +2527,7 @@ fn build_pdf(ctx: &DocContext) -> Result<Vec<u8>> {
                 dark.clone(),
             );
             c.text_aligned(
-                "(Ký, ghi rõ họ tên)",
+                "(Signature & printed name)",
                 7.5,
                 PdfTextBox {
                     x: sx,
@@ -2582,7 +2567,7 @@ fn build_pdf(ctx: &DocContext) -> Result<Vec<u8>> {
         }
     }
 
-    // Page footers ("Trang X / Y")
+    // Page footers ("Page X / Y")
     let total_pages = c.layers.len();
     for (idx, layer) in c.layers.iter().enumerate() {
         layer.set_outline_color(border.clone());
@@ -2596,13 +2581,13 @@ fn build_pdf(ctx: &DocContext) -> Result<Vec<u8>> {
         });
         layer.set_fill_color(muted.clone());
         layer.use_text(
-            format!("Tạo bởi Omni Utility  ·  {}", ctx.date),
+            format!("Generated by Omni Utility  ·  {}", ctx.date),
             7.5,
             Mm(left_x),
             Mm(10.5),
             &c.font,
         );
-        let page_str = format!("Trang {} / {total_pages}", idx + 1);
+        let page_str = format!("Page {} / {total_pages}", idx + 1);
         let pw = c.metrics.width_mm(&page_str, 7.5);
         layer.use_text(
             page_str,
@@ -2623,7 +2608,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
     if !SLUGS.contains(&slug) {
         return Err(ToolError::new(
             ErrorCode::NotFound,
-            format!("business handler không có `{slug}`"),
+            format!("business handler does not support `{slug}`"),
         ));
     }
     let default_date = effective_now_utc(opts).format("%Y-%m-%d").to_string();
@@ -2665,7 +2650,7 @@ mod tests {
         assert_eq!(out.result["prices_omitted"], true);
         let html = String::from_utf8_lossy(&out.artifacts[1].bytes);
         assert!(!html.contains("500.000"));
-        assert!(!html.contains("Đơn giá"));
+        assert!(!html.contains("Unit Price"));
         assert!(html.contains("SKU-1"));
         assert!(html.contains("☐"));
     }
@@ -2684,10 +2669,10 @@ mod tests {
         assert_eq!(exp.result["status"], "refund_company");
         assert_eq!(exp.result["refund_due"], 200000.0);
         let exp_html = String::from_utf8_lossy(&exp.artifacts[1].bytes);
-        assert!(exp_html.contains("Số tiền phải hoàn lại"));
-        assert!(exp_html.contains("Người đề nghị"));
-        assert!(exp_html.contains("Kế toán kiểm tra"));
-        assert!(exp_html.contains("Người phê duyệt"));
+        assert!(exp_html.contains("Refund Due"));
+        assert!(exp_html.contains("Requester"));
+        assert!(exp_html.contains("Accounting Review"));
+        assert!(exp_html.contains("Approver"));
 
         let po = run(
             "purchase-order-generator",
@@ -2696,8 +2681,8 @@ mod tests {
         )
         .expect("po");
         let po_html = String::from_utf8_lossy(&po.artifacts[1].bytes);
-        assert!(po_html.contains("Bên đặt hàng (Buyer)"));
-        assert!(po_html.contains("Nhà cung cấp (Supplier)"));
+        assert!(po_html.contains("Buyer"));
+        assert!(po_html.contains("Supplier"));
     }
 
     #[test]
@@ -2735,8 +2720,8 @@ mod tests {
         )
         .unwrap();
         let rec_html = String::from_utf8_lossy(&receipt.artifacts[1].bytes);
-        assert!(rec_html.contains("ĐÃ THANH TOÁN"));
-        assert!(rec_html.contains("Thủ quỹ"));
+        assert!(rec_html.contains("PAID"));
+        assert!(rec_html.contains("Cashier"));
 
         let bill = run(
             "bill-generator",

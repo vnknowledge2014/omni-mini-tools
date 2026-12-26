@@ -31,7 +31,7 @@ pub const DEFAULT_A2A_CONFIDENCE_THRESHOLD: f64 = 0.75;
 /// Default maximum LLM turns allowed inside A2A embedded-agent escalation.
 pub const DEFAULT_A2A_MAX_TURNS: usize = 8;
 
-const DEFAULT_A2A_SYSTEM_PROMPT: &str = "Bạn là trợ lý Omni Utility. Chỉ dùng 5 meta-tool `omni_utility_*`. Không bịa slug. Không truy cập mạng ngoài trực tiếp (`http-request` cần phê duyệt T1 riêng).";
+const DEFAULT_A2A_SYSTEM_PROMPT: &str = "You are the Omni Utility assistant. Use only the 5 `omni_utility_*` meta-tools. Do not invent slugs. Do not access the external network directly (`http-request` requires separate T1 approval).";
 
 /// In-process A2A text agent powered by Omni Utility's hybrid System-1 router, optional embedded
 /// multi-turn LLM loop, and sandboxed executor (`allow_fs = false`, T1 network tools blocked).
@@ -119,7 +119,7 @@ impl A2aTextAgentHandler for OmniUtilityA2aTextAgent {
                     &context_id,
                     &req.message.message_id,
                     A2aTaskState::Rejected,
-                    "Từ chối yêu cầu có dấu hiệu prompt injection / Request rejected due to prompt injection pattern",
+                    "Request rejected due to prompt injection pattern",
                 )));
             }
 
@@ -156,7 +156,7 @@ impl A2aTextAgentHandler for OmniUtilityA2aTextAgent {
                     &context_id,
                     &req.message.message_id,
                     "search",
-                    &format!("Tìm thấy {} công cụ cho `{}`", hits.len(), q.trim()),
+                    &format!("Found {} tools for `{}`", hits.len(), q.trim()),
                     &payload,
                 )
                 .map(Some);
@@ -171,7 +171,7 @@ impl A2aTextAgentHandler for OmniUtilityA2aTextAgent {
                         &context_id,
                         &req.message.message_id,
                         &normalized,
-                        &format!("Mô tả công cụ `{normalized}`"),
+                        &format!("Description of tool `{normalized}`"),
                         &payload,
                     )
                     .map(Some),
@@ -222,7 +222,7 @@ impl A2aTextAgentHandler for OmniUtilityA2aTextAgent {
                         &context_id,
                         &req.message.message_id,
                         &slug,
-                        &format!("Đã thực thi `{slug}`"),
+                        &format!("Executed `{slug}`"),
                         &payload,
                     )
                     .map(Some),
@@ -244,7 +244,7 @@ impl A2aTextAgentHandler for OmniUtilityA2aTextAgent {
                     &context_id,
                     &req.message.message_id,
                     A2aTaskState::Rejected,
-                    "Từ chối yêu cầu có dấu hiệu prompt injection / Request rejected due to prompt injection pattern",
+                    "Request rejected due to prompt injection pattern",
                 )));
             }
 
@@ -292,7 +292,7 @@ impl A2aTextAgentHandler for OmniUtilityA2aTextAgent {
                             &context_id,
                             &req.message.message_id,
                             &slug,
-                            &format!("Đã thực thi `{slug}` (confidence {:.2})", confidence),
+                            &format!("Executed `{slug}` (confidence {:.2})", confidence),
                             &payload,
                         )
                         .map(Some),
@@ -402,7 +402,7 @@ impl A2aTextAgentHandler for OmniUtilityA2aTextAgent {
                             .map(|e| scrub_a2a_error(e, &self.llm_providers))
                             .collect();
                         let summary = if res.answer.trim().is_empty() {
-                            format!("Hoàn thành qua {} ({})", res.provider, res.model)
+                            format!("Completed via {} ({})", res.provider, res.model)
                         } else {
                             res.answer.clone()
                         };
@@ -462,7 +462,7 @@ fn scrub_a2a_error(raw: &str, providers: &[ProviderConfig]) -> String {
 fn network_denied_error(slug: &str) -> ToolError {
     ToolError::new(
         ToolErrorCode::NetworkDenied,
-        format!("NETWORK_APPROVAL_REQUIRED: tool `{slug}` cần phê duyệt truy cập mạng"),
+        format!("NETWORK_APPROVAL_REQUIRED: tool `{slug}` requires network access approval"),
     )
 }
 
@@ -534,34 +534,31 @@ fn push_captured_artifacts(
         .ok_or_else(|| {
             ToolError::new(
                 ToolErrorCode::LimitExceeded,
-                "tổng kích thước artifact tràn giới hạn usize",
+                "total artifact size overflowed usize",
             )
         })?;
     let mut bytes_guard = artifact_bytes.lock().map_err(|_| {
         ToolError::new(
             ToolErrorCode::Internal,
-            "không thể khóa bộ đếm artifact A2A",
+            "failed to lock A2A artifact byte counter",
         )
     })?;
     let next_total = bytes_guard.checked_add(added).ok_or_else(|| {
         ToolError::new(
             ToolErrorCode::LimitExceeded,
-            "tổng kích thước artifact tràn giới hạn usize",
+            "total artifact size overflowed usize",
         )
     })?;
     if next_total > max_total_bytes {
         return Err(ToolError::new(
             ToolErrorCode::LimitExceeded,
             format!(
-                "tổng kích thước artifact vượt giới hạn {max_total_bytes} bytes (cần {next_total})"
+                "total artifact size exceeds limit of {max_total_bytes} bytes (needs {next_total})"
             ),
         ));
     }
     let mut arts_guard = artifacts.lock().map_err(|_| {
-        ToolError::new(
-            ToolErrorCode::Internal,
-            "không thể khóa bộ nhớ artifact A2A",
-        )
+        ToolError::new(ToolErrorCode::Internal, "failed to lock A2A artifact store")
     })?;
     *bytes_guard = next_total;
     arts_guard.extend(new_artifacts);
@@ -594,7 +591,7 @@ fn execute_a2a_meta_capturing(
                 .and_then(Value::as_str)
                 .map(str::trim)
                 .filter(|s| !s.is_empty())
-                .ok_or_else(|| ToolError::field("slug", "thiếu slug"))?;
+                .ok_or_else(|| ToolError::field("slug", "missing slug"))?;
             if is_network_slug(slug) {
                 return Err(network_denied_error(slug));
             }
@@ -615,12 +612,12 @@ fn execute_a2a_meta_capturing(
             let calls = args
                 .get("calls")
                 .and_then(Value::as_array)
-                .ok_or_else(|| ToolError::field("calls", "thiếu danh sách `calls` dạng mảng"))?;
+                .ok_or_else(|| ToolError::field("calls", "missing `calls` array"))?;
             if calls.len() > MAX_BATCH_SIZE {
                 return Err(ToolError::new(
                     ToolErrorCode::LimitExceeded,
                     format!(
-                        "batch vượt quá giới hạn tối đa {MAX_BATCH_SIZE} lệnh (nhận {})",
+                        "batch exceeds maximum limit of {MAX_BATCH_SIZE} calls (got {})",
                         calls.len()
                     ),
                 ));
@@ -678,7 +675,7 @@ fn execute_a2a_meta_capturing(
         }
         _ => Err(ToolError::new(
             ToolErrorCode::NotFound,
-            format!("meta-tool không tồn tại: {name}"),
+            format!("meta-tool does not exist: {name}"),
         )),
     }
 }
@@ -701,12 +698,12 @@ fn execute_a2a_task_capturing(
     let raw_steps = args
         .get("steps")
         .and_then(Value::as_array)
-        .ok_or_else(|| ToolError::field("steps", "thiếu danh sách `steps` dạng mảng"))?;
+        .ok_or_else(|| ToolError::field("steps", "missing `steps` array"))?;
     if raw_steps.len() > MAX_TASK_STEPS {
         return Err(ToolError::new(
             ToolErrorCode::LimitExceeded,
             format!(
-                "pipeline vượt quá giới hạn tối đa {MAX_TASK_STEPS} bước (nhận {})",
+                "pipeline exceeds maximum limit of {MAX_TASK_STEPS} steps (got {})",
                 raw_steps.len()
             ),
         ));
@@ -724,14 +721,14 @@ fn execute_a2a_task_capturing(
     for (idx, raw) in raw_steps.iter().enumerate() {
         let obj = raw
             .as_object()
-            .ok_or_else(|| ToolError::field("steps", format!("bước #{idx} phải là object")))?;
+            .ok_or_else(|| ToolError::field("steps", format!("step #{idx} must be an object")))?;
         let slug = obj
             .get("slug")
             .and_then(Value::as_str)
             .map(str::trim)
             .filter(|s| !s.is_empty())
             .ok_or_else(|| {
-                ToolError::field("slug", format!("bước #{idx} thiếu `slug` không rỗng"))
+                ToolError::field("slug", format!("step #{idx} is missing a non-empty `slug`"))
             })?
             .to_owned();
         if is_network_slug(&slug) {
@@ -744,7 +741,7 @@ fn execute_a2a_task_capturing(
                     .map(str::trim)
                     .filter(|s| !s.is_empty())
                     .ok_or_else(|| {
-                        ToolError::field("id", "`id` của bước phải là chuỗi không rỗng")
+                        ToolError::field("id", "step `id` must be a non-empty string")
                     })?;
                 if s == "prev"
                     || s == "step"
@@ -753,11 +750,14 @@ fn execute_a2a_task_capturing(
                 {
                     return Err(ToolError::field(
                         "id",
-                        format!("`id` bước không hợp lệ hoặc trùng từ khoá: `{s}`"),
+                        format!("invalid or reserved step `id`: `{s}`"),
                     ));
                 }
                 if !used_ids.insert(s.to_owned()) {
-                    return Err(ToolError::field("id", format!("trùng `id` bước: `{s}`")));
+                    return Err(ToolError::field(
+                        "id",
+                        format!("duplicate step `id`: `{s}`"),
+                    ));
                 }
                 s.to_owned()
             }
@@ -790,7 +790,7 @@ fn execute_a2a_task_capturing(
             Some(_) => {
                 return Err(ToolError::field(
                     "options",
-                    format!("bước `{id}`: `options` phải là object"),
+                    format!("step `{id}`: `options` must be an object"),
                 ));
             }
             None => None,
@@ -818,13 +818,13 @@ fn execute_a2a_task_capturing(
             let Some(&dep_idx) = id_to_idx.get(dep.as_str()) else {
                 return Err(ToolError::field(
                     "depends_on",
-                    format!("bước `{}` phụ thuộc vào `{dep}` không tồn tại", step.id),
+                    format!("step `{}` depends on non-existent `{dep}`", step.id),
                 ));
             };
             if dep_idx == idx {
                 return Err(ToolError::field(
                     "depends_on",
-                    format!("bước `{}` tự phụ thuộc vào chính nó", step.id),
+                    format!("step `{}` cannot depend on itself", step.id),
                 ));
             }
             if seen.insert(dep_idx) {
@@ -852,7 +852,7 @@ fn execute_a2a_task_capturing(
     if order.len() != steps.len() {
         return Err(ToolError::field(
             "depends_on",
-            "phát hiện chu trình (cycle) trong `depends_on` của `omni_utility_task`",
+            "cycle detected in `depends_on` of `omni_utility_task`",
         ));
     }
 
@@ -909,29 +909,29 @@ fn resolve_a2a_task_value(
         Value::String(raw) => {
             if let Some(expr) = raw.strip_prefix('$') {
                 if expr == "prev" {
-                    return prev_output
-                        .cloned()
-                        .ok_or_else(|| ToolError::invalid("`$prev` không hợp lệ ở bước đầu tiên"));
+                    return prev_output.cloned().ok_or_else(|| {
+                        ToolError::invalid("`$prev` is not valid on the first step")
+                    });
                 }
                 if let Some(rest) = expr.strip_prefix("prev/") {
                     let prev = prev_output.ok_or_else(|| {
-                        ToolError::invalid("`$prev` không hợp lệ ở bước đầu tiên")
+                        ToolError::invalid("`$prev` is not valid on the first step")
                     })?;
                     return prev
                         .pointer(&format!("/{rest}"))
                         .cloned()
-                        .ok_or_else(|| ToolError::invalid(format!("không tìm thấy `${expr}`")));
+                        .ok_or_else(|| ToolError::invalid(format!("`${expr}` not found")));
                 }
                 if let Some(after_step) = expr.strip_prefix("step.") {
                     if let Some((id, ptr_rest)) = after_step.split_once('/') {
                         let target = step_outputs.get(id).ok_or_else(|| {
-                            ToolError::invalid(format!("bước `{id}` chưa chạy hoặc không tồn tại"))
+                            ToolError::invalid(format!("step `{id}` has not run or does not exist"))
                         })?;
                         return target
                             .pointer(&format!("/{ptr_rest}"))
                             .cloned()
                             .ok_or_else(|| {
-                                ToolError::invalid(format!("không tìm thấy `/{ptr_rest}` ở `{id}`"))
+                                ToolError::invalid(format!("`/{ptr_rest}` not found in `{id}`"))
                             });
                     }
                     if let Some(target) = step_outputs.get(after_step) {
@@ -941,19 +941,19 @@ fn resolve_a2a_task_value(
                 if let Some((id, ptr_rest)) = expr.split_once('/') {
                     if declared_ids.contains(id) {
                         let target = step_outputs.get(id).ok_or_else(|| {
-                            ToolError::invalid(format!("bước `{id}` chưa chạy hoặc không tồn tại"))
+                            ToolError::invalid(format!("step `{id}` has not run or does not exist"))
                         })?;
                         return target
                             .pointer(&format!("/{ptr_rest}"))
                             .cloned()
                             .ok_or_else(|| {
-                                ToolError::invalid(format!("không tìm thấy `/{ptr_rest}` ở `{id}`"))
+                                ToolError::invalid(format!("`/{ptr_rest}` not found in `{id}`"))
                             });
                     }
                 }
                 if declared_ids.contains(expr) {
                     return step_outputs.get(expr).cloned().ok_or_else(|| {
-                        ToolError::invalid(format!("bước `{expr}` chưa chạy hoặc không tồn tại"))
+                        ToolError::invalid(format!("step `{expr}` has not run or does not exist"))
                     });
                 }
             }

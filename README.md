@@ -13,7 +13,7 @@ Bộ **522 công cụ tiện ích Rust native** do **Infinite Agent Labs** thi�
 | Gateway | `omni-utility-server` đa chế độ (`EmbeddedGateway`, `TransportModeController`, `/graphql`, `/mcp`, `/a2a`, `/ag-ui`, `/artifacts/{id}/{filename}`, `--stdio`; mặc định bật `ipc`, `cua`, `federation-peer`, `s1`) |
 | Bảo mật & Policy | Cedar (`configs/policies/`), `allow_fs` gating (SEC-C1), `EgressGuard` + `gap-net` SSRF block (SEC-C2), SEC-C3 path traversal guard, SEC-C4 redaction nội dung PDF |
 | Agent | 5 meta-tool (có `omni_utility_task` DAG thật) + `EmbeddedAgent` + **20 AI provider/gateway presets** (Ollama Local/Cloud `gemma4:31b-cloud`, OpenAI, Anthropic, Google Gemini native, OpenRouter, LiteLLM, 9Router, Cloudflare AI Gateway, Vercel AI Gateway, Azure OpenAI, Groq, DeepSeek, Mistral, xAI, Together, Fireworks, vLLM, LM Studio, llama.cpp; fallback chain `providers.toml`) + router VI/EN + System-1 `MEM_CACHE` & `gap-models` + **Laya / Vega-U / `LayaCandle` / Jev / Gemini Decisions** (`gap-s1`) + `A2aTextAgentHandler` (tùy chọn `OMNI_UTILITY_A2A_LLM=1`, `allow_fs = false`) + `Query.gap.decide` |
-| Selftest | **521/521 PASS**, 0 FAIL, 248 artifact (`http-request` chặn SSRF `NETWORK_DENIED`, `154` OK / `367` expected error / `0` internal/panic; mốc 521 tool 2026-12-23) — [báo cáo 2026-12-23](docs/reports/521-tool-selftest.md) |
+| Selftest | **522/522 PASS**, 0 FAIL, 254 artifact, 44.1s measured (`http-request` chặn SSRF `NETWORK_DENIED`, `154` OK / `368` expected error / `0` internal/panic; 2026-12-26) — [báo cáo 2026-12-26](docs/reports/522-tool-selftest.md) |
 | Kiểm thử workspace | **196 passed, 0 failed, 0 ignored** (`cargo test --workspace`) |
 | AI Providers & System-1 | `omni-utility providers [list\|check] [--json]`; mẫu [`configs/providers.example.toml`](configs/providers.example.toml) (`api_key_env` only, cấm plaintext secret); Ollama local & cloud `gemma4:31b-cloud`; embeddings `embeddinggemma-2:740m` / `openai_compatible`; Laya S1 `laya_serve`/`vega`, `laya_candle` offline, `jev_lts`, `gemini_decisions` |
 | GAP | v2.0.1 commit `d39280a` (trên tag `v2.0.1` `21f113f`; latest `origin/main`, `M21` + `M20 r7–r12` + `fips204 0.5.2` + declarative `unix`/`stdio`/`ssh` local peers) |
@@ -49,7 +49,7 @@ Yêu cầu:
 # Chạy tool, ghi artifact an toàn (allow_fs: true ở local CLI, SEC-C3 sanitize)
 ./target/release/omni-utility run word-counter --input '{"text":"Xin chào thế giới"}'
 ./target/release/omni-utility run qr-generator --input '{"text":"https://example.com","size":512}' --out /tmp/out
-./target/release/omni-utility run pro-qr-generator --input '{"url":"https://infiniteagentlabs.com","utm_source":"print","preset":"adobe-modern","dot_style":"fluid","marker_border":"leaf","marker_center":"circle","gradient_type":"linear","gradient_colors":["#2563EB","#7C3AED"],"logo_icon":"star","frame":"bottom-banner","frame_text":"QUÉT MÃ NGAY","formats":["all"]}' --out /tmp/out
+./target/release/omni-utility run pro-qr-generator --input '{"url":"https://infiniteagentlabs.com","utm_source":"print","preset":"adobe-modern","dot_style":"fluid","marker_border":"leaf","marker_center":"circle","gradient_type":"linear","gradient_colors":["#2563EB","#7C3AED"],"logo_icon":"star","frame":"bottom-banner","frame_text":"SCAN ME","formats":["all"]}' --out /tmp/out
 ./target/release/omni-utility batch --file calls.json
 
 # AI providers & gateways (20 presets + fallback chain; cấu hình mẫu: configs/providers.example.toml)

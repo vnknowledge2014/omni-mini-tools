@@ -1,40 +1,40 @@
-# Danh mục: Mạng xã hội (`social`)
+# Category: Social (`social`)
 
-Tổng số lượt gắn công cụ: **34** (Omni Utility — Infinite Agent Labs).
+Total tool assignments: **34** (Omni Utility — Infinite Agent Labs).
 
-| Slug | Tên | GAP field |
+| Slug | Name | GAP field |
 |---|---|---|
-| [annotate-image](../tools/image/annotate-image.md) | Thêm chú thích ảnh | `annotate_image` |
-| [avatar-generator](../tools/social/avatar-generator.md) | Tạo ảnh đại diện | `avatar_generator` |
-| [bold-unicode-text](../tools/text/bold-unicode-text.md) | Tạo chữ in đậm | `bold_unicode_text` |
-| [bubble-unicode-text](../tools/text/bubble-unicode-text.md) | Tạo chữ bong bóng | `bubble_unicode_text` |
-| [caption-formatter](../tools/social/caption-formatter.md) | Định dạng caption | `caption_formatter` |
-| [clean-url](../tools/developer/clean-url.md) | Làm sạch đường link | `clean_url` |
-| [code-snapshot](../tools/developer/code-snapshot.md) | Chụp ảnh mã nguồn | `code_snapshot` |
-| [extract-hashtags](../tools/text/extract-hashtags.md) | Lọc hashtag | `extract_hashtags` |
-| [extract-mentions](../tools/text/extract-mentions.md) | Lọc @mention | `extract_mentions` |
-| [fancy-text-generator](../tools/text/fancy-text-generator.md) | Tạo chữ kiểu đẹp | `fancy_text_generator` |
-| [hashtag-generator](../tools/social/hashtag-generator.md) | Tạo hashtag từ từ khóa | `hashtag_generator` |
-| [instagram-line-breaks](../tools/social/instagram-line-breaks.md) | Giữ xuống dòng Instagram | `instagram_line_breaks` |
-| [instagram-post-image](../tools/social/instagram-post-image.md) | Ảnh bài đăng Instagram | `instagram_post_image` |
-| [instagram-story-image](../tools/social/instagram-story-image.md) | Ảnh story Instagram | `instagram_story_image` |
-| [italic-unicode-text](../tools/text/italic-unicode-text.md) | Tạo chữ in nghiêng | `italic_unicode_text` |
-| [linkedin-banner-image](../tools/social/linkedin-banner-image.md) | Ảnh bìa LinkedIn | `linkedin_banner_image` |
-| [linkedin-post-image](../tools/social/linkedin-post-image.md) | Ảnh bài đăng LinkedIn | `linkedin_post_image` |
-| [meme-generator](../tools/image/meme-generator.md) | Tạo ảnh meme | `meme_generator` |
-| [og-image-generator](../tools/developer/og-image-generator.md) | Tạo ảnh Open Graph | `og_image_generator` |
-| [pro-qr-generator](../tools/utilities/pro-qr-generator.md) | Tạo mã QR chuyên nghiệp | `pro_qr_generator` |
-| [qr-generator](../tools/utilities/qr-generator.md) | Tạo mã QR | `qr_generator` |
-| [script-unicode-text](../tools/text/script-unicode-text.md) | Tạo chữ viết tay | `script_unicode_text` |
-| [small-caps-text](../tools/text/small-caps-text.md) | Tạo chữ hoa nhỏ | `small_caps_text` |
-| [social-character-counter](../tools/social/social-character-counter.md) | Đếm ký tự mạng xã hội | `social_character_counter` |
-| [social-image-designer](../tools/social/social-image-designer.md) | Thiết kế ảnh mạng xã hội | `social_image_designer` |
-| [social-image-resizer](../tools/social/social-image-resizer.md) | Đổi cỡ ảnh mạng xã hội | `social_image_resizer` |
-| [strikethrough-text](../tools/text/strikethrough-text.md) | Tạo chữ gạch ngang | `strikethrough_text` |
-| [thread-splitter](../tools/social/thread-splitter.md) | Chia bài thành thread | `thread_splitter` |
-| [upside-down-text](../tools/text/upside-down-text.md) | Tạo chữ lộn ngược | `upside_down_text` |
-| [utm-link-builder](../tools/developer/utm-link-builder.md) | Tạo link UTM | `utm_link_builder` |
-| [x-banner-image](../tools/social/x-banner-image.md) | Ảnh bìa X (Twitter) | `x_banner_image` |
-| [x-post-image](../tools/social/x-post-image.md) | Ảnh bài đăng X (Twitter) | `x_post_image` |
-| [youtube-channel-banner](../tools/social/youtube-channel-banner.md) | Ảnh bìa kênh YouTube | `youtube_channel_banner` |
-| [youtube-thumbnail](../tools/social/youtube-thumbnail.md) | Thumbnail YouTube | `youtube_thumbnail` |
+| [annotate-image](../tools/image/annotate-image.md) | Annotate Image | `annotate_image` |
+| [avatar-generator](../tools/social/avatar-generator.md) | Avatar Generator | `avatar_generator` |
+| [bold-unicode-text](../tools/text/bold-unicode-text.md) | Bold Unicode Text | `bold_unicode_text` |
+| [bubble-unicode-text](../tools/text/bubble-unicode-text.md) | Bubble Unicode Text | `bubble_unicode_text` |
+| [caption-formatter](../tools/social/caption-formatter.md) | Caption Formatter | `caption_formatter` |
+| [clean-url](../tools/developer/clean-url.md) | Clean URL | `clean_url` |
+| [code-snapshot](../tools/developer/code-snapshot.md) | Code Snapshot | `code_snapshot` |
+| [extract-hashtags](../tools/text/extract-hashtags.md) | Extract Hashtags | `extract_hashtags` |
+| [extract-mentions](../tools/text/extract-mentions.md) | Extract Mentions | `extract_mentions` |
+| [fancy-text-generator](../tools/text/fancy-text-generator.md) | Fancy Text Generator | `fancy_text_generator` |
+| [hashtag-generator](../tools/social/hashtag-generator.md) | Hashtag Generator | `hashtag_generator` |
+| [instagram-line-breaks](../tools/social/instagram-line-breaks.md) | Instagram Line Breaks | `instagram_line_breaks` |
+| [instagram-post-image](../tools/social/instagram-post-image.md) | Instagram Post Image | `instagram_post_image` |
+| [instagram-story-image](../tools/social/instagram-story-image.md) | Instagram Story Image | `instagram_story_image` |
+| [italic-unicode-text](../tools/text/italic-unicode-text.md) | Italic Unicode Text | `italic_unicode_text` |
+| [linkedin-banner-image](../tools/social/linkedin-banner-image.md) | LinkedIn Banner Image | `linkedin_banner_image` |
+| [linkedin-post-image](../tools/social/linkedin-post-image.md) | LinkedIn Post Image | `linkedin_post_image` |
+| [meme-generator](../tools/image/meme-generator.md) | Meme Generator | `meme_generator` |
+| [og-image-generator](../tools/developer/og-image-generator.md) | Open Graph Image Generator | `og_image_generator` |
+| [pro-qr-generator](../tools/utilities/pro-qr-generator.md) | Pro QR Generator | `pro_qr_generator` |
+| [qr-generator](../tools/utilities/qr-generator.md) | QR Generator | `qr_generator` |
+| [script-unicode-text](../tools/text/script-unicode-text.md) | Script Unicode Text | `script_unicode_text` |
+| [small-caps-text](../tools/text/small-caps-text.md) | Small Caps Text | `small_caps_text` |
+| [social-character-counter](../tools/social/social-character-counter.md) | Social Character Counter | `social_character_counter` |
+| [social-image-designer](../tools/social/social-image-designer.md) | Social Image Designer | `social_image_designer` |
+| [social-image-resizer](../tools/social/social-image-resizer.md) | Social Image Resizer | `social_image_resizer` |
+| [strikethrough-text](../tools/text/strikethrough-text.md) | Strikethrough Text | `strikethrough_text` |
+| [thread-splitter](../tools/social/thread-splitter.md) | Thread Splitter | `thread_splitter` |
+| [upside-down-text](../tools/text/upside-down-text.md) | Upside Down Text | `upside_down_text` |
+| [utm-link-builder](../tools/developer/utm-link-builder.md) | UTM Link Builder | `utm_link_builder` |
+| [x-banner-image](../tools/social/x-banner-image.md) | X (Twitter) Banner Image | `x_banner_image` |
+| [x-post-image](../tools/social/x-post-image.md) | X (Twitter) Post Image | `x_post_image` |
+| [youtube-channel-banner](../tools/social/youtube-channel-banner.md) | YouTube Channel Banner | `youtube_channel_banner` |
+| [youtube-thumbnail](../tools/social/youtube-thumbnail.md) | YouTube Thumbnail | `youtube_thumbnail` |

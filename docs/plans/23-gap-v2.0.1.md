@@ -1,6 +1,6 @@
 # GraphProtocol integration & pin — v2.0.1 (`d39280a`)
 
-Cập nhật: 2026-12-23.
+Cập nhật: 2026-12-26 (toàn bộ catalog/CLI/server/lỗi công cụ tiếng Anh + selftest 522/522 PASS trên nền GAP v2.0.1 `d39280a`).
 
 > Tài liệu trước đó: [GAP v1.5.1](22-gap-v1.5.1.md) (`8c01842`, milestone `M20`) · [GAP v1.5.0](21-gap-v1.5.0.md) (`735dd86`, milestone `M19`) · [GAP v1.4.1](20-gap-v1.4.1.md) (`01fd2e6`, milestone `M18`) · [GAP v1.4.0](19-gap-v1.4.0.md) (`78d355d`, milestone `M17`) · [GAP v1.3.0](07-gap-v1.3.0.md) (`ee23f7a`, milestone `M16`).
 

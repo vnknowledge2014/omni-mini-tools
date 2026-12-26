@@ -596,7 +596,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 Vec::new()
             };
             if files.is_empty() {
-                return Err(ToolError::field("files", "cần danh sách ảnh"));
+                return Err(ToolError::field("files", "image list is required"));
             }
             let mut artifacts = Vec::new();
             let mut warnings = Vec::new();
@@ -628,7 +628,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                         return Err(e);
                     }
                     Err(_) => {
-                        warnings.push(format!("ảnh {i} không đọc được"));
+                        warnings.push(format!("image {i} could not be read"));
                         continue;
                     }
                 };
@@ -1355,14 +1355,16 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 return Ok(ToolOutput {
                     result: json!({"width": img.width(), "height": img.height(), "captured": false}),
                     artifacts: vec![artifact],
-                    warnings: vec!["Ảnh do client cung cấp; native không tự mở webcam".to_owned()],
+                    warnings: vec![
+                        "Image supplied by client; native CLI does not open a webcam".to_owned(),
+                    ],
                 });
             }
             Err(ToolError::new(
                 ErrorCode::UnsupportedFormat,
-                "native CLI không mở webcam; cần client gửi ảnh",
+                "native CLI does not open a webcam; client must supply an image",
             )
-            .hint("Dùng `path`/`file_base64` để xử lý ảnh đã chụp."))
+            .hint("Use `path`/`file_base64` to process a captured image."))
         }
         "images-to-gif" | "extract-gif-frames" => {
             if slug == "extract-gif-frames" {
@@ -1414,7 +1416,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 .cloned()
                 .unwrap_or_default();
             if frames.is_empty() {
-                return Err(ToolError::field("files", "cần ít nhất một ảnh"));
+                return Err(ToolError::field("files", "at least one image is required"));
             }
             let default_delay = if let Some(ms) = input.get("delay_ms").and_then(Value::as_u64) {
                 (ms / 10).clamp(1, 65535) as u16
@@ -1470,7 +1472,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
             if tw == 0 || th == 0 || tw > 4096 || th > 4096 {
                 return Err(ToolError::new(
                     ErrorCode::TooLarge,
-                    "kích thước khung GIF phải nằm trong 1..=4096",
+                    "GIF frame dimensions must be in 1..=4096",
                 ));
             }
             let mut buf = Vec::new();

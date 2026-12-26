@@ -124,7 +124,7 @@ pub fn build_ngc_connector(
     let normalized = raw.to_ascii_lowercase();
     OmniUtilityBranchConnector::for_module(&normalized, artifact_store, redactor).map_err(|_| {
         format!(
-            "module NGC không hợp lệ `{raw}` (chọn một trong: {})",
+            "invalid NGC module `{raw}` (choose one of: {})",
             NGC_VALID_MODULES.join(", ")
         )
     })
@@ -141,7 +141,7 @@ pub fn build_ngc_connector_default(
     prefer_cwd: bool,
 ) -> Result<OmniUtilityBranchConnector, String> {
     let store = open_ngc_artifact_store(explicit_blob_dir, prefer_cwd)
-        .map_err(|err| format!("không thể mở thư mục artifact NGC: {err}"))?;
+        .map_err(|err| format!("failed to open NGC artifact directory: {err}"))?;
     build_ngc_connector(module, store, Arc::new(Redactor::default()))
 }
 

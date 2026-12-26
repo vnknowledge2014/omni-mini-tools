@@ -188,7 +188,7 @@ const PRESETS: &[QrPreset] = &[
         gradient_colors: &[],
         gradient_angle: 135.0,
         frame: "card",
-        frame_text: "QUÉT MÃ",
+        frame_text: "SCAN ME",
         frame_color: Some("#0F172A"),
     },
     QrPreset {
@@ -204,7 +204,7 @@ const PRESETS: &[QrPreset] = &[
         gradient_colors: &[],
         gradient_angle: 135.0,
         frame: "bottom-banner",
-        frame_text: "XEM MENU",
+        frame_text: "VIEW MENU",
         frame_color: Some("#451A03"),
     },
     QrPreset {
@@ -363,39 +363,39 @@ pub fn run(input: &Value, opts: &ExecuteOptions) -> Result<ToolOutput> {
     if contrast_ratio < 3.0 {
         score -= 45;
         warnings.push(format!(
-            "Độ tương phản quá thấp ({contrast_ratio:.2}:1 < 3.0:1); nên dùng màu tối trên nền sáng."
+            "Very low contrast ({contrast_ratio:.2}:1 < 3.0:1); use a dark foreground on a light background."
         ));
     } else if contrast_ratio < 4.5 {
         score -= 20;
         warnings.push(format!(
-            "Độ tương phản trung bình ({contrast_ratio:.2}:1 < 4.5:1); nên tăng độ tương phản để quét ổn định hơn."
+            "Moderate contrast ({contrast_ratio:.2}:1 < 4.5:1); increase contrast for more reliable scanning."
         ));
     }
     if is_inverted {
         score -= 15;
         warnings.push(
-            "Mã QR đang đảo màu (sáng trên nền tối); một số máy quét cũ có thể không đọc được."
+            "QR code is inverted (light foreground on dark background); some older scanners may fail to read it."
                 .to_owned(),
         );
     }
     if cfg.margin < 4 {
         score -= 15;
         warnings.push(format!(
-            "Quiet zone nhỏ (`margin={}` < 4 module); chuẩn ISO/IEC 18004 khuyến nghị tối thiểu 4.",
+            "Quiet zone is small (`margin={}` < 4 modules); ISO/IEC 18004 recommends at least 4.",
             cfg.margin
         ));
     }
     if logo.is_some() && cfg.logo_scale > 0.24 {
         score -= 15;
         warnings.push(format!(
-            "Logo khá lớn (`logo_scale={:.2}` > 0.24); nên giảm về khoảng 0.18–0.22 để đảm bảo tỷ lệ quét.",
+            "Logo is relatively large (`logo_scale={:.2}` > 0.24); reduce it to 0.18–0.22 for reliable scanning.",
             cfg.logo_scale
         ));
     }
     if logo.is_some() && ec_label != "H" {
         score -= 25;
         warnings.push(format!(
-            "Có logo nhưng mức sửa lỗi là `{ec_label}` (< `H`); khuyến nghị dùng `ec_level: \"H\"` (30%)."
+            "Logo is present with error correction `{ec_label}` (< `H`); `ec_level: \"H\"` (30%) is recommended."
         ));
     }
 
@@ -407,12 +407,13 @@ pub fn run(input: &Value, opts: &ExecuteOptions) -> Result<ToolOutput> {
     if verify_scan && !verified_scannable {
         score -= 35;
         warnings.push(
-            "Tự kiểm tra bằng rxing chưa đọc được mã QR ở cấu hình hiện tại; hãy tăng độ tương phản, margin hoặc giảm logo_scale."
+            "Self-check via rxing could not read the QR code with the current settings; increase contrast or margin, or reduce logo_scale."
                 .to_owned(),
         );
     } else if verify_scan && !decoded_matches_payload {
         score -= 30;
-        warnings.push("Nội dung giải mã từ rxing không khớp hoàn toàn với payload gốc.".to_owned());
+        warnings
+            .push("Decoded rxing content does not exactly match the original payload.".to_owned());
     }
     let scannability_score = score.clamp(0, 100) as u32;
 
@@ -538,7 +539,7 @@ fn resolve_style(input: &Value) -> Result<StyleConfig> {
                 ToolError::field(
                     "preset",
                     format!(
-                        "preset `{pid}` không hợp lệ (hỗ trợ: {})",
+                        "invalid preset `{pid}` (supported: {})",
                         PRESETS.iter().map(|p| p.id).collect::<Vec<_>>().join(", ")
                     ),
                 )
@@ -865,7 +866,7 @@ fn build_payload(input: &Value) -> Result<BuiltPayload> {
     } else {
         return Err(ToolError::field(
             "text",
-            "thiếu nội dung mã QR (`text`, `url`, hoặc dữ liệu theo `payload_type`)",
+            "missing QR code content (`text`, `url`, or `payload_type` data)",
         ));
     };
 
@@ -874,14 +875,14 @@ fn build_payload(input: &Value) -> Result<BuiltPayload> {
             let raw = str_field(input, &["url", "text", "content", "website"])
                 .map(str::trim)
                 .filter(|s| !s.is_empty())
-                .ok_or_else(|| ToolError::field("url", "thiếu `url`"))?;
+                .ok_or_else(|| ToolError::field("url", "missing `url`"))?;
             build_url_with_utm(raw, input)?
         }
         "wifi" => {
             let ssid = str_field(input, &["ssid", "network", "text"])
                 .map(str::trim)
                 .filter(|s| !s.is_empty())
-                .ok_or_else(|| ToolError::field("ssid", "thiếu tên mạng Wi-Fi (`ssid`)"))?;
+                .ok_or_else(|| ToolError::field("ssid", "missing Wi-Fi network name (`ssid`)"))?;
             let pass = str_field(input, &["password", "pass"]).unwrap_or("");
             let sec_raw = str_field(input, &["security", "auth", "encryption"]).unwrap_or("WPA");
             let sec = match sec_raw.trim().to_ascii_uppercase().as_str() {
@@ -934,7 +935,7 @@ fn build_payload(input: &Value) -> Result<BuiltPayload> {
             let name = str_field(input, &["name", "fn", "full_name", "text"])
                 .map(str::trim)
                 .filter(|s| !s.is_empty())
-                .ok_or_else(|| ToolError::field("name", "thiếu `name` cho MECARD"))?;
+                .ok_or_else(|| ToolError::field("name", "missing `name` for MECARD"))?;
             let mut parts = vec![format!("N:{}", esc(name))];
             if let Some(t) =
                 str_field(input, &["phone", "mobile", "tel"]).filter(|s| !s.trim().is_empty())
@@ -961,7 +962,7 @@ fn build_payload(input: &Value) -> Result<BuiltPayload> {
             let to = str_field(input, &["email", "to", "text"])
                 .map(str::trim)
                 .filter(|s| !s.is_empty())
-                .ok_or_else(|| ToolError::field("email", "thiếu địa chỉ `email`"))?;
+                .ok_or_else(|| ToolError::field("email", "missing `email` address"))?;
             let subj = str_field(input, &["subject"]).unwrap_or("");
             let body = str_field(input, &["body", "message"]).unwrap_or("");
             let mut q = Vec::new();
@@ -987,14 +988,14 @@ fn build_payload(input: &Value) -> Result<BuiltPayload> {
             let p = str_field(input, &["phone", "tel", "text"])
                 .map(str::trim)
                 .filter(|s| !s.is_empty())
-                .ok_or_else(|| ToolError::field("phone", "thiếu số điện thoại (`phone`)"))?;
+                .ok_or_else(|| ToolError::field("phone", "missing phone number (`phone`)"))?;
             format!("tel:{p}")
         }
         "sms" => {
             let p = str_field(input, &["phone", "tel", "text"])
                 .map(str::trim)
                 .filter(|s| !s.is_empty())
-                .ok_or_else(|| ToolError::field("phone", "thiếu số điện thoại (`phone`)"))?;
+                .ok_or_else(|| ToolError::field("phone", "missing phone number (`phone`)"))?;
             let msg = str_field(input, &["message", "body"]).unwrap_or("");
             if msg.is_empty() {
                 format!("smsto:{p}")
@@ -1006,10 +1007,10 @@ fn build_payload(input: &Value) -> Result<BuiltPayload> {
             let raw_p = str_field(input, &["phone", "tel", "whatsapp", "text"])
                 .map(str::trim)
                 .filter(|s| !s.is_empty())
-                .ok_or_else(|| ToolError::field("phone", "thiếu số WhatsApp (`phone`)"))?;
+                .ok_or_else(|| ToolError::field("phone", "missing WhatsApp number (`phone`)"))?;
             let digits: String = raw_p.chars().filter(char::is_ascii_digit).collect();
             if digits.is_empty() {
-                return Err(ToolError::field("phone", "số WhatsApp không hợp lệ"));
+                return Err(ToolError::field("phone", "invalid WhatsApp number"));
             }
             let msg = str_field(input, &["message", "body"]).unwrap_or("");
             if msg.is_empty() {
@@ -1027,7 +1028,7 @@ fn build_payload(input: &Value) -> Result<BuiltPayload> {
             if !lat.is_finite() || !lon.is_finite() {
                 return Err(ToolError::field(
                     "lat",
-                    "cần cung cấp `lat` và `lon` hợp lệ",
+                    "provide valid `lat` and `lon` coordinates",
                 ));
             }
             let q = str_field(input, &["query", "label"])
@@ -1046,11 +1047,11 @@ fn build_payload(input: &Value) -> Result<BuiltPayload> {
             let summary = str_field(input, &["summary", "title", "text"])
                 .map(str::trim)
                 .filter(|s| !s.is_empty())
-                .ok_or_else(|| ToolError::field("summary", "thiếu tên sự kiện (`summary`)"))?;
+                .ok_or_else(|| ToolError::field("summary", "missing event name (`summary`)"))?;
             let start = str_field(input, &["start", "dtstart"])
                 .map(str::trim)
                 .filter(|s| !s.is_empty())
-                .ok_or_else(|| ToolError::field("start", "thiếu thời gian bắt đầu (`start`)"))?;
+                .ok_or_else(|| ToolError::field("start", "missing event start time (`start`)"))?;
             let end = str_field(input, &["end", "dtend"])
                 .map(str::trim)
                 .filter(|s| !s.is_empty());
@@ -1114,7 +1115,7 @@ fn build_payload(input: &Value) -> Result<BuiltPayload> {
                 })
                 .filter(|s| !s.is_empty())
                 .ok_or_else(|| {
-                    ToolError::field("iban", "thiếu số tài khoản `iban` cho mã EPC/SEPA")
+                    ToolError::field("iban", "missing `iban` account number for EPC/SEPA")
                 })?;
             let bic = str_field(input, &["bic", "swift"])
                 .unwrap_or("")
@@ -1124,18 +1125,19 @@ fn build_payload(input: &Value) -> Result<BuiltPayload> {
                 .map(str::trim)
                 .filter(|s| !s.is_empty())
                 .ok_or_else(|| {
-                    ToolError::field("name", "thiếu tên người nhận (`name`) cho EPC/SEPA")
+                    ToolError::field("name", "missing beneficiary name (`name`) for EPC/SEPA")
                 })?;
             let amount_line = match input.get("amount") {
                 Some(Value::String(s)) if !s.trim().is_empty() => {
-                    let parsed: f64 =
-                        s.trim().replace(',', ".").parse().map_err(|_| {
-                            ToolError::field("amount", "số tiền EPC/SEPA không hợp lệ")
-                        })?;
+                    let parsed: f64 = s
+                        .trim()
+                        .replace(',', ".")
+                        .parse()
+                        .map_err(|_| ToolError::field("amount", "invalid EPC/SEPA amount"))?;
                     if !(0.01..=999_999_999.99).contains(&parsed) {
                         return Err(ToolError::field(
                             "amount",
-                            "số tiền EUR phải nằm trong 0.01..=999999999.99",
+                            "EUR amount must be between 0.01 and 999999999.99",
                         ));
                     }
                     format!("EUR{parsed:.2}")
@@ -1145,7 +1147,7 @@ fn build_payload(input: &Value) -> Result<BuiltPayload> {
                     if !(0.01..=999_999_999.99).contains(&parsed) {
                         return Err(ToolError::field(
                             "amount",
-                            "số tiền EUR phải nằm trong 0.01..=999999999.99",
+                            "EUR amount must be between 0.01 and 999999999.99",
                         ));
                     }
                     format!("EUR{parsed:.2}")
@@ -1207,7 +1209,7 @@ fn build_payload(input: &Value) -> Result<BuiltPayload> {
             let address = str_field(input, &["address", "wallet", "text"])
                 .map(str::trim)
                 .filter(|s| !s.is_empty())
-                .ok_or_else(|| ToolError::field("address", "thiếu địa chỉ ví (`address`)"))?;
+                .ok_or_else(|| ToolError::field("address", "missing wallet address (`address`)"))?;
             let mut q = Vec::new();
             if let Some(amt) = input.get("amount").and_then(|v| match v {
                 Value::String(s) if !s.trim().is_empty() => Some(s.trim().to_owned()),
@@ -1250,7 +1252,7 @@ fn build_payload(input: &Value) -> Result<BuiltPayload> {
             .ok_or_else(|| {
                 ToolError::field(
                     "text",
-                    "thiếu nội dung mã QR (`text`, `url`, hoặc dữ liệu theo `payload_type`)",
+                    "missing QR code content (`text`, `url`, or `payload_type` data)",
                 )
             })?
             .to_owned(),
@@ -1287,7 +1289,7 @@ fn build_url_with_utm(raw: &str, input: &Value) -> Result<String> {
         format!("https://{raw}")
     };
     let mut parsed = url::Url::parse(&candidate)
-        .map_err(|e| ToolError::field("url", format!("URL không hợp lệ: {e}")))?;
+        .map_err(|e| ToolError::field("url", format!("invalid URL: {e}")))?;
     {
         let mut pairs = parsed.query_pairs_mut();
         for key in utm_keys {
@@ -1325,20 +1327,20 @@ fn load_logo(input: &Value, opts: &ExecuteOptions) -> Result<Option<LogoAsset>> 
         if !opts.allow_fs {
             return Err(ToolError::new(
                 ErrorCode::NetworkDenied,
-                "không được phép đọc `logo_path` khi allow_fs=false (dùng `logo_base64` hoặc `logo_icon`)",
+                "reading `logo_path` is disabled when allow_fs=false (use `logo_base64` or `logo_icon`)",
             ));
         }
         let path = Path::new(path_str);
         let meta = std::fs::metadata(path)
-            .map_err(|e| ToolError::field("logo_path", format!("không đọc được file logo: {e}")))?;
+            .map_err(|e| ToolError::field("logo_path", format!("failed to read logo file: {e}")))?;
         if meta.len() > MAX_LOGO_BYTES as u64 {
             return Err(ToolError::field(
                 "logo_path",
-                "file logo vượt quá giới hạn 4 MiB",
+                "logo file exceeds the 4 MiB limit",
             ));
         }
         let raw = std::fs::read(path)
-            .map_err(|e| ToolError::field("logo_path", format!("không đọc được file logo: {e}")))?;
+            .map_err(|e| ToolError::field("logo_path", format!("failed to read logo file: {e}")))?;
         return Ok(Some(LogoAsset {
             kind: LogoKind::PngDataUri(sanitize_logo_bytes_to_png_uri(&raw)?),
             source: "file",
@@ -1353,7 +1355,7 @@ fn load_logo(input: &Value, opts: &ExecuteOptions) -> Result<Option<LogoAsset>> 
         if raw.len() > MAX_LOGO_BYTES {
             return Err(ToolError::field(
                 "logo_base64",
-                "dữ liệu logo vượt quá giới hạn 4 MiB",
+                "logo data exceeds the 4 MiB limit",
             ));
         }
         return Ok(Some(LogoAsset {
@@ -1371,7 +1373,7 @@ fn load_logo(input: &Value, opts: &ExecuteOptions) -> Result<Option<LogoAsset>> 
             ToolError::field(
                 "logo_icon",
                 format!(
-                    "logo_icon `{icon}` không hợp lệ (hỗ trợ: link, wifi, vcard, email, phone, whatsapp, youtube, instagram, facebook, x, linkedin, tiktok, calendar, location, cart, gift, star, check)"
+                    "invalid logo_icon `{icon}` (supported: link, wifi, vcard, email, phone, whatsapp, youtube, instagram, facebook, x, linkedin, tiktok, calendar, location, cart, gift, star, check)"
                 ),
             )
         })?;
@@ -1389,8 +1391,9 @@ fn sanitize_logo_bytes_to_png_uri(raw: &[u8]) -> Result<String> {
     let is_svg = head.trim_start().starts_with("<svg")
         || (head.trim_start().starts_with("<?xml") && head.contains("<svg"));
     if is_svg {
-        let text = std::str::from_utf8(raw)
-            .map_err(|e| ToolError::field("logo_base64", format!("SVG logo lỗi UTF-8: {e}")))?;
+        let text = std::str::from_utf8(raw).map_err(|e| {
+            ToolError::field("logo_base64", format!("invalid UTF-8 in SVG logo: {e}"))
+        })?;
         let lower = text.to_ascii_lowercase();
         for forbidden in [
             "<script",
@@ -1410,18 +1413,18 @@ fn sanitize_logo_bytes_to_png_uri(raw: &[u8]) -> Result<String> {
                 if stripped.contains(forbidden) {
                     return Err(ToolError::new(
                         ErrorCode::InvalidArgument,
-                        format!("SVG logo chứa tham chiếu ngoài không an toàn (`{forbidden}`)"),
+                        format!("SVG logo contains unsafe external reference (`{forbidden}`)"),
                     ));
                 }
             } else if lower.contains(forbidden) {
                 return Err(ToolError::new(
                     ErrorCode::InvalidArgument,
-                    format!("SVG logo chứa thành phần bị chặn (`{forbidden}`)"),
+                    format!("SVG logo contains blocked element (`{forbidden}`)"),
                 ));
             }
         }
         let tree = resvg::usvg::Tree::from_str(text, &usvg_options())
-            .map_err(|e| ToolError::field("logo_base64", format!("SVG logo không hợp lệ: {e}")))?;
+            .map_err(|e| ToolError::field("logo_base64", format!("invalid SVG logo: {e}")))?;
         let mut pixmap = resvg::tiny_skia::Pixmap::new(256, 256)
             .ok_or_else(|| ToolError::new(ErrorCode::Internal, "pixmap"))?;
         let tw = tree.size().width().max(1.0);
@@ -1441,7 +1444,7 @@ fn sanitize_logo_bytes_to_png_uri(raw: &[u8]) -> Result<String> {
     }
 
     let img = image::load_from_memory(raw)
-        .map_err(|e| ToolError::field("logo_base64", format!("ảnh logo không hợp lệ: {e}")))?;
+        .map_err(|e| ToolError::field("logo_base64", format!("invalid logo image: {e}")))?;
     let resized = if img.width() > 512 || img.height() > 512 {
         img.thumbnail(512, 512)
     } else {
@@ -2735,7 +2738,7 @@ mod tests {
             let out = exec_ok(json!({
                 "text": "https://infiniteagentlabs.com/frame",
                 "frame": frame,
-                "frame_text": "QUÉT MÃ NGAY",
+                "frame_text": "SCAN ME",
                 "size": 512,
                 "formats": ["svg", "png"],
             }));
@@ -2844,7 +2847,7 @@ mod tests {
             "formats": ["svg"],
             "verify_scan": false,
         }));
-        assert!(low.warnings.iter().any(|w| w.contains("tương phản")));
+        assert!(low.warnings.iter().any(|w| w.contains("contrast")));
         assert!(
             low.result["quality"]["scannability_score"]
                 .as_u64()
@@ -2859,6 +2862,6 @@ mod tests {
             "size": 512,
         }));
         assert_eq!(inv.result["quality"]["is_inverted"], true);
-        assert!(inv.warnings.iter().any(|w| w.contains("đảo màu")));
+        assert!(inv.warnings.iter().any(|w| w.contains("inverted")));
     }
 }

@@ -231,8 +231,8 @@ async fn gateway_e2e_12_branches_search_artifacts_pipeline_decide_cache_cedar_an
         "expected all 12 omni_utility_* branches for scoped caller: {mg_net_branches:?}"
     );
 
-    // 2. Query.__search finds Vietnamese AND diacritic-folded queries.
-    for q in ["đếm từ", "dem tu"] {
+    // 2. Query.__search finds display-name and snake_case field queries.
+    for q in ["word counter", "word_counter"] {
         let (st, res) = post_graphql(
             &app,
             "query($q: String!) { __search(query: $q, first: 5) { abstained hits { name score } } }",
@@ -2291,7 +2291,7 @@ scopes = ["read:all", "approve:decide"]
     let (_st_s_std, s_std) = post_graphql_with_auth(
         &app,
         tok_std,
-        r#"{ __search(query: "gui yeu cau http", first: 10) { hits { name } } }"#,
+        r#"{ __search(query: "send http request", first: 10) { hits { name } } }"#,
         json!({}),
     )
     .await;
@@ -3148,7 +3148,7 @@ async fn gap_a2a_embedded_llm_agent_executes_tools_projects_artifacts_and_blocks
                         Json(json!({
                             "message": {
                                 "role": "assistant",
-                                "content": "Đã tạo mã QR và đã chặn yêu cầu HTTP."
+                                "content": "Created the QR code and blocked the HTTP request."
                             }
                         }))
                     }
@@ -3224,7 +3224,7 @@ async fn gap_a2a_embedded_llm_agent_executes_tools_projects_artifacts_and_blocks
             "message": {
                 "messageId": "m-llm-qr-net",
                 "role": "ROLE_USER",
-                "parts": [{ "text": "tổng hợp giúp tôi yêu cầu đặc biệt này nhé" }]
+                "parts": [{ "text": "please help combine this special request for me" }]
             }
         }
     });
@@ -3257,7 +3257,7 @@ async fn gap_a2a_embedded_llm_agent_executes_tools_projects_artifacts_and_blocks
     assert_eq!(data["turns"], 2, "{data}");
     assert_eq!(data["tool_calls_executed"], 2, "{data}");
     assert_eq!(
-        data["answer"], "Đã tạo mã QR và đã chặn yêu cầu HTTP.",
+        data["answer"], "Created the QR code and blocked the HTTP request.",
         "{data}"
     );
 

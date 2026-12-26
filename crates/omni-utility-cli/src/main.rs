@@ -234,7 +234,7 @@ fn list(args: &[String]) {
                     "name": m.name,
                     "category": m.category,
                     "categories": m.categories,
-                    "description": m.description.split(". Miễn phí").next().unwrap_or("")
+                    "description": m.description
                 })
             })
             .collect();
@@ -1135,7 +1135,7 @@ fn ask_via_gap(
         }
     }
 
-    let system_prompt = "Bạn là trợ lý Omni Utility chạy qua GAP gateway (allow_fs=false). Chỉ dùng 5 meta-tool `omni_utility_*`.";
+    let system_prompt = "You are the Omni Utility assistant running through the GAP gateway (allow_fs=false). Use only the 5 `omni_utility_*` meta-tools.";
     let all_pending = Arc::new(std::sync::Mutex::new(Vec::new()));
     let res = rt.block_on(omni_utility_agent::run_llm_with_meta_executor(
         chain,
@@ -1147,7 +1147,7 @@ fn ask_via_gap(
             async move {
                 if !omni_utility_gap::META_OPS.contains(&name.as_str()) {
                     return serde_json::json!({
-                        "error": format!("meta-tool không hợp lệ: {name}")
+                        "error": format!("invalid meta-tool: {name}")
                     });
                 }
                 let mut vars = serde_json::Map::new();
@@ -2483,7 +2483,7 @@ fn ngc_cmd(args: &[String]) {
         #[cfg(not(unix))]
         {
             let _ = (uds, op_count, branch_id, module_label);
-            Err("omni-utility ngc --uds chỉ hỗ trợ trên hệ điều hành Unix".to_owned())
+            Err("omni-utility ngc --uds is only supported on Unix platforms".to_owned())
         }
     };
 

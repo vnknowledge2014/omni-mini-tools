@@ -544,7 +544,10 @@ fn percentile_exc(sorted: &[f64], p: f64) -> Option<f64> {
 pub(super) fn stats_tool(slug: &str, input: &Value) -> Result<Value> {
     let orig_nums = parse_numbers(input);
     if orig_nums.is_empty() {
-        return Err(ToolError::field("numbers", "cần ít nhất một số"));
+        return Err(ToolError::field(
+            "numbers",
+            "at least one number is required",
+        ));
     }
     let mut nums = orig_nums.clone();
     nums.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
@@ -701,10 +704,10 @@ pub(super) fn stats_tool(slug: &str, input: &Value) -> Result<Value> {
         let sq_sum: f64 = orig_nums.iter().map(|&x| (x - mean).powi(2)).sum();
         base["z_scores"] = json!(z_scores);
         base["steps"] = json!([
-            format!("Bước 1: Tính trung bình μ = {sum} / {} = {mean:.4}", nums.len()),
-            format!("Bước 2: Tổng bình phương độ lệch Σ(xᵢ - μ)² = {sq_sum:.4}"),
-            format!("Bước 3: Phương sai mẫu s² = {sq_sum:.4} / {} = {var_sample:.4} (tổng thể σ² = {var_pop:.4})", nums.len().saturating_sub(1).max(1)),
-            format!("Bước 4: Độ lệch chuẩn mẫu s = √{var_sample:.4} = {sd_sample:.4} (tổng thể σ = {sd_pop:.4})")
+            format!("Step 1: Compute mean μ = {sum} / {} = {mean:.4}", nums.len()),
+            format!("Step 2: Sum of squared deviations Σ(xᵢ - μ)² = {sq_sum:.4}"),
+            format!("Step 3: Sample variance s² = {sq_sum:.4} / {} = {var_sample:.4} (population σ² = {var_pop:.4})", nums.len().saturating_sub(1).max(1)),
+            format!("Step 4: Sample std dev s = √{var_sample:.4} = {sd_sample:.4} (population σ = {sd_pop:.4})")
         ]);
     }
 

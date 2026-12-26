@@ -658,7 +658,7 @@ fn parse_xml_nodes(raw: &str) -> std::result::Result<ParsedXml, XmlParseErr> {
                     let pos = reader.error_position();
                     let (line, column) = byte_offset_to_line_col(raw, pos);
                     return Err(XmlParseErr {
-                        message: format!("Thẻ đóng thừa </{end_name}>"),
+                        message: format!("Extra closing tag </{end_name}>"),
                         line,
                         column,
                         offset: pos,
@@ -668,7 +668,7 @@ fn parse_xml_nodes(raw: &str) -> std::result::Result<ParsedXml, XmlParseErr> {
                     let pos = reader.error_position();
                     let (line, column) = byte_offset_to_line_col(raw, pos);
                     return Err(XmlParseErr {
-                        message: format!("Thẻ đóng </{end_name}> không khớp với <{open_name}>"),
+                        message: format!("Closing tag </{end_name}> does not match <{open_name}>"),
                         line,
                         column,
                         offset: pos,
@@ -700,7 +700,7 @@ fn parse_xml_nodes(raw: &str) -> std::result::Result<ParsedXml, XmlParseErr> {
         let pos = raw.len() as u64;
         let (line, column) = byte_offset_to_line_col(raw, pos);
         return Err(XmlParseErr {
-            message: format!("Thẻ <{unclosed}> chưa được đóng"),
+            message: format!("Tag <{unclosed}> is not closed"),
             line,
             column,
             offset: pos,
@@ -878,7 +878,7 @@ pub(super) fn handle_xml(
             } else {
                 Err(ToolError::field(
                     "xml",
-                    format!("XML lỗi tại dòng {line}, cột {column}: {err}"),
+                    format!("XML error at line {line}, column {column}: {err}"),
                 ))
             }
         }

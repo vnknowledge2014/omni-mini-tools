@@ -1,25 +1,25 @@
-# Ký tự ↔ Mã ASCII (`ascii-converter`)
+# Text ↔ ASCII Converter (`ascii-converter`)
 
 > Omni Utility — A product designed by Infinite Agent Labs.
 
-- **Danh mục chính:** [Lập trình](../../categories/developer.md) (`developer`)
+- **Primary category:** [Developer](../../categories/developer.md) (`developer`)
 - **GAP field:** `ascii_converter`
-- **Mô tả:** Công cụ Ký tự ↔ Mã ASCII (Lập trình & Dev) trong bộ Omni Utility của Infinite Agent Labs. Chạy offline bằng Rust native qua CLI (`omni-utility run ascii-converter`) hoặc cổng GAP (`omni-utility-server`), ưu tiên tốc độ, tính xác định và quyền riêng tư cục bộ.
+- **Description:** Text ↔ ASCII Converter (Developer) tool in Omni Utility by Infinite Agent Labs. Runs offline in native Rust via CLI (`omni-utility run ascii-converter`) or the GAP gateway (`omni-utility-server`), prioritizing speed, determinism, and local privacy.
 
-## Cách sử dụng
+## Usage
 
 ```bash
 omni-utility describe ascii-converter
 omni-utility run ascii-converter --input '{}' --out ./out
 ```
 
-## Quy trình xử lý
+## Workflow
 
-1. Chuẩn bị dữ liệu đầu vào JSON (hoặc đọc từ file bằng `--in`) cho `ascii-converter`.
-2. Thực thi bằng lệnh `omni-utility run ascii-converter --input '{...}'` hoặc gọi field tương ứng qua `omni-utility-server`.
-3. Nhận kết quả JSON trên stdout và xuất artifact (nếu có) vào thư mục đích an toàn qua `--out <DIR>`.
+1. Prepare JSON input (or read from a file with `--in`) for `ascii-converter`.
+2. Run `omni-utility run ascii-converter --input '{...}'` or call the `ascii_converter` field via `omni-utility-server`.
+3. Read the JSON result from stdout and write any artifacts safely with `--out <DIR>`.
 
-## Câu hỏi thường gặp
+## FAQ
 
-- **Công cụ Ký tự ↔ Mã ASCII có gửi dữ liệu ra máy chủ ngoài không?** Không. Omni Utility (Infinite Agent Labs) xử lý cục bộ bằng Rust native; quyền đọc file máy chỉ mở ở CLI nội bộ và bị khóa mặc định trên gateway.
-- **Làm sao tự động hóa công cụ này trong script hoặc AI agent?** Gọi trực tiếp `omni-utility run ascii-converter --stdin`, `omni-utility batch`, hoặc truy vấn qua GAP GraphQL/MCP/A2A bằng `omni-utility-server`.
+- **Does Text ↔ ASCII Converter send data to external servers?** No. Omni Utility (Infinite Agent Labs) processes everything locally in native Rust; local filesystem access is only enabled in the local CLI and disabled by default on the gateway.
+- **How can I automate this tool in scripts or AI agents?** Invoke `omni-utility run ascii-converter --stdin`, `omni-utility batch`, or query it through GAP GraphQL/MCP/A2A via `omni-utility-server`.

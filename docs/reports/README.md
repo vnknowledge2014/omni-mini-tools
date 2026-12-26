@@ -1,14 +1,14 @@
 # Reports — Omni Utility (Infinite Agent Labs)
 
-Báo cáo tự kiểm tra toàn bộ 521 công cụ bằng `scripts/run_all_tools.py`:
+Automated selftest report covering all **522 tools** via `scripts/run_all_tools.py`:
 
-- [`521-tool-selftest.md`](521-tool-selftest.md) — báo cáo chi tiết từng công cụ.
-- [`521-tool-selftest.json`](521-tool-selftest.json) — dữ liệu JSON máy đọc.
-- [`521-tool-selftest.csv`](521-tool-selftest.csv) — bảng CSV tổng hợp.
+- [`522-tool-selftest.md`](522-tool-selftest.md) — detailed per-tool report.
+- [`522-tool-selftest.json`](522-tool-selftest.json) — machine-readable JSON output.
+- [`522-tool-selftest.csv`](522-tool-selftest.csv) — summary CSV table.
 
-Phương pháp:
+Method:
 
-1. Mỗi công cụ chạy 2 lượt: input mẫu tổng hợp và input rỗng `{}`.
-2. Fixture tự sinh trong runtime: PNG, PDF tối giản, WAV, GIF, ZIP, QR, container `OMNIUENC` v1, DOCX/PPTX, font OFL.
-3. Thực thi qua `target/debug/omni-utility run --in ... --out ...`.
-4. Phân loại: `PASS` / `NEEDS_INPUT` / `UNSUPPORTED` / `FAIL` / `TIMEOUT`.
+1. Each tool runs twice: synthesized sample input and empty input `{}`.
+2. Runtime-generated fixtures: PNG, minimal PDF, WAV, GIF, ZIP, QR, AVIF, MP4 (when `ffmpeg` is available), `OMNIUENC` v1 container, DOCX/PPTX, and OFL font.
+3. Executed through `target/release/omni-utility run --in ... --out ...` (falling back to `target/debug/omni-utility`).
+4. Classification: `PASS` / `NEEDS_INPUT` / `UNSUPPORTED` / `FAIL` / `TIMEOUT` (`http-request` passes only when blocking the loopback SSRF probe with `NETWORK_DENIED`).

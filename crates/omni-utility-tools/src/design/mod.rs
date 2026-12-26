@@ -76,7 +76,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
         "golden-ratio-calculator" => calc::run_golden(input),
         _ => Err(ToolError::new(
             ErrorCode::NotFound,
-            format!("design handler không có `{slug}`"),
+            format!("design handler does not support `{slug}`"),
         )),
     }
 }

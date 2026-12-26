@@ -114,7 +114,7 @@ fn tokenize_math(src: &str) -> std::result::Result<Vec<MathTok>, String> {
                 }
                 let val: f64 = clean[start..i]
                     .parse()
-                    .map_err(|_| format!("số không hợp lệ: {}", &clean[start..i]))?;
+                    .map_err(|_| format!("invalid number: {}", &clean[start..i]))?;
                 raw_toks.push(MathTok::Num(val));
             }
             b'a'..=b'z' | b'A'..=b'Z' | b'_' => {
@@ -132,7 +132,7 @@ fn tokenize_math(src: &str) -> std::result::Result<Vec<MathTok>, String> {
             }
             _ => {
                 return Err(format!(
-                    "ký tự không hợp lệ: {}",
+                    "invalid character: {}",
                     clean[i..].chars().next().unwrap_or('?')
                 ))
             }
@@ -186,10 +186,10 @@ fn gamma_lanczos(z: f64) -> f64 {
 
 fn factorial_f64(x: f64) -> std::result::Result<f64, String> {
     if x < 0.0 && (x - x.round()).abs() < 1e-12 {
-        return Err("giai thừa không xác định cho số nguyên âm".to_owned());
+        return Err("factorial is undefined for negative integers".to_owned());
     }
     if x > 170.0 {
-        return Err("giai thừa tràn giới hạn f64 (> 170!)".to_owned());
+        return Err("factorial overflows f64 (> 170!)".to_owned());
     }
     if (x - x.round()).abs() < 1e-12 && x >= 0.0 {
         let n = x.round() as u64;
@@ -204,7 +204,7 @@ fn factorial_f64(x: f64) -> std::result::Result<f64, String> {
 
 fn comb_npr(n: f64, r: f64, is_comb: bool) -> std::result::Result<f64, String> {
     if n < 0.0 || r < 0.0 || (n - n.round()).abs() > 1e-9 || (r - r.round()).abs() > 1e-9 {
-        return Err("ncr/npr yêu cầu số nguyên không âm".to_owned());
+        return Err("ncr/npr requires non-negative integers".to_owned());
     }
     let ni = n.round() as u64;
     let ri = r.round() as u64;
@@ -241,7 +241,7 @@ impl MathParser {
 
     fn parse_expr(&mut self, depth: usize) -> std::result::Result<f64, String> {
         if depth > 64 {
-            return Err("biểu thức lồng nhau quá sâu".to_owned());
+            return Err("expression nesting is too deep".to_owned());
         }
         let mut lhs = self.parse_term(depth + 1)?;
         while let Some(op) = self.peek().cloned() {
@@ -280,7 +280,7 @@ impl MathParser {
                     self.pos += 1;
                     let rhs = self.parse_unary(depth + 1)?;
                     if rhs == 0.0 {
-                        return Err("chia lấy dư cho 0".to_owned());
+                        return Err("modulo by zero".to_owned());
                     }
                     lhs = lhs.rem_euclid(rhs);
                 }
@@ -299,7 +299,7 @@ impl MathParser {
                     self.pos += 1;
                     let rhs = self.parse_unary(depth + 1)?;
                     if rhs == 0.0 {
-                        return Err("chia lấy dư cho 0".to_owned());
+                        return Err("modulo by zero".to_owned());
                     }
                     lhs %= rhs;
                 }
@@ -365,7 +365,7 @@ impl MathParser {
 
     fn parse_primary(&mut self, depth: usize) -> std::result::Result<f64, String> {
         if depth > 64 {
-            return Err("biểu thức lồng nhau quá sâu".to_owned());
+            return Err("expression nesting is too deep".to_owned());
         }
         match self.peek().cloned() {
             Some(MathTok::Num(v)) => {
@@ -376,7 +376,7 @@ impl MathParser {
                 self.pos += 1;
                 let v = self.parse_expr(depth + 1)?;
                 if !matches!(self.peek(), Some(MathTok::RParen)) {
-                    return Err("thiếu ngoặc đóng `)`".to_owned());
+                    return Err("missing closing parenthesis `)`".to_owned());
                 }
                 self.pos += 1;
                 Ok(v)
@@ -397,7 +397,7 @@ impl MathParser {
                         }
                     }
                     if !matches!(self.peek(), Some(MathTok::RParen)) {
-                        return Err("thiếu ngoặc đóng `)` cho hàm".to_owned());
+                        return Err("missing closing parenthesis `)` for function".to_owned());
                     }
                     self.pos += 1;
                     eval_math_fn(&name, &args, self.deg)
@@ -408,11 +408,11 @@ impl MathParser {
                         "tau" => Ok(std::f64::consts::TAU),
                         "phi" => Ok((1.0 + 5.0_f64.sqrt()) / 2.0),
                         "ans" => Ok(self.ans),
-                        _ => Err(format!("hằng số không hỗ trợ: {name}")),
+                        _ => Err(format!("unsupported constant: {name}")),
                     }
                 }
             }
-            _ => Err("thiếu toán hạng".to_owned()),
+            _ => Err("missing operand".to_owned()),
         }
     }
 }
@@ -420,13 +420,13 @@ impl MathParser {
 fn eval_math_fn(name: &str, args: &[f64], deg: bool) -> std::result::Result<f64, String> {
     let one = || -> std::result::Result<f64, String> {
         if args.len() != 1 {
-            return Err(format!("hàm `{name}` cần đúng 1 tham số"));
+            return Err(format!("function `{name}` requires exactly 1 argument"));
         }
         Ok(args[0])
     };
     let two = || -> std::result::Result<(f64, f64), String> {
         if args.len() != 2 {
-            return Err(format!("hàm `{name}` cần đúng 2 tham số"));
+            return Err(format!("function `{name}` requires exactly 2 arguments"));
         }
         Ok((args[0], args[1]))
     };
@@ -448,7 +448,7 @@ fn eval_math_fn(name: &str, args: &[f64], deg: bool) -> std::result::Result<f64,
         "root" => {
             let (x, n) = two()?;
             if n == 0.0 {
-                return Err("căn bậc 0 không xác định".to_owned());
+                return Err("0th root is undefined".to_owned());
             }
             Ok(x.powf(1.0 / n))
         }
@@ -457,7 +457,7 @@ fn eval_math_fn(name: &str, args: &[f64], deg: bool) -> std::result::Result<f64,
         "log" => match args.len() {
             1 => Ok(args[0].log10()),
             2 => Ok(args[0].log(args[1])),
-            _ => Err("hàm `log` cần 1 hoặc 2 tham số".to_owned()),
+            _ => Err("function `log` requires 1 or 2 arguments".to_owned()),
         },
         "log10" => Ok(one()?.log10()),
         "log2" => Ok(one()?.log2()),
@@ -477,7 +477,7 @@ fn eval_math_fn(name: &str, args: &[f64], deg: bool) -> std::result::Result<f64,
         "mod" => {
             let (a, b) = two()?;
             if b == 0.0 {
-                return Err("chia lấy dư cho 0".to_owned());
+                return Err("modulo by zero".to_owned());
             }
             Ok(a.rem_euclid(b))
         }
@@ -495,23 +495,23 @@ fn eval_math_fn(name: &str, args: &[f64], deg: bool) -> std::result::Result<f64,
         }
         "min" => {
             if args.is_empty() {
-                return Err("hàm `min` cần ít nhất 1 tham số".to_owned());
+                return Err("function `min` requires at least 1 argument".to_owned());
             }
             Ok(args.iter().copied().fold(f64::INFINITY, f64::min))
         }
         "max" => {
             if args.is_empty() {
-                return Err("hàm `max` cần ít nhất 1 tham số".to_owned());
+                return Err("function `max` requires at least 1 argument".to_owned());
             }
             Ok(args.iter().copied().fold(f64::NEG_INFINITY, f64::max))
         }
-        _ => Err(format!("hàm không hỗ trợ: {name}")),
+        _ => Err(format!("unsupported function: {name}")),
     }
 }
 
 pub fn run(input: &Value) -> Result<ToolOutput> {
     let expr = str_field(input, &["expression", "expr", "text"])
-        .ok_or_else(|| ToolError::field("expression", "thiếu biểu thức"))?;
+        .ok_or_else(|| ToolError::field("expression", "missing expression"))?;
     let angle = str_field(input, &["angle", "mode", "unit"])
         .unwrap_or("deg")
         .trim()
@@ -524,7 +524,7 @@ pub fn run(input: &Value) -> Result<ToolOutput> {
     let ans = input.get("ans").and_then(Value::as_f64).unwrap_or(0.0);
 
     let toks = tokenize_math(expr)
-        .map_err(|e| ToolError::field("expression", format!("biểu thức không hợp lệ: {e}")))?;
+        .map_err(|e| ToolError::field("expression", format!("invalid expression: {e}")))?;
     let mut parser = MathParser {
         toks,
         pos: 0,
@@ -533,14 +533,17 @@ pub fn run(input: &Value) -> Result<ToolOutput> {
     };
     let val = parser
         .parse_expr(0)
-        .map_err(|e| ToolError::field("expression", format!("biểu thức không hợp lệ: {e}")))?;
+        .map_err(|e| ToolError::field("expression", format!("invalid expression: {e}")))?;
     if parser.pos != parser.toks.len() {
-        return Err(ToolError::field("expression", "dư token ở cuối biểu thức"));
+        return Err(ToolError::field(
+            "expression",
+            "unexpected trailing tokens at end of expression",
+        ));
     }
     if !val.is_finite() {
         return Err(ToolError::field(
             "expression",
-            "kết quả không phải số hữu hạn",
+            "result is not a finite number",
         ));
     }
     // Snap near-zero floating noise like sin(180 deg) or cos(90 deg)

@@ -67,43 +67,43 @@ struct UnitDef {
 const LENGTH_UNITS: &[UnitDef] = &[
     UnitDef {
         id: "nm",
-        label: "Nanomét (nm)",
+        label: "Nanometer (nm)",
         factor: 1e-9,
         aliases: &["nm", "nanomet", "nanometer"],
     },
     UnitDef {
         id: "um",
-        label: "Micromét (μm)",
+        label: "Micrometer (μm)",
         factor: 1e-6,
         aliases: &["um", "micromet", "micrometer"],
     },
     UnitDef {
         id: "mm",
-        label: "Milimét (mm)",
+        label: "Millimeter (mm)",
         factor: 0.001,
         aliases: &["mm", "milimet", "millimeter"],
     },
     UnitDef {
         id: "cm",
-        label: "Centimét (cm)",
+        label: "Centimeter (cm)",
         factor: 0.01,
         aliases: &["cm", "centimet", "phan"],
     },
     UnitDef {
         id: "dm",
-        label: "Đềximét (dm)",
+        label: "Decimeter (dm)",
         factor: 0.1,
         aliases: &["dm", "tac"],
     },
     UnitDef {
         id: "m",
-        label: "Mét (m)",
+        label: "Meter (m)",
         factor: 1.0,
         aliases: &["m", "met", "meter", "thuoc"],
     },
     UnitDef {
         id: "km",
-        label: "Kilômét (km)",
+        label: "Kilometer (km)",
         factor: 1000.0,
         aliases: &["km", "kilomet", "kilometer"],
     },
@@ -127,31 +127,31 @@ const LENGTH_UNITS: &[UnitDef] = &[
     },
     UnitDef {
         id: "mi",
-        label: "Dặm Anh (mi)",
+        label: "Mile (mi)",
         factor: 1609.344,
         aliases: &["mi", "mile", "miles"],
     },
     UnitDef {
         id: "nmi",
-        label: "Hải lý (nmi)",
+        label: "Nautical mile (nmi)",
         factor: 1852.0,
         aliases: &["nmi", "haily", "nauticalmile"],
     },
     UnitDef {
         id: "thuoc_ta",
-        label: "Thước ta (0.4m)",
+        label: "Thuoc ta (VN, 0.4 m)",
         factor: 0.4,
         aliases: &["thuocta"],
     },
     UnitDef {
         id: "dam_ta",
-        label: "Dặm ta (444.44m)",
+        label: "Dam ta (VN, 444.44 m)",
         factor: 444.444_444_4,
         aliases: &["damta"],
     },
     UnitDef {
         id: "ly",
-        label: "Năm ánh sáng (ly)",
+        label: "Light-year (ly)",
         factor: 9.460_730_472_580_8e15,
         aliases: &["ly", "lightyear"],
     },
@@ -160,25 +160,25 @@ const LENGTH_UNITS: &[UnitDef] = &[
 const WEIGHT_UNITS: &[UnitDef] = &[
     UnitDef {
         id: "mg",
-        label: "Miligam (mg)",
+        label: "Milligram (mg)",
         factor: 1e-6,
         aliases: &["mg"],
     },
     UnitDef {
         id: "g",
-        label: "Gam (g)",
+        label: "Gram (g)",
         factor: 0.001,
         aliases: &["g", "gam", "gram"],
     },
     UnitDef {
         id: "kg",
-        label: "Kilôgam (kg)",
+        label: "Kilogram (kg)",
         factor: 1.0,
         aliases: &["kg", "can", "kilogram"],
     },
     UnitDef {
         id: "t",
-        label: "Tấn (t)",
+        label: "Metric ton (t)",
         factor: 1000.0,
         aliases: &["t", "tan", "ton", "tonne"],
     },
@@ -208,31 +208,31 @@ const WEIGHT_UNITS: &[UnitDef] = &[
     },
     UnitDef {
         id: "lang",
-        label: "Lạng (100g)",
+        label: "Lang (VN, 100 g)",
         factor: 0.1,
         aliases: &["lang"],
     },
     UnitDef {
         id: "yen",
-        label: "Yến (10kg)",
+        label: "Yen (VN, 10 kg)",
         factor: 10.0,
         aliases: &["yen"],
     },
     UnitDef {
         id: "ta",
-        label: "Tạ (100kg)",
+        label: "Ta (VN, 100 kg)",
         factor: 100.0,
         aliases: &["ta"],
     },
     UnitDef {
         id: "chi",
-        label: "Chỉ vàng (3.75g)",
+        label: "Chi gold (VN, 3.75 g)",
         factor: 0.003_75,
         aliases: &["chi", "chivang"],
     },
     UnitDef {
         id: "luong",
-        label: "Lượng / Cây vàng (37.5g)",
+        label: "Luong / Cay gold (VN, 37.5 g)",
         factor: 0.0375,
         aliases: &["luong", "cay", "cayvang"],
     },
@@ -265,7 +265,7 @@ const AREA_UNITS: &[UnitDef] = &[
     },
     UnitDef {
         id: "ha",
-        label: "Hecta (ha)",
+        label: "Hectare (ha)",
         factor: 10_000.0,
         aliases: &["ha", "hecta", "hectare"],
     },
@@ -295,7 +295,7 @@ const AREA_UNITS: &[UnitDef] = &[
     },
     UnitDef {
         id: "acre",
-        label: "Mẫu Anh (acre)",
+        label: "Acre (acre)",
         factor: 4_046.856_422_4,
         aliases: &["acre"],
     },
@@ -307,31 +307,31 @@ const AREA_UNITS: &[UnitDef] = &[
     },
     UnitDef {
         id: "sao",
-        label: "Sào Bắc Bộ (360 m²)",
+        label: "Sao (Northern VN, 360 m²)",
         factor: 360.0,
         aliases: &["sao", "saobac", "saobb"],
     },
     UnitDef {
         id: "sao_trung",
-        label: "Sào Trung Bộ (500 m²)",
+        label: "Sao (Central VN, 500 m²)",
         factor: 500.0,
         aliases: &["saotrung", "saotb"],
     },
     UnitDef {
         id: "mau",
-        label: "Mẫu Bắc Bộ (3.600 m²)",
+        label: "Mau (Northern VN, 3,600 m²)",
         factor: 3600.0,
         aliases: &["mau", "maubac", "maubb"],
     },
     UnitDef {
         id: "cong",
-        label: "Công đất Nam Bộ (1.000 m²)",
+        label: "Cong dat (Southern VN, 1,000 m²)",
         factor: 1000.0,
         aliases: &["cong", "congnam", "congdat"],
     },
     UnitDef {
         id: "cong_lon",
-        label: "Công tầm lớn (1.296 m²)",
+        label: "Cong tam lon (Southern VN, 1,296 m²)",
         factor: 1296.0,
         aliases: &["conglon"],
     },
@@ -340,43 +340,43 @@ const AREA_UNITS: &[UnitDef] = &[
 const VOLUME_UNITS: &[UnitDef] = &[
     UnitDef {
         id: "ml",
-        label: "Mililít (ml)",
+        label: "Milliliter (ml)",
         factor: 0.001,
         aliases: &["ml", "cm3", "cc"],
     },
     UnitDef {
         id: "cl",
-        label: "Centilít (cl)",
+        label: "Centiliter (cl)",
         factor: 0.01,
         aliases: &["cl"],
     },
     UnitDef {
         id: "dl",
-        label: "Đêxilít (dl)",
+        label: "Deciliter (dl)",
         factor: 0.1,
         aliases: &["dl"],
     },
     UnitDef {
         id: "l",
-        label: "Lít (l)",
+        label: "Liter (l)",
         factor: 1.0,
         aliases: &["l", "lit", "liter"],
     },
     UnitDef {
         id: "m3",
-        label: "Mét khối (m³)",
+        label: "Cubic meter (m³)",
         factor: 1000.0,
         aliases: &["m3", "cbm"],
     },
     UnitDef {
         id: "gal",
-        label: "Gallon Mỹ (gal)",
+        label: "US gallon (gal)",
         factor: 3.785_411_784,
         aliases: &["gal", "galus", "gallon"],
     },
     UnitDef {
         id: "ukgal",
-        label: "Gallon Anh (ukgal)",
+        label: "Imperial gallon (ukgal)",
         factor: 4.546_09,
         aliases: &["ukgal", "galuk"],
     },
@@ -388,37 +388,37 @@ const VOLUME_UNITS: &[UnitDef] = &[
     },
     UnitDef {
         id: "tsp",
-        label: "Thìa cà phê (tsp)",
+        label: "Teaspoon (tsp)",
         factor: 0.004_928_921_593_75,
         aliases: &["tsp"],
     },
     UnitDef {
         id: "tbsp",
-        label: "Thìa canh (tbsp)",
+        label: "Tablespoon (tbsp)",
         factor: 0.014_786_764_781_25,
         aliases: &["tbsp"],
     },
     UnitDef {
         id: "cup",
-        label: "Cup Mỹ (240ml)",
+        label: "US cup (240 ml)",
         factor: 0.236_588_236_5,
         aliases: &["cup"],
     },
     UnitDef {
         id: "pt",
-        label: "Pint Mỹ (pt)",
+        label: "US pint (pt)",
         factor: 0.473_176_473,
         aliases: &["pt", "pint"],
     },
     UnitDef {
         id: "qt",
-        label: "Quart Mỹ (qt)",
+        label: "US quart (qt)",
         factor: 0.946_352_946,
         aliases: &["qt", "quart"],
     },
     UnitDef {
         id: "bbl",
-        label: "Thùng dầu (bbl)",
+        label: "Barrel (bbl)",
         factor: 158.987_294_928,
         aliases: &["bbl", "barrel"],
     },
@@ -451,7 +451,7 @@ const SPEED_UNITS: &[UnitDef] = &[
     },
     UnitDef {
         id: "knot",
-        label: "Hải lý/giờ (knot)",
+        label: "Knot (nmi/h)",
         factor: 0.514_444_444,
         aliases: &["knot", "kn", "kt"],
     },
@@ -469,7 +469,7 @@ const SPEED_UNITS: &[UnitDef] = &[
     },
     UnitDef {
         id: "c",
-        label: "Tốc độ ánh sáng (c)",
+        label: "Speed of light (c)",
         factor: 299_792_458.0,
         aliases: &["c"],
     },
@@ -478,49 +478,49 @@ const SPEED_UNITS: &[UnitDef] = &[
 const TIME_UNITS: &[UnitDef] = &[
     UnitDef {
         id: "ms",
-        label: "Mili giây (ms)",
+        label: "Millisecond (ms)",
         factor: 0.001,
         aliases: &["ms", "millisecond"],
     },
     UnitDef {
         id: "s",
-        label: "Giây (s)",
+        label: "Second (s)",
         factor: 1.0,
         aliases: &["s", "sec", "giay", "second"],
     },
     UnitDef {
         id: "min",
-        label: "Phút (min)",
+        label: "Minute (min)",
         factor: 60.0,
         aliases: &["min", "phut", "minute"],
     },
     UnitDef {
         id: "h",
-        label: "Giờ (h)",
+        label: "Hour (h)",
         factor: 3600.0,
         aliases: &["h", "hr", "gio", "hour"],
     },
     UnitDef {
         id: "d",
-        label: "Ngày (d)",
+        label: "Day (d)",
         factor: 86_400.0,
         aliases: &["d", "day", "ngay"],
     },
     UnitDef {
         id: "w",
-        label: "Tuần (w)",
+        label: "Week (w)",
         factor: 604_800.0,
         aliases: &["w", "wk", "week", "tuan"],
     },
     UnitDef {
         id: "mo",
-        label: "Tháng (30d)",
+        label: "Month (30d)",
         factor: 2_592_000.0,
         aliases: &["mo", "month", "thang"],
     },
     UnitDef {
         id: "y",
-        label: "Năm (365d)",
+        label: "Year (365d)",
         factor: 31_536_000.0,
         aliases: &["y", "yr", "year", "nam"],
     },
@@ -673,13 +673,13 @@ const ENERGY_UNITS: &[UnitDef] = &[
     },
     UnitDef {
         id: "wh",
-        label: "Watt-giờ (Wh)",
+        label: "Watt-hour (Wh)",
         factor: 3600.0,
         aliases: &["wh"],
     },
     UnitDef {
         id: "kwh",
-        label: "Kilowatt-giờ (kWh)",
+        label: "Kilowatt-hour (kWh)",
         factor: 3_600_000.0,
         aliases: &["kwh"],
     },
@@ -712,13 +712,13 @@ const POWER_UNITS: &[UnitDef] = &[
     },
     UnitDef {
         id: "hp",
-        label: "Mã lực cơ học (HP)",
+        label: "Mechanical horsepower (HP)",
         factor: 745.699_871_582,
         aliases: &["hp", "maluc"],
     },
     UnitDef {
         id: "ps",
-        label: "Mã lực mét (PS/CV)",
+        label: "Metric horsepower (PS/CV)",
         factor: 735.498_75,
         aliases: &["ps", "cv"],
     },
@@ -727,7 +727,7 @@ const POWER_UNITS: &[UnitDef] = &[
 const ANGLE_UNITS: &[UnitDef] = &[
     UnitDef {
         id: "deg",
-        label: "Độ (°)",
+        label: "Degree (°)",
         factor: 1.0,
         aliases: &["deg", "degree", "do"],
     },
@@ -745,7 +745,7 @@ const ANGLE_UNITS: &[UnitDef] = &[
     },
     UnitDef {
         id: "turn",
-        label: "Vòng (turn)",
+        label: "Turn (rev)",
         factor: 360.0,
         aliases: &["turn", "rev"],
     },
@@ -772,7 +772,7 @@ fn find_unit<'a>(defs: &'a [UnitDef], raw: &str, field: &str) -> Result<&'a Unit
     let norm = normalize_unit(raw);
     defs.iter()
         .find(|u| u.id == norm || u.aliases.iter().any(|a| *a == norm))
-        .ok_or_else(|| ToolError::field(field, format!("đơn vị `{raw}` không hợp lệ")))
+        .ok_or_else(|| ToolError::field(field, format!("invalid unit `{raw}`")))
 }
 
 fn fmt_unit(v: f64) -> String {
@@ -800,7 +800,7 @@ pub fn convert_unit(input: &Value, raw_group: &str) -> Result<ToolOutput> {
             "k" | "kelvin" => value - 273.15,
             "r" | "rankine" => (value - 491.67) * 5.0 / 9.0,
             "re" | "reaumur" => value * 1.25,
-            _ => return Err(ToolError::field("from", "đơn vị nhiệt độ không hợp lệ")),
+            _ => return Err(ToolError::field("from", "invalid temperature unit")),
         };
         let to_id = match nt.as_str() {
             "c" | "celsius" | "doc" => "c",
@@ -808,7 +808,7 @@ pub fn convert_unit(input: &Value, raw_group: &str) -> Result<ToolOutput> {
             "k" | "kelvin" => "k",
             "r" | "rankine" => "r",
             "re" | "reaumur" => "re",
-            _ => return Err(ToolError::field("to", "đơn vị nhiệt độ không hợp lệ")),
+            _ => return Err(ToolError::field("to", "invalid temperature unit")),
         };
         let eval_temp = |id: &str| match id {
             "f" => c * 9.0 / 5.0 + 32.0,
@@ -819,8 +819,8 @@ pub fn convert_unit(input: &Value, raw_group: &str) -> Result<ToolOutput> {
         };
         let out = eval_temp(to_id);
         let table = [
-            ("c", "Độ C (°C)"),
-            ("f", "Độ F (°F)"),
+            ("c", "Celsius (°C)"),
+            ("f", "Fahrenheit (°F)"),
             ("k", "Kelvin (K)"),
             ("r", "Rankine (°R)"),
             ("re", "Réaumur (°Ré)"),
@@ -842,14 +842,13 @@ pub fn convert_unit(input: &Value, raw_group: &str) -> Result<ToolOutput> {
             "table": table
         }));
         if c < -273.15 {
-            res = res.with_warning("Nhiệt độ thấp hơn 0 tuyệt đối (-273.15 °C)");
+            res = res.with_warning("Temperature is below absolute zero (-273.15 °C)");
         }
         return Ok(res);
     }
 
-    let defs = group_units(group).ok_or_else(|| {
-        ToolError::field("group", format!("nhóm đơn vị `{raw_group}` không hợp lệ"))
-    })?;
+    let defs = group_units(group)
+        .ok_or_else(|| ToolError::field("group", format!("invalid unit group `{raw_group}`")))?;
     let u_from = find_unit(defs, from_raw, "from")?;
     let u_to = find_unit(defs, to_raw, "to")?;
     let base_val = value * u_from.factor;

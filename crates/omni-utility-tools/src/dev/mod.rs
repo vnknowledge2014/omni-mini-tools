@@ -196,7 +196,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
         _ => {
             return Err(ToolError::new(
                 ErrorCode::NotFound,
-                format!("dev handler không có `{slug}`"),
+                format!("dev handler does not support `{slug}`"),
             ))
         }
     };

@@ -195,18 +195,18 @@ pub fn load_from_bytes(data: &[u8]) -> Result<DynamicImage> {
                 } else {
                     return Err(ToolError::new(
                         ErrorCode::DecodeError,
-                        format!("không giải mã được ảnh AVIF: {orig_err}"),
+                        format!("could not decode AVIF image: {orig_err}"),
                     ));
                 }
             } else if looks_like_svg(data) {
                 let text = std::str::from_utf8(data).map_err(|e| {
-                    ToolError::new(ErrorCode::DecodeError, format!("SVG không hợp lệ: {e}"))
+                    ToolError::new(ErrorCode::DecodeError, format!("invalid SVG: {e}"))
                 })?;
                 DynamicImage::ImageRgba8(render_svg_str(text, None, None, None)?)
             } else {
                 return Err(ToolError::new(
                     ErrorCode::DecodeError,
-                    format!("ảnh không hợp lệ: {orig_err}"),
+                    format!("invalid image: {orig_err}"),
                 ));
             }
         }
@@ -215,7 +215,7 @@ pub fn load_from_bytes(data: &[u8]) -> Result<DynamicImage> {
     if w == 0 || h == 0 {
         return Err(ToolError::new(
             ErrorCode::DecodeError,
-            "ảnh có kích thước bằng 0",
+            "image has zero dimensions",
         ));
     }
     if u64::from(w) > MAX_IMG_DIM * 2
@@ -224,7 +224,7 @@ pub fn load_from_bytes(data: &[u8]) -> Result<DynamicImage> {
     {
         return Err(ToolError::new(
             ErrorCode::TooLarge,
-            "kích thước ảnh vượt quá giới hạn an toàn",
+            "image dimensions exceed safe limit",
         ));
     }
     Ok(img)
@@ -356,7 +356,7 @@ pub fn encode_with_options(
     if w == 0 || h == 0 {
         return Err(ToolError::new(
             ErrorCode::EncodeError,
-            "không thể mã hóa ảnh có kích thước 0",
+            "cannot encode image with zero dimensions",
         ));
     }
     let mut out = Cursor::new(Vec::new());
@@ -378,7 +378,7 @@ pub fn encode_with_options(
             if w > 16383 || h > 16383 {
                 return Err(ToolError::new(
                     ErrorCode::TooLarge,
-                    "WebP giới hạn tối đa 16383px mỗi cạnh",
+                    "WebP is limited to 16383px per side",
                 ));
             }
             if lossless || quality >= 100 {
@@ -451,7 +451,7 @@ pub fn encode_with_options(
         }
         other => Err(ToolError::field(
             "format",
-            format!("định dạng `{other}` chưa hỗ trợ"),
+            format!("format `{other}` is not supported"),
         )),
     }
 }
@@ -742,7 +742,7 @@ pub fn render_svg_str(
     let w = (tw * sx).round().clamp(1.0, 4096.0) as u32;
     let h = (th * sy).round().clamp(1.0, 4096.0) as u32;
     let mut pixmap = resvg::tiny_skia::Pixmap::new(w, h)
-        .ok_or_else(|| ToolError::new(ErrorCode::Internal, "không tạo được pixmap"))?;
+        .ok_or_else(|| ToolError::new(ErrorCode::Internal, "failed to create pixmap"))?;
     resvg::render(
         &tree,
         resvg::tiny_skia::Transform::from_scale(sx, sy),

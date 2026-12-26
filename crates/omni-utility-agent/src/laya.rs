@@ -1018,14 +1018,14 @@ mod tests {
         vec![
             LayaCandidate {
                 slug: "word-counter".to_owned(),
-                label: "Đếm từ".to_owned(),
-                description: "Đếm số từ, ký tự và dòng trong văn bản".to_owned(),
+                label: "Word Counter".to_owned(),
+                description: "Count words, characters, and lines in text".to_owned(),
                 score_hint: 0.62,
             },
             LayaCandidate {
                 slug: "merge-pdf".to_owned(),
-                label: "Gộp PDF".to_owned(),
-                description: "Ghép nhiều file PDF thành một".to_owned(),
+                label: "Merge PDF".to_owned(),
+                description: "Combine multiple PDF files into one".to_owned(),
                 score_hint: 0.21,
             },
         ]
@@ -1146,7 +1146,7 @@ mod tests {
         });
 
         let out = router
-            .route_candidates("đếm số chữ trong đoạn văn", &sample_candidates())
+            .route_candidates("count words in the paragraph", &sample_candidates())
             .await
             .expect("route ok");
         assert_eq!(out.backend, "laya_serve");

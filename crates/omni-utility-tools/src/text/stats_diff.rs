@@ -146,7 +146,7 @@ fn social_platform_limits(text: &str, chars: usize) -> Value {
         ("youtube_title", "YouTube Title", 100, chars),
         ("youtube_description", "YouTube Description", 5000, chars),
         ("linkedin_post", "LinkedIn Post", 3000, chars),
-        ("zalo", "Zalo Post / Tin nhắn", 3000, chars),
+        ("zalo", "Zalo Post / Message", 3000, chars),
         ("seo_title", "SEO Meta Title", 60, chars),
         ("seo_description", "SEO Meta Description", 160, chars),
     ];

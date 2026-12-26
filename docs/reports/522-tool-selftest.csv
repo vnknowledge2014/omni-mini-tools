@@ -1,0 +1,523 @@
+slug,name,category,engine,status,ok,code,message,ms,artifacts,empty_code,empty_ok
+add-image-border,Add Image Border,image,legacy,PASS,True,OK,,51.94,1,INVALID_ARGUMENT,False
+add-pdf-margins,Add PDF Margins,pdf,legacy,PASS,True,OK,,50.48,1,INVALID_ARGUMENT,False
+add-text-to-image,Add Text to Image,image,legacy,PASS,True,OK,,118.22,1,INVALID_ARGUMENT,False
+age-calculator,Age Calculator,utilities,legacy,PASS,True,OK,,42.65,0,INVALID_ARGUMENT,False
+amount-to-words,Amount to Words,utilities,legacy,PASS,True,OK,,51.11,0,OK,True
+analyze-csv,Analyze CSV,data,legacy,PASS,True,OK,,53.11,0,INVALID_ARGUMENT,False
+analyze-storage-size,Analyze Storage Size,file,legacy,PASS,True,OK,,41.87,0,OK,True
+analyze-svg,Analyze SVG,design,legacy,PASS,True,OK,,84.79,0,INVALID_ARGUMENT,False
+annotate-image,Annotate Image,image,legacy,PASS,True,OK,,46.84,1,INVALID_ARGUMENT,False
+annotate-pdf,Annotate PDF,pdf,legacy,PASS,True,OK,,47.56,1,INVALID_ARGUMENT,False
+app-icon-generator,App Icon Generator,image,legacy,PASS,True,OK,,353.93,6,INVALID_ARGUMENT,False
+area-converter,Area Converter,utilities,legacy,PASS,True,OK,,44.9,0,OK,True
+ascii-converter,Text ↔ ASCII Converter,developer,legacy,PASS,True,OK,,46.16,0,INVALID_ARGUMENT,False
+ascii-table,ASCII Table,developer,legacy,PASS,True,OK,,47.43,0,OK,True
+aspect-ratio-calculator,Aspect Ratio Calculator,design,legacy,PASS,True,OK,,41.65,0,OK,True
+audio-info,Audio Info,media,legacy,PASS,True,OK,,39.29,0,INVALID_ARGUMENT,False
+audio-spectrogram,Audio Spectrogram,media,legacy,PASS,True,OK,,43.59,2,INVALID_ARGUMENT,False
+audio-waveform-image,Audio Waveform Image,media,legacy,PASS,True,OK,,100.58,2,INVALID_ARGUMENT,False
+avatar-generator,Avatar Generator,social,legacy,PASS,True,OK,,95.52,1,OK,True
+average-calculator,Average Calculator,utilities,legacy,PASS,True,OK,,41.99,0,INVALID_ARGUMENT,False
+avif-to-jpg,AVIF to JPG,image,legacy,PASS,True,OK,,347.03,1,INVALID_ARGUMENT,False
+avif-to-png,AVIF to PNG,image,legacy,PASS,True,OK,,327.85,1,INVALID_ARGUMENT,False
+axios-code-generator,Axios Code Generator,developer,legacy,PASS,True,OK,,48.78,0,INVALID_ARGUMENT,False
+barcode-generator,Barcode Generator,utilities,legacy,PASS,True,OK,,44.33,2,INVALID_ARGUMENT,False
+base32-encode,Base32 Encoder,developer,legacy,PASS,True,OK,,45.71,0,INVALID_ARGUMENT,False
+base64-decode,Base64 Decoder,developer,legacy,PASS,True,OK,,42.62,0,INVALID_ARGUMENT,False
+base64-encode,Base64 Encoder,developer,legacy,PASS,True,OK,,41.81,0,INVALID_ARGUMENT,False
+batch-crop-images,Batch Crop Images,image,legacy,PASS,True,OK,,42.74,1,INVALID_ARGUMENT,False
+batch-image-processor,Batch Image Processor,image,legacy,PASS,True,OK,,47.07,1,INVALID_ARGUMENT,False
+batch-rename-files,Batch Rename Files,file,legacy,PASS,True,OK,,43.38,1,OK,True
+batch-resize-images,Batch Resize Images,image,legacy,PASS,True,OK,,45.32,1,INVALID_ARGUMENT,False
+batch-rotate-images,Batch Rotate Images,image,legacy,PASS,True,OK,,40.0,1,INVALID_ARGUMENT,False
+bill-generator,Bill Generator,business,legacy,PASS,True,OK,,75.07,2,OK,True
+bill-splitter,Bill Splitter,utilities,legacy,PASS,True,OK,,128.39,0,OK,True
+binaural-beats,Binaural Beats,media,legacy,PASS,True,OK,,47.44,1,OK,True
+blur-image,Blur Image,image,legacy,PASS,True,OK,,48.07,1,INVALID_ARGUMENT,False
+bmi-calculator,BMI Calculator,utilities,legacy,PASS,True,OK,,35.78,0,INVALID_ARGUMENT,False
+bmp-to-png,BMP to PNG,image,legacy,PASS,True,OK,,42.6,1,INVALID_ARGUMENT,False
+bold-unicode-text,Bold Unicode Text,text,legacy,PASS,True,OK,,44.99,0,INVALID_ARGUMENT,False
+break-even-calculator,Break-Even Calculator,business,legacy,PASS,True,OK,,41.97,0,INVALID_ARGUMENT,False
+browser-info,Browser Info,developer,legacy,PASS,True,OK,,46.36,0,UNSUPPORTED_FORMAT,False
+browser-mockup,Browser Mockup,image,legacy,PASS,True,OK,,119.54,1,INVALID_ARGUMENT,False
+bubble-unicode-text,Bubble Unicode Text,text,legacy,PASS,True,OK,,41.24,0,INVALID_ARGUMENT,False
+cagr-calculator,CAGR Calculator,utilities,legacy,PASS,True,OK,,40.52,0,INVALID_ARGUMENT,False
+caption-formatter,Caption Formatter,social,legacy,PASS,True,OK,,43.35,0,INVALID_ARGUMENT,False
+case-converter,Case Converter,text,legacy,PASS,True,OK,,43.28,0,INVALID_ARGUMENT,False
+change-pdf-password,Change PDF Password,pdf,legacy,PASS,True,OK,,52.35,1,INVALID_ARGUMENT,False
+character-counter,Character Counter,text,legacy,PASS,True,OK,,38.23,0,INVALID_ARGUMENT,False
+chmod-calculator,chmod Calculator,developer,legacy,PASS,True,OK,,38.68,0,OK,True
+chroma-key-image,Chroma Key (Green Screen) Remover,image,legacy,PASS,True,OK,,39.43,1,INVALID_ARGUMENT,False
+cidr-splitter,CIDR Splitter,developer,legacy,PASS,True,OK,,40.37,0,INVALID_ARGUMENT,False
+circle-crop-image,Circle Crop Image,image,legacy,PASS,True,OK,,43.16,1,INVALID_ARGUMENT,False
+clean-csv,Clean CSV,data,legacy,PASS,True,OK,,66.27,0,INVALID_ARGUMENT,False
+clean-text,Clean Text,text,legacy,PASS,True,OK,,61.98,0,INVALID_ARGUMENT,False
+clean-url,Clean URL,developer,legacy,PASS,True,OK,,65.4,0,INVALID_ARGUMENT,False
+code-snapshot,Code Snapshot,developer,legacy,PASS,True,OK,,129.12,1,OK,True
+collapse-whitespace,Collapse Whitespace,text,legacy,PASS,True,OK,,58.35,0,INVALID_ARGUMENT,False
+color-contrast-checker,Color Contrast Checker,design,legacy,PASS,True,OK,,42.48,0,OK,True
+color-palette-generator,Color Palette Generator,design,legacy,PASS,True,OK,,110.38,2,OK,True
+color-picker,Color Picker,design,legacy,PASS,True,OK,,38.14,0,OK,True
+colorblindness-simulator,Color Blindness Simulator,image,legacy,PASS,True,OK,,39.78,1,INVALID_ARGUMENT,False
+commission-calculator,Commission Calculator,business,legacy,PASS,True,OK,,80.7,0,OK,True
+commit-message-generator,Commit Message Generator,developer,legacy,PASS,True,OK,,55.91,0,OK,True
+compare-files,Compare Files,file,legacy,PASS,True,OK,,55.32,0,INVALID_ARGUMENT,False
+compare-images,Compare Images,image,legacy,PASS,True,OK,,52.99,1,INVALID_ARGUMENT,False
+compare-json,Compare JSON,data,legacy,PASS,True,OK,,52.58,0,INVALID_ARGUMENT,False
+compare-markdown,Compare Markdown,text,legacy,PASS,True,OK,,53.12,0,OK,True
+compare-pdf,Compare PDF,pdf,legacy,PASS,True,OK,,73.49,0,INVALID_ARGUMENT,False
+compare-semver,SemVer Compare & Range,developer,legacy,PASS,True,OK,,53.88,0,INVALID_ARGUMENT,False
+compare-text,Compare Text,text,legacy,PASS,True,OK,,55.33,0,OK,True
+compare-unit-price,Compare Unit Price,utilities,legacy,PASS,True,OK,,49.73,0,INVALID_ARGUMENT,False
+compound-interest-calculator,Compound Interest Calculator,utilities,legacy,PASS,True,OK,,54.59,0,OK,True
+compress-image,Compress Image,image,legacy,PASS,True,OK,,61.35,1,INVALID_ARGUMENT,False
+compress-pdf,Compress PDF,pdf,legacy,PASS,True,OK,,58.28,1,INVALID_ARGUMENT,False
+contact-sheet-generator,Contact Sheet Generator,image,legacy,PASS,True,OK,,81.4,1,INVALID_ARGUMENT,False
+conversion-rate-calculator,Conversion Rate Calculator,business,legacy,PASS,True,OK,,58.02,0,INVALID_ARGUMENT,False
+convert-image-format,Convert Image Format,image,legacy,PASS,True,OK,,137.8,1,INVALID_ARGUMENT,False
+count-pdf-pages,Count PDF Pages,pdf,legacy,PASS,True,OK,,63.11,0,INVALID_ARGUMENT,False
+count-pdf-words,Count PDF Words,pdf,legacy,PASS,True,OK,,59.84,0,INVALID_ARGUMENT,False
+countdown-timer,Countdown Timer,utilities,legacy,PASS,True,OK,,63.38,0,OK,True
+cpc-calculator,CPC Calculator,business,legacy,PASS,True,OK,,59.62,0,INVALID_ARGUMENT,False
+cpm-calculator,CPM Calculator,business,legacy,PASS,True,OK,,56.68,0,INVALID_ARGUMENT,False
+create-zip,Create ZIP,file,legacy,PASS,True,OK,,58.2,1,OK,True
+credit-note-generator,Credit Note Generator,business,legacy,PASS,True,OK,,105.71,2,OK,True
+cron-explainer,Cron Explainer,developer,legacy,PASS,True,OK,,59.51,0,INVALID_ARGUMENT,False
+crop-image,Crop Image,image,legacy,PASS,True,OK,,60.17,1,INVALID_ARGUMENT,False
+crop-pdf-margins,Crop PDF Margins,pdf,legacy,PASS,True,OK,,63.3,1,INVALID_ARGUMENT,False
+css-border-radius-generator,CSS Border Radius Generator,design,legacy,PASS,True,OK,,65.59,0,OK,True
+css-box-shadow-generator,CSS Box Shadow Generator,design,legacy,PASS,True,OK,,63.49,0,OK,True
+css-button-generator,CSS Button Generator,design,legacy,PASS,True,OK,,62.76,0,OK,True
+css-clamp-generator,CSS clamp() Generator,developer,legacy,PASS,True,OK,,60.12,0,OK,True
+css-glassmorphism-generator,CSS Glassmorphism Generator,design,legacy,PASS,True,OK,,64.89,0,OK,True
+css-gradient-generator,CSS Gradient Generator,design,legacy,PASS,True,OK,,54.58,0,OK,True
+css-grid-calculator,CSS Grid Calculator,developer,legacy,PASS,True,OK,,60.08,0,OK,True
+css-neobrutalism-generator,CSS Neo-Brutalism Generator,design,legacy,PASS,True,OK,,56.57,0,OK,True
+css-neumorphism-generator,CSS Neumorphism Generator,design,legacy,PASS,True,OK,,59.93,0,OK,True
+css-pattern-background,CSS Pattern Background,image,legacy,PASS,True,OK,,61.43,0,OK,True
+css-playground,CSS Playground,developer,legacy,PASS,True,OK,,54.64,1,INVALID_ARGUMENT,False
+css-text-shadow-generator,CSS Text Shadow Generator,design,legacy,PASS,True,OK,,58.47,0,OK,True
+csv-chart-generator,CSV Chart Generator,data,legacy,PASS,True,OK,,116.88,2,INVALID_ARGUMENT,False
+csv-delimiter-converter,CSV Delimiter Converter,data,legacy,PASS,True,OK,,55.21,0,INVALID_ARGUMENT,False
+csv-editor,CSV Editor,data,legacy,PASS,True,OK,,54.89,0,INVALID_ARGUMENT,False
+csv-to-json,CSV to JSON,data,legacy,PASS,True,OK,,54.72,0,INVALID_ARGUMENT,False
+csv-to-sql,CSV to SQL,data,legacy,PASS,True,OK,,58.31,0,INVALID_ARGUMENT,False
+csv-to-tsv,CSV to TSV,data,legacy,PASS,True,OK,,62.4,0,INVALID_ARGUMENT,False
+csv-viewer,CSV Viewer,data,legacy,PASS,True,OK,,56.5,0,INVALID_ARGUMENT,False
+ctr-calculator,CTR Calculator,business,legacy,PASS,True,OK,,56.47,0,INVALID_ARGUMENT,False
+curl-converter,cURL Converter,developer,legacy,PASS,True,OK,,50.1,0,INVALID_ARGUMENT,False
+curl-generator,cURL Generator,developer,legacy,PASS,True,OK,,55.36,0,INVALID_ARGUMENT,False
+current-unix-timestamp,Current Unix Timestamp,developer,legacy,PASS,True,OK,,54.47,0,OK,True
+daily-calorie-calculator,Daily Calorie Calculator,utilities,legacy,PASS,True,OK,,50.99,0,OK,True
+data-size-converter,Data Size Converter,utilities,legacy,PASS,True,OK,,56.49,0,OK,True
+date-add-subtract,Date Add / Subtract,utilities,legacy,PASS,True,OK,,55.01,0,INVALID_ARGUMENT,False
+date-difference-calculator,Date Difference Calculator,utilities,legacy,PASS,True,OK,,51.72,0,INVALID_ARGUMENT,False
+decrypt-file,Decrypt File,file,legacy,PASS,True,OK,,573.89,1,INVALID_ARGUMENT,False
+decrypt-text,Decrypt Text,text,legacy,PASS,True,OK,,1121.29,0,INVALID_ARGUMENT,False
+deduplicate-csv-rows,Deduplicate CSV Rows,data,legacy,PASS,True,OK,,51.88,0,INVALID_ARGUMENT,False
+deduplicate-lines,Deduplicate Lines,text,legacy,PASS,True,OK,,54.92,0,INVALID_ARGUMENT,False
+delete-pdf-pages,Delete PDF Pages,pdf,legacy,PASS,True,OK,,87.06,1,INVALID_ARGUMENT,False
+descriptive-statistics,Descriptive Statistics,data,legacy,PASS,True,OK,,61.95,0,INVALID_ARGUMENT,False
+detect-file-type,Detect File Type,file,legacy,PASS,True,OK,,53.15,0,INVALID_ARGUMENT,False
+dice-roller,Dice Roller,utilities,legacy,PASS,True,OK,,51.9,0,OK,True
+directory-tree-viewer,Directory Tree Viewer,file,legacy,PASS,True,OK,,50.49,0,OK,True
+discount-calculator,Discount Calculator,utilities,legacy,PASS,True,OK,,53.72,0,OK,True
+dtmf-tone-generator,DTMF Tone Generator,media,legacy,PASS,True,OK,,61.92,1,OK,True
+duotone-image,Duotone Image,image,legacy,PASS,True,OK,,57.2,1,INVALID_ARGUMENT,False
+duplicate-pdf-pages,Duplicate PDF Pages,pdf,legacy,PASS,True,OK,,67.29,1,INVALID_ARGUMENT,False
+duration-calculator,Duration Calculator,utilities,legacy,PASS,True,OK,,59.2,0,OK,True
+ean-barcode-generator,EAN-13 Barcode Generator,utilities,legacy,PASS,True,OK,,60.27,2,INVALID_ARGUMENT,False
+edge-detect-image,Edge Detect Image,image,legacy,PASS,True,OK,,55.37,1,INVALID_ARGUMENT,False
+edit-pdf,Edit PDF,pdf,legacy,PASS,True,OK,,134.7,1,INVALID_ARGUMENT,False
+electricity-bill-calculator,Electricity Bill Calculator,utilities,legacy,PASS,True,OK,,58.43,0,OK,True
+emboss-image,Emboss Image,image,legacy,PASS,True,OK,,56.37,1,INVALID_ARGUMENT,False
+emi-calculator,EMI Calculator,utilities,legacy,PASS,True,OK,,58.0,0,INVALID_ARGUMENT,False
+encrypt-file,Encrypt File,file,legacy,PASS,True,OK,,554.87,1,INVALID_ARGUMENT,False
+encrypt-text,Encrypt Text,text,legacy,PASS,True,OK,,1095.12,0,INVALID_ARGUMENT,False
+escape-json-string,Escape JSON String,data,legacy,PASS,True,OK,,50.87,0,INVALID_ARGUMENT,False
+event-countdown,Event Countdown,utilities,legacy,PASS,True,OK,,51.81,0,OK,True
+expense-report-generator,Expense Report Generator,business,legacy,PASS,True,OK,,92.36,2,OK,True
+exponent-calculator,Exponent Calculator,utilities,legacy,PASS,True,OK,,58.26,0,OK,True
+extract-emails,Extract Emails,text,legacy,PASS,True,OK,,55.39,0,INVALID_ARGUMENT,False
+extract-gif-frames,Extract GIF Frames,image,legacy,PASS,True,OK,,59.12,1,INVALID_ARGUMENT,False
+extract-hashtags,Extract Hashtags,text,legacy,PASS,True,OK,,57.86,0,INVALID_ARGUMENT,False
+extract-image-palette,Extract Image Palette,image,legacy,PASS,True,OK,,64.09,1,INVALID_ARGUMENT,False
+extract-markdown-links,Extract Markdown Links,text,legacy,PASS,True,OK,,59.32,0,INVALID_ARGUMENT,False
+extract-mentions,Extract Mentions,text,legacy,PASS,True,OK,,53.07,0,INVALID_ARGUMENT,False
+extract-numbers,Extract Numbers,text,legacy,PASS,True,OK,,53.19,0,INVALID_ARGUMENT,False
+extract-pdf-images,Extract PDF Images,pdf,legacy,PASS,True,OK,,56.45,0,INVALID_ARGUMENT,False
+extract-pdf-pages,Extract PDF Pages,pdf,legacy,PASS,True,OK,,62.83,1,INVALID_ARGUMENT,False
+extract-phone-numbers,Extract Phone Numbers,text,legacy,PASS,True,OK,,58.7,0,INVALID_ARGUMENT,False
+extract-signature,Extract Signature,image,legacy,PASS,True,OK,,52.53,1,INVALID_ARGUMENT,False
+extract-urls,Extract URLs,text,legacy,PASS,True,OK,,60.11,0,INVALID_ARGUMENT,False
+extract-video-frames,Extract Video Frames,media,legacy,PASS,True,OK,,62.82,2,UNSUPPORTED_CODEC,False
+extract-zip,Extract ZIP,file,legacy,PASS,True,OK,,55.86,0,INVALID_ARGUMENT,False
+factorial-calculator,Factorial Calculator,utilities,legacy,PASS,True,OK,,53.12,0,OK,True
+fancy-text-generator,Fancy Text Generator,text,legacy,PASS,True,OK,,56.19,0,INVALID_ARGUMENT,False
+favicon-generator,Favicon Generator,image,legacy,PASS,True,OK,,243.48,10,INVALID_ARGUMENT,False
+fetch-code-generator,fetch() Code Generator,developer,legacy,PASS,True,OK,,52.82,0,INVALID_ARGUMENT,False
+file-hash-calculator,File Hash Calculator,developer,legacy,PASS,True,OK,,49.26,0,INVALID_ARGUMENT,False
+film-grain-image,Film Grain Image,image,legacy,PASS,True,OK,,54.75,1,INVALID_ARGUMENT,False
+find-and-replace,Find & Replace,text,legacy,PASS,True,OK,,59.45,0,INVALID_ARGUMENT,False
+find-duplicate-files,Find Duplicate Files,file,legacy,PASS,True,OK,,54.47,0,OK,True
+find-duplicate-words,Find Duplicate Words,text,legacy,PASS,True,OK,,57.54,0,INVALID_ARGUMENT,False
+find-repeated-phrases,Find Repeated Phrases,text,legacy,PASS,True,OK,,83.29,0,INVALID_ARGUMENT,False
+flatten-json,Flatten JSON,data,legacy,PASS,True,OK,,56.21,0,INVALID_ARGUMENT,False
+flatten-pdf,Flatten PDF,pdf,legacy,PASS,True,OK,,77.26,1,INVALID_ARGUMENT,False
+flip-image,Flip Image,image,legacy,PASS,True,OK,,53.98,1,INVALID_ARGUMENT,False
+fluid-typography-calculator,Fluid Typography Calculator,design,legacy,PASS,True,OK,,58.38,0,OK,True
+font-inspector,Font Inspector,design,legacy,PASS,True,OK,,70.98,0,INVALID_ARGUMENT,False
+font-pairing,Font Pairing,design,legacy,PASS,True,OK,,65.96,0,OK,True
+format-css,Format & Minify CSS,developer,legacy,PASS,True,OK,,57.32,0,INVALID_ARGUMENT,False
+format-csv,Format CSV,data,legacy,PASS,True,OK,,56.17,0,INVALID_ARGUMENT,False
+format-html,Format HTML,developer,legacy,PASS,True,OK,,58.99,0,INVALID_ARGUMENT,False
+format-json,Format JSON,data,legacy,PASS,True,OK,,51.53,0,INVALID_ARGUMENT,False
+format-markdown,Format Markdown,text,legacy,PASS,True,OK,,56.12,0,INVALID_ARGUMENT,False
+format-sql,Format SQL,developer,legacy,PASS,True,OK,,58.96,0,INVALID_ARGUMENT,False
+format-xml,Format XML,developer,legacy,PASS,True,OK,,56.81,0,INVALID_ARGUMENT,False
+format-yaml,Format YAML,developer,legacy,PASS,True,OK,,53.14,0,INVALID_ARGUMENT,False
+fraction-calculator,Fraction Calculator,utilities,legacy,PASS,True,OK,,55.56,0,OK,True
+freelance-rate-calculator,Freelance Rate Calculator,utilities,legacy,PASS,True,OK,,67.84,0,OK,True
+frequency-sweep,Frequency Sweep,media,legacy,PASS,True,OK,,108.44,1,OK,True
+fuel-cost-calculator,Fuel Cost Calculator,utilities,legacy,PASS,True,OK,,66.73,0,OK,True
+gamma-adjust-image,Gamma Adjust Image,image,legacy,PASS,True,OK,,66.83,1,INVALID_ARGUMENT,False
+gcd-lcm-calculator,GCD & LCM Calculator,utilities,legacy,PASS,True,OK,,52.34,0,OK,True
+gif-to-png,GIF to PNG,image,legacy,PASS,True,OK,,60.69,1,INVALID_ARGUMENT,False
+git-branch-namer,Git Branch Name Generator,developer,legacy,PASS,True,OK,,59.49,0,OK,True
+git-cheatsheet,Git Cheatsheet,developer,legacy,PASS,True,OK,,64.41,0,OK,True
+github-url-parser,GitHub URL Parser,developer,legacy,PASS,True,OK,,53.98,0,INVALID_ARGUMENT,False
+gitignore-generator,.gitignore Generator,developer,legacy,PASS,True,OK,,58.48,0,OK,True
+golden-ratio-calculator,Golden Ratio Calculator,developer,legacy,PASS,True,OK,,56.15,0,OK,True
+gradient-wallpaper-generator,Gradient Wallpaper Generator,image,legacy,PASS,True,OK,,59.58,1,OK,True
+grain-background-generator,Grain Background Generator,design,legacy,PASS,True,OK,,56.04,1,OK,True
+grayscale-image,Grayscale Image,image,legacy,PASS,True,OK,,55.38,1,INVALID_ARGUMENT,False
+gross-net-salary-calculator,Gross ↔ Net Salary Calculator,utilities,legacy,PASS,True,OK,,68.11,0,OK,True
+halftone-image,Halftone Image,image,legacy,PASS,True,OK,,63.11,1,INVALID_ARGUMENT,False
+handle-empty-csv-cells,Handle Empty CSV Cells,data,legacy,PASS,True,OK,,52.34,0,INVALID_ARGUMENT,False
+hash-generator,Hash Generator,developer,legacy,PASS,True,OK,,59.73,0,OK,True
+hashtag-generator,Hashtag Generator,social,legacy,PASS,True,OK,,55.13,0,INVALID_ARGUMENT,False
+hex-to-text,Hex to Text,developer,legacy,PASS,True,OK,,57.31,0,INVALID_ARGUMENT,False
+hex-viewer,Hex Viewer,developer,legacy,PASS,True,OK,,53.38,0,INVALID_ARGUMENT,False
+hourly-invoice-generator,Hourly Invoice Generator,business,legacy,PASS,True,OK,,97.44,2,OK,True
+html-entity-decode,HTML Entity Decoder,developer,legacy,PASS,True,OK,,60.78,0,INVALID_ARGUMENT,False
+html-entity-encode,HTML Entity Encoder,developer,legacy,PASS,True,OK,,57.69,0,INVALID_ARGUMENT,False
+html-to-markdown,HTML to Markdown,text,legacy,PASS,True,OK,,63.02,0,INVALID_ARGUMENT,False
+html-to-pdf,HTML to PDF,pdf,legacy,PASS,True,OK,,147.53,1,OK,True
+http-header-lookup,HTTP Header Lookup,developer,legacy,PASS,True,OK,,58.31,0,OK,True
+http-request,HTTP Request,developer,legacy,PASS,True,NETWORK_DENIED,expected SSRF block (NETWORK_DENIED): cleartext http:// scheme denied for `127.0.0.1`,55.61,0,INVALID_ARGUMENT,False
+http-status-lookup,HTTP Status Lookup,developer,legacy,PASS,True,OK,,53.95,0,OK,True
+httpie-generator,HTTPie Generator,developer,legacy,PASS,True,OK,,65.86,0,INVALID_ARGUMENT,False
+hue-rotate-image,Hue Rotate Image,image,legacy,PASS,True,OK,,63.49,1,INVALID_ARGUMENT,False
+image-color-picker,Image Color Picker,image,legacy,PASS,True,OK,,67.23,0,INVALID_ARGUMENT,False
+image-dimensions-viewer,Image Dimensions Viewer,image,legacy,PASS,True,OK,,55.19,0,INVALID_ARGUMENT,False
+image-editor,Image Editor,image,legacy,PASS,True,OK,,65.51,1,INVALID_ARGUMENT,False
+image-effects,Image Effects,image,legacy,PASS,True,OK,,67.81,1,INVALID_ARGUMENT,False
+image-exif-viewer,Image EXIF Viewer,security,legacy,PASS,True,OK,,61.04,0,INVALID_ARGUMENT,False
+image-filters,Image Filters,image,legacy,PASS,True,OK,,57.05,1,INVALID_ARGUMENT,False
+image-metadata-viewer,Image Metadata Viewer (EXIF),image,legacy,PASS,True,OK,,59.18,0,INVALID_ARGUMENT,False
+image-to-ascii,Image to ASCII,image,legacy,PASS,True,OK,,71.28,0,INVALID_ARGUMENT,False
+image-to-base64,Image to Base64,image,legacy,PASS,True,OK,,71.73,0,INVALID_ARGUMENT,False
+image-to-ico,Image to ICO,image,legacy,PASS,True,OK,,220.06,1,INVALID_ARGUMENT,False
+image-viewer,Image Viewer,image,legacy,PASS,True,OK,,75.28,1,INVALID_ARGUMENT,False
+images-to-gif,Images to GIF,image,legacy,PASS,True,OK,,65.45,1,INVALID_ARGUMENT,False
+images-to-pdf,Images to PDF,image,legacy,PASS,True,OK,,71.95,1,INVALID_ARGUMENT,False
+inflation-calculator,Inflation Calculator,utilities,legacy,PASS,True,OK,,60.46,0,OK,True
+inspect-file,Inspect File,file,legacy,PASS,True,OK,,60.41,0,INVALID_ARGUMENT,False
+instagram-line-breaks,Instagram Line Breaks,social,legacy,PASS,True,OK,,63.06,0,INVALID_ARGUMENT,False
+instagram-post-image,Instagram Post Image,social,legacy,PASS,True,OK,,587.42,1,OK,True
+instagram-story-image,Instagram Story Image,social,legacy,PASS,True,OK,,1273.92,1,OK,True
+interleave-pdf-pages,Interleave PDF Pages,pdf,legacy,PASS,True,OK,,71.74,1,INVALID_ARGUMENT,False
+invert-image-colors,Invert Image Colors,image,legacy,PASS,True,OK,,58.81,1,INVALID_ARGUMENT,False
+ip-address-converter,IP Address Converter,developer,legacy,PASS,True,OK,,58.79,0,INVALID_ARGUMENT,False
+ip-range-to-cidr,IP Range to CIDR Converter,developer,legacy,PASS,True,OK,,57.9,0,INVALID_ARGUMENT,False
+ipv4-subnet-calculator,IPv4 Subnet Calculator,developer,legacy,PASS,True,OK,,61.2,0,INVALID_ARGUMENT,False
+ipv6-calculator,IPv6 Calculator,developer,legacy,PASS,True,OK,,54.46,0,INVALID_ARGUMENT,False
+iso-8601-formatter,ISO 8601 Formatter,utilities,legacy,PASS,True,OK,,64.28,0,OK,True
+italic-unicode-text,Italic Unicode Text,text,legacy,PASS,True,OK,,63.01,0,INVALID_ARGUMENT,False
+javascript-runner,JavaScript Runner,developer,legacy,PASS,True,OK,,62.37,1,INVALID_ARGUMENT,False
+jpg-to-png,JPG to PNG,image,legacy,PASS,True,OK,,58.9,1,INVALID_ARGUMENT,False
+jpg-to-webp,JPG to WebP,image,legacy,PASS,True,OK,,63.44,1,INVALID_ARGUMENT,False
+json-schema-validator,JSON Schema Generator & Validator,data,legacy,PASS,True,OK,,57.59,0,INVALID_ARGUMENT,False
+json-studio,JSON Studio,data,legacy,PASS,True,OK,,54.78,0,INVALID_ARGUMENT,False
+json-to-csv,JSON to CSV,data,legacy,PASS,True,OK,,58.21,0,INVALID_ARGUMENT,False
+json-to-sql,JSON to SQL,data,legacy,PASS,True,OK,,61.74,0,INVALID_ARGUMENT,False
+json-to-typescript,JSON to TypeScript,data,legacy,PASS,True,OK,,58.66,0,INVALID_ARGUMENT,False
+json-tree-viewer,JSON Tree Viewer,data,legacy,PASS,True,OK,,59.77,0,INVALID_ARGUMENT,False
+jsonpath-query,JSONPath Query,data,legacy,PASS,True,OK,,53.78,0,INVALID_ARGUMENT,False
+jwt-decode,JWT Decoder,developer,legacy,PASS,True,OK,,55.54,0,INVALID_ARGUMENT,False
+jwt-generator,JWT Generator,developer,legacy,PASS,True,OK,,56.38,0,INVALID_ARGUMENT,False
+jwt-security-checker,JWT Security Checker,security,legacy,PASS,True,OK,,59.3,0,INVALID_ARGUMENT,False
+keyboard-tester,Keyboard Tester,developer,legacy,PASS,True,OK,,56.45,0,UNSUPPORTED_FORMAT,False
+keypair-generator,Key Pair Generator,developer,legacy,PASS,True,OK,,63.84,0,OK,True
+laptop-mockup,Laptop Mockup,image,legacy,PASS,True,OK,,148.95,1,INVALID_ARGUMENT,False
+length-converter,Length Converter,utilities,legacy,PASS,True,OK,,58.57,0,OK,True
+line-counter,Line Counter,text,legacy,PASS,True,OK,,58.16,0,INVALID_ARGUMENT,False
+linkedin-banner-image,LinkedIn Banner Image,social,legacy,PASS,True,OK,,633.52,1,OK,True
+linkedin-post-image,LinkedIn Post Image,social,legacy,PASS,True,OK,,469.09,1,OK,True
+list-zip-contents,List ZIP Contents,file,legacy,PASS,True,OK,,72.06,0,INVALID_ARGUMENT,False
+loan-interest-calculator,Loan Interest Calculator,utilities,legacy,PASS,True,OK,,69.88,0,INVALID_ARGUMENT,False
+logarithm-calculator,Logarithm Calculator,utilities,legacy,PASS,True,OK,,58.02,0,INVALID_ARGUMENT,False
+lorem-ipsum-generator,Lorem Ipsum Generator,text,legacy,PASS,True,OK,,55.68,0,OK,True
+macos-window-frame,macOS Window Frame,image,legacy,PASS,True,OK,,133.31,1,INVALID_ARGUMENT,False
+manage-pdf-pages,Manage PDF Pages,pdf,legacy,PASS,True,OK,,68.48,1,INVALID_ARGUMENT,False
+markdown-editor,Markdown Editor,text,legacy,PASS,True,OK,,58.67,0,INVALID_ARGUMENT,False
+markdown-preview,Markdown Preview,text,legacy,PASS,True,OK,,66.74,0,INVALID_ARGUMENT,False
+markdown-to-html,Markdown to HTML,text,legacy,PASS,True,OK,,66.06,0,INVALID_ARGUMENT,False
+markdown-to-pdf,Markdown to PDF,pdf,legacy,PASS,True,OK,,144.9,1,OK,True
+markdown-toc-generator,Markdown TOC Generator,text,legacy,PASS,True,OK,,57.4,0,INVALID_ARGUMENT,False
+markup-calculator,Markup Calculator,business,legacy,PASS,True,OK,,78.64,0,INVALID_ARGUMENT,False
+mass-converter,Mass Converter,utilities,legacy,PASS,True,OK,,66.2,0,OK,True
+meme-generator,Meme Generator,image,legacy,PASS,True,OK,,171.84,1,INVALID_ARGUMENT,False
+merge-csv-columns,Merge CSV Columns,data,legacy,PASS,True,OK,,59.0,0,INVALID_ARGUMENT,False
+merge-images,Merge Images,image,legacy,PASS,True,OK,,56.61,1,INVALID_ARGUMENT,False
+merge-pdf,Merge PDF,pdf,legacy,PASS,True,OK,,59.46,1,INVALID_ARGUMENT,False
+mesh-gradient-generator,Mesh Gradient Generator,image,legacy,PASS,True,OK,,70.66,1,OK,True
+metronome,Metronome,utilities,legacy,PASS,True,OK,,66.12,1,OK,True
+mime-type-lookup,MIME Type Lookup,developer,legacy,PASS,True,OK,,57.27,0,OK,True
+minify-css,Minify CSS,developer,legacy,PASS,True,OK,,48.69,0,INVALID_ARGUMENT,False
+minify-html,Minify HTML,developer,legacy,PASS,True,OK,,70.61,0,INVALID_ARGUMENT,False
+minify-json,Minify JSON,data,legacy,PASS,True,OK,,55.75,0,INVALID_ARGUMENT,False
+minify-sql,Minify SQL,developer,legacy,PASS,True,OK,,54.44,0,INVALID_ARGUMENT,False
+mock-csv-generator,Mock CSV Generator,data,legacy,PASS,True,OK,,53.86,0,OK,True
+mock-data-generator,Mock Data Generator,data,legacy,PASS,True,OK,,66.51,0,OK,True
+mock-json-generator,Mock JSON Generator,developer,legacy,PASS,True,OK,,60.12,0,OK,True
+modulo-calculator,Modulo Calculator,utilities,legacy,PASS,True,OK,,59.09,0,OK,True
+morse-code,Morse Code,developer,legacy,PASS,True,OK,,54.67,0,INVALID_ARGUMENT,False
+mortgage-calculator,Mortgage Calculator,utilities,legacy,PASS,True,OK,,60.08,0,INVALID_ARGUMENT,False
+nanoid-generator,Nano ID Generator,developer,legacy,PASS,True,OK,,81.59,0,OK,True
+noise-generator,"White, Pink & Brown Noise Generator",utilities,legacy,PASS,True,OK,,58.85,1,OK,True
+noise-texture-generator,Noise Texture Generator,image,legacy,PASS,True,OK,,62.94,1,OK,True
+number-base-converter,Number Base Converter,developer,legacy,PASS,True,OK,,55.86,0,OK,True
+number-lines,Number Lines,text,legacy,PASS,True,OK,,64.03,0,INVALID_ARGUMENT,False
+number-pdf-pages,Number PDF Pages,pdf,legacy,PASS,True,OK,,152.62,1,INVALID_ARGUMENT,False
+number-to-words,Number to Words,utilities,legacy,PASS,True,OK,,64.29,0,OK,True
+og-image-generator,Open Graph Image Generator,developer,legacy,PASS,True,OK,,391.12,1,OK,True
+optimize-svg,Optimize SVG,design,legacy,PASS,True,OK,,51.26,0,INVALID_ARGUMENT,False
+optimize-web-image,Optimize Web Image,image,legacy,PASS,True,OK,,59.61,1,INVALID_ARGUMENT,False
+packing-slip-generator,Packing Slip Generator,business,legacy,PASS,True,OK,,104.71,2,OK,True
+paragraph-counter,Paragraph Counter,text,legacy,PASS,True,OK,,54.45,0,INVALID_ARGUMENT,False
+passphrase-generator,Passphrase Generator,security,legacy,PASS,True,OK,,62.66,0,OK,True
+password-generator,Password Generator,utilities,legacy,PASS,True,OK,,54.12,0,OK,True
+pdf-attachments,PDF Attachments,pdf,legacy,PASS,True,OK,,76.71,0,INVALID_ARGUMENT,False
+pdf-bates-numbering,PDF Bates Numbering,pdf,legacy,PASS,True,OK,,157.77,1,INVALID_ARGUMENT,False
+pdf-booklet-imposition,PDF Booklet Imposition,pdf,legacy,PASS,True,OK,,66.45,1,INVALID_ARGUMENT,False
+pdf-color-inspector,PDF Color Inspector,pdf,legacy,PASS,True,OK,,61.28,0,INVALID_ARGUMENT,False
+pdf-date-stamp,PDF Date Stamp,pdf,legacy,PASS,True,OK,,167.61,1,INVALID_ARGUMENT,False
+pdf-font-inspector,PDF Font Inspector,pdf,legacy,PASS,True,OK,,57.71,0,INVALID_ARGUMENT,False
+pdf-header-footer,PDF Header & Footer,pdf,legacy,PASS,True,OK,,178.13,1,INVALID_ARGUMENT,False
+pdf-nup-layout,PDF N-up Layout,pdf,legacy,PASS,True,OK,,81.66,1,INVALID_ARGUMENT,False
+pdf-object-inspector,PDF Object Inspector,pdf,legacy,PASS,True,OK,,108.71,0,INVALID_ARGUMENT,False
+pdf-page-dimensions,PDF Page Dimensions,pdf,legacy,PASS,True,OK,,61.4,0,INVALID_ARGUMENT,False
+pdf-presenter,PDF Presenter,pdf,legacy,PASS,True,OK,,64.33,0,INVALID_ARGUMENT,False
+pdf-reader,PDF Reader,pdf,legacy,PASS,True,OK,,68.53,0,INVALID_ARGUMENT,False
+pdf-size-analyzer,PDF Size Analyzer,pdf,legacy,PASS,True,OK,,71.08,0,INVALID_ARGUMENT,False
+pdf-structure-inspector,PDF Structure Inspector,pdf,legacy,PASS,True,OK,,57.22,0,INVALID_ARGUMENT,False
+pdf-to-html,PDF to HTML,pdf,legacy,PASS,True,OK,,67.33,1,INVALID_ARGUMENT,False
+pdf-to-images,PDF to Images,image,legacy,PASS,True,OK,,469.32,1,INVALID_ARGUMENT,False
+pdf-to-jpg,PDF to JPG,pdf,legacy,PASS,True,OK,,232.53,1,INVALID_ARGUMENT,False
+pdf-to-png,PDF to PNG,pdf,legacy,PASS,True,OK,,167.54,1,INVALID_ARGUMENT,False
+pdf-to-text,PDF to Text,pdf,legacy,PASS,True,OK,,87.89,0,INVALID_ARGUMENT,False
+pdf-to-webp,PDF to WebP,pdf,legacy,PASS,True,OK,,213.18,1,INVALID_ARGUMENT,False
+pdf-toolkit,PDF Toolkit,pdf,legacy,PASS,True,OK,,82.83,0,INVALID_ARGUMENT,False
+pdf-version-checker,PDF Version Checker,pdf,legacy,PASS,True,OK,,58.69,0,INVALID_ARGUMENT,False
+pencil-sketch-image,Pencil Sketch Image,image,legacy,PASS,True,OK,,64.56,1,INVALID_ARGUMENT,False
+percentage-calculator,Percentage Calculator,utilities,legacy,PASS,True,OK,,55.53,0,INVALID_ARGUMENT,False
+percentage-change-calculator,Percentage Change Calculator,utilities,legacy,PASS,True,OK,,67.23,0,INVALID_ARGUMENT,False
+percentile-calculator,Percentile Calculator,data,legacy,PASS,True,OK,,60.19,0,INVALID_ARGUMENT,False
+phone-mockup,Phone Mockup,image,legacy,PASS,True,OK,,130.2,1,INVALID_ARGUMENT,False
+pin-generator,PIN Generator,security,legacy,PASS,True,OK,,69.5,0,OK,True
+pixel-art-drawer,Pixel Art Drawer,image,legacy,PASS,True,OK,,64.68,2,OK,True
+pixelate-image,Pixelate Image,image,legacy,PASS,True,OK,,59.66,1,INVALID_ARGUMENT,False
+placeholder-image-generator,Placeholder Image Generator,image,legacy,PASS,True,OK,,161.67,2,OK,True
+plain-text-normalizer,Plain Text Normalizer,text,legacy,PASS,True,OK,,70.93,0,INVALID_ARGUMENT,False
+png-to-jpg,PNG to JPG,image,legacy,PASS,True,OK,,61.42,1,INVALID_ARGUMENT,False
+png-to-webp,PNG to WebP,image,legacy,PASS,True,OK,,74.22,1,INVALID_ARGUMENT,False
+pomodoro-timer,Pomodoro Timer,utilities,legacy,PASS,True,OK,,71.25,0,OK,True
+posterize-image,Posterize Image,image,legacy,PASS,True,OK,,63.63,1,INVALID_ARGUMENT,False
+powerpoint-to-pdf,PowerPoint to PDF,pdf,legacy,PASS,True,OK,,145.23,1,INVALID_ARGUMENT,False
+prime-checker,Prime Checker,utilities,legacy,PASS,True,OK,,68.61,0,OK,True
+print-dpi-calculator,Print DPI Calculator,design,legacy,PASS,True,OK,,58.08,0,OK,True
+pro-qr-generator,Pro QR Generator,utilities,legacy,PASS,True,OK,,279.91,6,INVALID_ARGUMENT,False
+profit-margin-calculator,Profit Margin Calculator,business,legacy,PASS,True,OK,,60.36,0,INVALID_ARGUMENT,False
+proforma-invoice-generator,Proforma Invoice Generator,business,legacy,PASS,True,OK,,92.72,2,OK,True
+protect-pdf,Protect PDF,pdf,legacy,PASS,True,OK,,66.77,1,INVALID_ARGUMENT,False
+purchase-order-generator,Purchase Order (PO) Generator,business,legacy,PASS,True,OK,,103.86,2,OK,True
+px-to-rem,px to rem Converter,developer,legacy,PASS,True,OK,,56.02,0,OK,True
+px-to-vw,px to vw/vh Converter,developer,legacy,PASS,True,OK,,62.48,0,OK,True
+qr-barcode-scanner,QR & Barcode Scanner,utilities,legacy,PASS,True,OK,,68.77,0,INVALID_ARGUMENT,False
+qr-generator,QR Generator,utilities,legacy,PASS,True,OK,,181.57,2,OK,True
+quadratic-equation-solver,Quadratic Equation Solver,utilities,legacy,PASS,True,OK,,57.6,0,OK,True
+query-string-builder,Query String Builder,developer,legacy,PASS,True,OK,,61.4,0,OK,True
+query-string-parser,Query String Parser,developer,legacy,PASS,True,OK,,63.71,0,INVALID_ARGUMENT,False
+quote-generator,Quote Generator,business,legacy,PASS,True,OK,,109.15,2,OK,True
+random-base64,Random Base64,security,legacy,PASS,True,OK,,73.13,0,OK,True
+random-color-generator,Random Color Generator,utilities,legacy,PASS,True,OK,,80.19,0,OK,True
+random-hex,Random Hex,security,legacy,PASS,True,OK,,56.9,0,OK,True
+random-name-generator,Random Name Generator,utilities,legacy,PASS,True,OK,,58.85,0,OK,True
+random-number-generator,Random Number Generator,utilities,legacy,PASS,True,OK,,62.8,0,OK,True
+random-string-generator,Random String Generator,developer,legacy,PASS,True,OK,,50.48,0,OK,True
+random-wheel,Random Wheel,utilities,legacy,PASS,True,OK,,47.17,0,INVALID_ARGUMENT,False
+ratio-calculator,Ratio Calculator,utilities,legacy,PASS,True,OK,,58.25,0,INVALID_ARGUMENT,False
+reading-time-estimator,Reading Time Estimator,text,legacy,PASS,True,OK,,59.24,0,INVALID_ARGUMENT,False
+receipt-generator,Receipt Generator,business,legacy,PASS,True,OK,,82.49,2,OK,True
+redact-image,Redact Image,image,legacy,PASS,True,OK,,53.75,1,INVALID_ARGUMENT,False
+redact-pdf,Redact PDF,pdf,legacy,PASS,True,OK,,61.2,1,INVALID_ARGUMENT,False
+redact-sensitive-data,Redact Sensitive Data,text,legacy,PASS,True,OK,,61.45,0,INVALID_ARGUMENT,False
+regex-escape,Regex Escape,developer,legacy,PASS,True,OK,,55.42,0,INVALID_ARGUMENT,False
+regex-extractor,Regex Extractor,developer,legacy,PASS,True,OK,,48.64,0,INVALID_ARGUMENT,False
+regex-library,Regex Library,developer,legacy,PASS,True,OK,,45.53,0,OK,True
+regex-splitter,Regex Splitter,developer,legacy,PASS,True,OK,,53.81,0,INVALID_ARGUMENT,False
+regex-tester,Regex Tester,developer,legacy,PASS,True,OK,,55.11,0,INVALID_ARGUMENT,False
+relative-time-formatter,Relative Time Formatter,utilities,legacy,PASS,True,OK,,52.65,0,OK,True
+remove-blank-lines,Remove Blank Lines,text,legacy,PASS,True,OK,,59.03,0,INVALID_ARGUMENT,False
+remove-blank-pdf-pages,Remove Blank PDF Pages,pdf,legacy,PASS,True,OK,,156.56,1,INVALID_ARGUMENT,False
+remove-image-background,Remove Image Background,image,legacy,PASS,True,OK,,49.03,1,INVALID_ARGUMENT,False
+remove-image-exif,Remove Image EXIF,security,legacy,PASS,True,OK,,48.99,1,INVALID_ARGUMENT,False
+remove-image-metadata,Remove Image Metadata,image,legacy,PASS,True,OK,,53.63,1,INVALID_ARGUMENT,False
+remove-pdf-metadata,Remove PDF Metadata,pdf,legacy,PASS,True,OK,,55.18,1,INVALID_ARGUMENT,False
+remove-white-background,Remove White Background,image,legacy,PASS,True,OK,,55.38,1,INVALID_ARGUMENT,False
+reorder-pdf-pages,Reorder PDF Pages,pdf,legacy,PASS,True,OK,,62.1,1,INVALID_ARGUMENT,False
+resize-image,Resize Image,image,legacy,PASS,True,OK,,52.09,1,INVALID_ARGUMENT,False
+resize-pdf-pages,Resize PDF Pages,pdf,legacy,PASS,True,OK,,57.89,1,INVALID_ARGUMENT,False
+resolution-calculator,Resolution Calculator,utilities,legacy,PASS,True,OK,,51.81,0,OK,True
+restrict-pdf-permissions,Restrict PDF Permissions,pdf,legacy,PASS,True,OK,,57.65,1,INVALID_ARGUMENT,False
+revenue-forecast-calculator,Revenue Forecast Calculator,business,legacy,PASS,True,OK,,49.36,0,OK,True
+reverse-lines,Reverse Lines,text,legacy,PASS,True,OK,,48.82,0,INVALID_ARGUMENT,False
+reverse-pdf-pages,Reverse PDF Pages,pdf,legacy,PASS,True,OK,,52.22,1,INVALID_ARGUMENT,False
+roas-calculator,ROAS Calculator,business,legacy,PASS,True,OK,,50.19,0,INVALID_ARGUMENT,False
+roi-calculator,ROI Calculator,utilities,legacy,PASS,True,OK,,47.79,0,INVALID_ARGUMENT,False
+roman-numeral-converter,Roman Numeral Converter,utilities,legacy,PASS,True,OK,,54.58,0,INVALID_ARGUMENT,False
+rot13-cipher,ROT13 / ROT47 Cipher,developer,legacy,PASS,True,OK,,50.44,0,INVALID_ARGUMENT,False
+rotate-image,Rotate Image,image,legacy,PASS,True,OK,,67.58,1,INVALID_ARGUMENT,False
+rotate-pdf-pages,Rotate PDF Pages,pdf,legacy,PASS,True,OK,,55.6,1,INVALID_ARGUMENT,False
+round-image-corners,Round Image Corners,image,legacy,PASS,True,OK,,45.51,1,INVALID_ARGUMENT,False
+rsa-key-generator,RSA Key Generator,developer,legacy,PASS,True,OK,,591.6,0,OK,True
+rule-of-72-calculator,Rule of 72 Calculator,utilities,legacy,PASS,True,OK,,53.66,0,INVALID_ARGUMENT,False
+rule-of-three-calculator,Rule of Three Calculator,utilities,legacy,PASS,True,OK,,54.22,0,INVALID_ARGUMENT,False
+running-pace-calculator,Running Pace Calculator,utilities,legacy,PASS,True,OK,,52.09,0,INVALID_ARGUMENT,False
+sales-invoice-generator,Sales Invoice Generator,business,legacy,PASS,True,OK,,87.7,2,OK,True
+savings-goal-calculator,Savings Goal Calculator,utilities,legacy,PASS,True,OK,,49.55,0,INVALID_ARGUMENT,False
+scientific-calculator,Scientific Calculator,utilities,legacy,PASS,True,OK,,42.51,0,INVALID_ARGUMENT,False
+screen-recorder,Screen Recorder,media,legacy,PASS,True,OK,,50.64,1,UNSUPPORTED_FORMAT,False
+screenshot-studio,Screenshot Studio,image,legacy,PASS,True,OK,,126.7,1,INVALID_ARGUMENT,False
+script-unicode-text,Script Unicode Text,text,legacy,PASS,True,OK,,45.32,0,INVALID_ARGUMENT,False
+secret-key-generator,Secret Key Generator,developer,legacy,PASS,True,OK,,50.34,0,OK,True
+semver-parser,SemVer Parser,developer,legacy,PASS,True,OK,,42.88,0,INVALID_ARGUMENT,False
+sentence-counter,Sentence Counter,text,legacy,PASS,True,OK,,47.72,0,INVALID_ARGUMENT,False
+sepia-image,Sepia Image,image,legacy,PASS,True,OK,,53.55,1,INVALID_ARGUMENT,False
+sharpen-image,Sharpen Image,image,legacy,PASS,True,OK,,56.2,1,INVALID_ARGUMENT,False
+show-whitespace,Show Whitespace,developer,legacy,PASS,True,OK,,52.09,0,INVALID_ARGUMENT,False
+shuffle-lines,Shuffle Lines,text,legacy,PASS,True,OK,,44.96,0,INVALID_ARGUMENT,False
+sign-pdf,Sign PDF,pdf,legacy,PASS,True,OK,,142.99,1,INVALID_ARGUMENT,False
+simple-interest-calculator,Simple Interest Calculator,utilities,legacy,PASS,True,OK,,50.22,0,OK,True
+simulate-image-colorblindness,Simulate Image Color Blindness,image,legacy,PASS,True,OK,,52.42,1,INVALID_ARGUMENT,False
+sip-calculator,SIP Calculator,utilities,legacy,PASS,True,OK,,53.06,0,OK,True
+small-caps-text,Small Caps Text,text,legacy,PASS,True,OK,,70.08,0,INVALID_ARGUMENT,False
+smart-quotes,Smart Quotes,text,legacy,PASS,True,OK,,78.14,0,INVALID_ARGUMENT,False
+snapshot-pdf-page,Snapshot PDF Page,pdf,legacy,PASS,True,OK,,160.51,1,INVALID_ARGUMENT,False
+social-character-counter,Social Character Counter,social,legacy,PASS,True,OK,,55.61,0,INVALID_ARGUMENT,False
+social-image-designer,Social Image Designer,social,legacy,PASS,True,OK,,433.49,1,OK,True
+social-image-resizer,Social Image Resizer,social,legacy,PASS,True,OK,,60.47,1,INVALID_ARGUMENT,False
+solarize-image,Solarize Image,image,legacy,PASS,True,OK,,52.35,1,INVALID_ARGUMENT,False
+sort-json-keys,Sort JSON Keys,data,legacy,PASS,True,OK,,61.22,0,INVALID_ARGUMENT,False
+sort-lines,Sort Lines,text,legacy,PASS,True,OK,,46.33,0,INVALID_ARGUMENT,False
+spacing-scale-calculator,Spacing Scale Calculator,design,legacy,PASS,True,OK,,45.39,0,OK,True
+speed-converter,Speed Converter,utilities,legacy,PASS,True,OK,,43.32,0,OK,True
+split-csv-column,Split CSV Column,data,legacy,PASS,True,OK,,46.58,0,INVALID_ARGUMENT,False
+split-image-grid,Split Image Grid,image,legacy,PASS,True,OK,,46.01,9,INVALID_ARGUMENT,False
+split-pdf,Split PDF,pdf,legacy,PASS,True,OK,,51.27,1,INVALID_ARGUMENT,False
+split-pdf-odd-even,Split PDF Odd / Even Pages,pdf,legacy,PASS,True,OK,,51.92,1,INVALID_ARGUMENT,False
+sprite-sheet-generator,Sprite Sheet Generator,image,legacy,PASS,True,OK,,52.51,3,INVALID_ARGUMENT,False
+sql-in-clause-generator,SQL IN Clause Generator,developer,legacy,PASS,True,OK,,50.1,0,OK,True
+sql-insert-generator,SQL INSERT Generator,developer,legacy,PASS,True,OK,,49.52,0,OK,True
+ssh-key-generator,SSH Key Generator,developer,legacy,PASS,True,OK,,56.45,0,OK,True
+standard-deviation-calculator,Standard Deviation Calculator,data,legacy,PASS,True,OK,,54.91,0,INVALID_ARGUMENT,False
+stitch-images-horizontal,Stitch Images Horizontally,image,legacy,PASS,True,OK,,52.55,1,INVALID_ARGUMENT,False
+stitch-images-vertical,Stitch Images Vertically,image,legacy,PASS,True,OK,,45.69,1,INVALID_ARGUMENT,False
+stopwatch,Stopwatch,utilities,legacy,PASS,True,OK,,48.12,0,OK,True
+strikethrough-text,Strikethrough Text,text,legacy,PASS,True,OK,,56.42,0,INVALID_ARGUMENT,False
+strip-html-tags,Strip HTML Tags,text,legacy,PASS,True,OK,,51.87,0,INVALID_ARGUMENT,False
+strip-utm-params,Strip UTM Params,developer,legacy,PASS,True,OK,,46.19,0,INVALID_ARGUMENT,False
+svg-blob-generator,SVG Blob Generator,design,legacy,PASS,True,OK,,45.44,1,OK,True
+svg-converter,SVG Converter,design,legacy,PASS,True,OK,,101.78,1,INVALID_ARGUMENT,False
+svg-pattern-generator,SVG Pattern Generator,image,legacy,PASS,True,OK,,103.46,2,OK,True
+svg-to-png,SVG to PNG,image,legacy,PASS,True,OK,,97.82,1,INVALID_ARGUMENT,False
+temperature-converter,Temperature Converter,utilities,legacy,PASS,True,OK,,46.93,0,OK,True
+text-analyzer,Text Analyzer,text,legacy,PASS,True,OK,,51.93,0,INVALID_ARGUMENT,False
+text-binary-converter,Text ↔ Binary Converter,developer,legacy,PASS,True,OK,,44.9,0,INVALID_ARGUMENT,False
+text-diff,Text Diff,developer,legacy,PASS,True,OK,,46.63,0,OK,True
+text-favicon-generator,Text Favicon Generator,image,legacy,PASS,True,OK,,212.76,10,OK,True
+text-octal-converter,Text ↔ Octal Converter,developer,legacy,PASS,True,OK,,38.31,0,INVALID_ARGUMENT,False
+text-to-hex,Text to Hex,developer,legacy,PASS,True,OK,,41.91,0,INVALID_ARGUMENT,False
+text-to-pdf,Text to PDF,pdf,legacy,PASS,True,OK,,114.64,1,OK,True
+thread-splitter,Thread Splitter,social,legacy,PASS,True,OK,,51.45,0,INVALID_ARGUMENT,False
+threshold-image,Threshold Image,image,legacy,PASS,True,OK,,47.87,1,INVALID_ARGUMENT,False
+time-add-subtract,Time Add / Subtract,utilities,legacy,PASS,True,OK,,48.52,0,OK,True
+timestamp-converter,Timestamp Converter,developer,legacy,PASS,True,OK,,45.06,0,INVALID_ARGUMENT,False
+timezone-converter,Time Zone Converter,utilities,legacy,PASS,True,OK,,46.29,0,INVALID_ARGUMENT,False
+tint-image,Tint Image,image,legacy,PASS,True,OK,,42.48,1,INVALID_ARGUMENT,False
+tip-calculator,Tip Calculator,utilities,legacy,PASS,True,OK,,43.62,0,OK,True
+to-camel-case,Convert to camelCase,developer,legacy,PASS,True,OK,,44.13,0,INVALID_ARGUMENT,False
+to-constant-case,Convert to CONSTANT_CASE,developer,legacy,PASS,True,OK,,45.72,0,INVALID_ARGUMENT,False
+to-dot-case,Convert to dot.case,developer,legacy,PASS,True,OK,,42.39,0,INVALID_ARGUMENT,False
+to-kebab-case,Convert to kebab-case,developer,legacy,PASS,True,OK,,40.77,0,INVALID_ARGUMENT,False
+to-lowercase,Convert to lowercase,developer,legacy,PASS,True,OK,,38.59,0,INVALID_ARGUMENT,False
+to-pascal-case,Convert to PascalCase,developer,legacy,PASS,True,OK,,41.04,0,INVALID_ARGUMENT,False
+to-path-case,Convert to path/case,developer,legacy,PASS,True,OK,,42.25,0,INVALID_ARGUMENT,False
+to-sentence-case,Convert to Sentence case,developer,legacy,PASS,True,OK,,40.48,0,INVALID_ARGUMENT,False
+to-snake-case,Convert to snake_case,developer,legacy,PASS,True,OK,,40.71,0,INVALID_ARGUMENT,False
+to-title-case,Convert to Title Case,developer,legacy,PASS,True,OK,,39.37,0,INVALID_ARGUMENT,False
+to-uppercase,Convert to UPPERCASE,developer,legacy,PASS,True,OK,,40.44,0,INVALID_ARGUMENT,False
+tone-generator,Tone Generator,utilities,legacy,PASS,True,OK,,38.72,1,OK,True
+totp-generator,TOTP Generator,developer,legacy,PASS,True,OK,,41.26,0,INVALID_ARGUMENT,False
+transform-image,Transform Image,image,legacy,PASS,True,OK,,43.7,1,INVALID_ARGUMENT,False
+trim-whitespace,Trim Whitespace,text,legacy,PASS,True,OK,,42.83,0,INVALID_ARGUMENT,False
+tsv-to-csv,TSV to CSV,data,legacy,PASS,True,OK,,43.8,0,INVALID_ARGUMENT,False
+type-scale-calculator,Type Scale Calculator,design,legacy,PASS,True,OK,,38.21,0,OK,True
+unescape-json-string,Unescape JSON String,data,legacy,PASS,True,OK,,38.85,0,OK,True
+unflatten-json,Unflatten JSON,data,legacy,PASS,True,OK,,43.53,0,INVALID_ARGUMENT,False
+unicode-codepoint-converter,Unicode Code Point Converter,developer,legacy,PASS,True,OK,,47.11,0,INVALID_ARGUMENT,False
+unicode-escape,Unicode Escape,developer,legacy,PASS,True,OK,,45.74,0,INVALID_ARGUMENT,False
+unicode-inspector,Unicode Inspector,developer,legacy,PASS,True,OK,,45.06,0,INVALID_ARGUMENT,False
+unit-converter,Unit Converter,utilities,legacy,PASS,True,OK,,46.52,0,OK,True
+unlock-pdf,Unlock PDF,pdf,legacy,PASS,True,OK,,63.04,1,INVALID_ARGUMENT,False
+upc-barcode-generator,UPC Barcode Generator,utilities,legacy,PASS,True,OK,,68.53,2,INVALID_ARGUMENT,False
+upside-down-text,Upside Down Text,text,legacy,PASS,True,OK,,54.89,0,INVALID_ARGUMENT,False
+url-decode,URL Decoder,developer,legacy,PASS,True,OK,,53.88,0,INVALID_ARGUMENT,False
+url-encode,URL Encoder,developer,legacy,PASS,True,OK,,61.52,0,INVALID_ARGUMENT,False
+url-parser,URL Parser,developer,legacy,PASS,True,OK,,47.47,0,INVALID_ARGUMENT,False
+url-slug-generator,URL Slug Generator,developer,legacy,PASS,True,OK,,47.96,0,INVALID_ARGUMENT,False
+user-agent-parser,User-Agent Parser,developer,legacy,PASS,True,OK,,50.77,0,OK,True
+utm-link-builder,UTM Link Builder,developer,legacy,PASS,True,OK,,43.1,0,INVALID_ARGUMENT,False
+uuid-generator,UUID Generator,developer,legacy,PASS,True,OK,,39.65,0,OK,True
+validate-csv,Validate CSV,data,legacy,PASS,True,OK,,43.05,0,INVALID_ARGUMENT,False
+validate-json,Validate JSON,data,legacy,PASS,True,OK,,40.51,0,INVALID_ARGUMENT,False
+validate-xml,Validate XML,developer,legacy,PASS,True,OK,,41.7,0,INVALID_ARGUMENT,False
+vat-calculator,VAT Calculator,utilities,legacy,PASS,True,OK,,38.85,0,OK,True
+vcard-qr-generator,vCard QR Code Generator,utilities,legacy,PASS,True,OK,,116.34,3,OK,True
+video-thumbnail,Video Thumbnail,media,legacy,PASS,True,OK,,44.45,1,UNSUPPORTED_CODEC,False
+vietqr,VietQR Generator,business,legacy,PASS,True,OK,,107.75,2,INVALID_ARGUMENT,False
+vignette-image,Vignette Image,image,legacy,PASS,True,OK,,39.25,1,INVALID_ARGUMENT,False
+voice-recorder,Voice Recorder,media,legacy,PASS,True,OK,,43.69,1,UNSUPPORTED_FORMAT,False
+volume-converter,Volume Converter,utilities,legacy,PASS,True,OK,,38.96,0,OK,True
+watermark-image,Watermark Image,image,legacy,PASS,True,OK,,99.27,1,INVALID_ARGUMENT,False
+watermark-pdf,Watermark PDF,pdf,legacy,PASS,True,OK,,103.47,1,INVALID_ARGUMENT,False
+web-playground,"HTML, CSS & JS Playground",developer,legacy,PASS,True,OK,,40.33,1,INVALID_ARGUMENT,False
+webcam-capture,Webcam Capture,image,legacy,PASS,True,OK,,39.09,1,UNSUPPORTED_FORMAT,False
+webcam-recorder,Webcam Recorder,media,legacy,PASS,True,OK,,43.1,1,UNSUPPORTED_FORMAT,False
+webp-to-jpg,WebP to JPG,image,legacy,PASS,True,OK,,43.46,1,INVALID_ARGUMENT,False
+webp-to-png,WebP to PNG,image,legacy,PASS,True,OK,,42.87,1,INVALID_ARGUMENT,False
+week-number-calculator,Week Number Calculator,utilities,legacy,PASS,True,OK,,41.18,0,INVALID_ARGUMENT,False
+weighted-average-calculator,Weighted Average Calculator,utilities,legacy,PASS,True,OK,,46.05,0,INVALID_ARGUMENT,False
+wifi-qr-generator,Wi-Fi QR Code Generator,utilities,legacy,PASS,True,OK,,120.15,2,OK,True
+windows-window-frame,Windows Window Frame,image,legacy,PASS,True,OK,,125.87,1,INVALID_ARGUMENT,False
+word-counter,Word Counter,text,legacy,PASS,True,OK,,46.42,0,INVALID_ARGUMENT,False
+word-to-pdf,Word to PDF,pdf,legacy,PASS,True,OK,,125.19,1,INVALID_ARGUMENT,False
+workday-counter,Workday Counter,utilities,legacy,PASS,True,OK,,47.92,0,INVALID_ARGUMENT,False
+world-clock,World Clock,utilities,legacy,PASS,True,OK,,56.68,0,OK,True
+x-banner-image,X (Twitter) Banner Image,social,legacy,PASS,True,OK,,472.82,1,OK,True
+x-post-image,X (Twitter) Post Image,social,legacy,PASS,True,OK,,539.13,1,OK,True
+yaml-json-converter,YAML ⇄ JSON Converter,data,legacy,PASS,True,OK,,44.86,0,INVALID_ARGUMENT,False
+youtube-channel-banner,YouTube Channel Banner,social,legacy,PASS,True,OK,,918.42,1,OK,True
+youtube-thumbnail,YouTube Thumbnail,social,legacy,PASS,True,OK,,425.74,1,OK,True

@@ -1,6 +1,6 @@
 # Trạng thái thi công
 
-Cập nhật: 2026-12-25 (chuẩn hóa 100% tiếng Anh cho toàn bộ identifier Rust, 522 slug công cụ, 12 danh mục, 527 GAP/GraphQL fields và các khóa JSON/enum; giữ mô tả/thông báo tiếng Việt và nền GAP v2.0.1 `d39280a`).
+Cập nhật: 2026-12-26 (100% tiếng Anh cho toàn bộ identifier Rust, 522 slug, 12 danh mục, 527 GAP/GraphQL fields, khóa JSON/enum, tên/mô tả/steps/faq catalog, thông điệp CLI/server/agent/GAP và lỗi công cụ; giữ dữ liệu locale tiếng Việt có chủ đích; selftest 522/522 PASS trên nền GAP v2.0.1 `d39280a`).
 
 ## 1. Đã hoàn thành
 
@@ -15,7 +15,7 @@ Cập nhật: 2026-12-25 (chuẩn hóa 100% tiếng Anh cho toàn bộ identifie
 | AI Providers & Laya S1 | `omni-utility-agent` hỗ trợ **20 presets** (`ollama`, `ollama-cloud` mặc định `gemma4:31b-cloud`, `openai`, `anthropic`, `gemini` native, `openrouter`, `litellm`, `9router`, `cloudflare`, `vercel`, `azure-openai`, `groq`, `deepseek`, `mistral`, `xai`, `together`, `fireworks`, `vllm`, `lmstudio`, `llamacpp`), fallback chain + `configs/providers.example.toml` (`api_key_env` only), `LayaDecisionRouter` (`gap-s1`: `laya_serve`/`vega`, `laya_candle` offline, `jev_lts`, `gemini_decisions`), `EmbeddedAgent` (`runner.rs`) |
 | Kiểm thử workspace | `cargo test --workspace` — **196 passed, 0 failed, 0 ignored** (`agent`: 42, `cli`: 1+25, `core`: 7, `gap`: 22+20+3, `server`: 1, `tools`: 50+8+2+2+2+2+1+8) |
 | Plan & Tài liệu | 522 tool plan + 12 category + `scripts/check_plans.py` |
-| Selftest (mốc 521 tool 2026-12-23) | `scripts/run_all_tools.py` — 521/521 PASS với fixture AVIF/MP4/PDF/OMNIUENC thật |
+| Selftest (2026-12-26) | `scripts/run_all_tools.py` (`target/release/omni-utility`) — **522/522 PASS**, 0 FAIL/NEEDS_INPUT/UNSUPPORTED/TIMEOUT, 254 artifact, 44.1s (1,044 lượt gọi), 0 internal/panic trên `{}` (`154` OK / `368` expected error) — [báo cáo](../reports/522-tool-selftest.md) |
 
 ## 2. Lệnh kiểm chứng
 

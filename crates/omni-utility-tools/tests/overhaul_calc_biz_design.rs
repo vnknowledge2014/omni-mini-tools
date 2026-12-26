@@ -167,7 +167,7 @@ fn design_and_business_uncollapsed_schemas_fonts_and_multipage_pdfs() {
         json!({"circular": "200", "amount": 1_000_000}),
     );
     let rec_html = String::from_utf8_lossy(&receipt.artifacts[1].bytes);
-    assert!(rec_html.contains("ĐÃ THANH TOÁN") && rec_html.contains("Thủ quỹ"));
+    assert!(rec_html.contains("PAID") && rec_html.contains("Cashier"));
 
     let many_items: Vec<_> = (1..=45)
         .map(|i| json!({"name": format!("Mục số {i} mô tả dài bằng tiếng Việt có dấu để tự xuống dòng"), "qty": i, "price": 10_000}))

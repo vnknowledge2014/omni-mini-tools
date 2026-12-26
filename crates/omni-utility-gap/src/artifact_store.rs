@@ -82,7 +82,7 @@ impl OmniUtilityArtifactStore {
             return Err(ToolError::new(
                 ErrorCode::TooLarge,
                 format!(
-                    "artifact `{}` ({} bytes) vượt quá giới hạn {} bytes",
+                    "artifact `{}` ({} bytes) exceeds limit of {} bytes",
                     filename,
                     bytes.len(),
                     MAX_ARTIFACT_BYTES
@@ -99,14 +99,17 @@ impl OmniUtilityArtifactStore {
         fs::create_dir_all(&shard_dir).map_err(|e| {
             ToolError::new(
                 ErrorCode::Internal,
-                format!("không thể tạo thư mục artifact: {e}"),
+                format!("failed to create artifact directory: {e}"),
             )
         })?;
 
         let data_path = shard_dir.join(&id);
         if !data_path.exists() {
             atomic_write(&shard_dir, &data_path, bytes).map_err(|e| {
-                ToolError::new(ErrorCode::Internal, format!("không thể lưu artifact: {e}"))
+                ToolError::new(
+                    ErrorCode::Internal,
+                    format!("failed to store artifact: {e}"),
+                )
             })?;
         }
 
@@ -172,7 +175,7 @@ pub fn project_artifacts(
             return Err(ToolError::new(
                 ErrorCode::TooLarge,
                 format!(
-                    "artifact `{}` ({} bytes) vượt quá giới hạn {} bytes",
+                    "artifact `{}` ({} bytes) exceeds limit of {} bytes",
                     art.filename,
                     art.bytes.len(),
                     MAX_ARTIFACT_BYTES
@@ -184,7 +187,7 @@ pub fn project_artifacts(
             return Err(ToolError::new(
                 ErrorCode::TooLarge,
                 format!(
-                    "tổng dung lượng artifacts ({total_bytes} bytes) vượt quá giới hạn {MAX_ARTIFACT_BYTES} bytes"
+                    "total artifact size ({total_bytes} bytes) exceeds limit of {MAX_ARTIFACT_BYTES} bytes"
                 ),
             ));
         }

@@ -1756,7 +1756,7 @@ mask_sensitive_fields = true\n"
         let file_err_check = check_agent_providers_with(
             env_from(&[]),
             None,
-            Some("provider `openai` không được chứa plaintext `api_key`"),
+            Some("provider `openai` must not contain a plaintext `api_key`"),
         );
         assert_eq!(
             file_err_check.status,

@@ -1,4 +1,4 @@
-//! Omni Utility AI agent: five meta-tools, Vietnamese router and provider adapters.
+//! Omni Utility AI agent: five meta-tools, bilingual Vietnamese/English router, and provider adapters.
 #![forbid(unsafe_code)]
 
 use std::cmp::Reverse;
@@ -87,11 +87,17 @@ pub fn is_prompt_injection(query: &str) -> bool {
 
 /// Five meta-tools exposed to the LLM.
 pub const META_TOOLS: &[(&str, &str)] = &[
-    ("omni_utility_search", "Tìm tool theo từ khoá và danh mục."),
-    ("omni_utility_describe", "Xem schema và mô tả của một tool."),
-    ("omni_utility_call", "Chạy một tool với input JSON."),
-    ("omni_utility_batch", "Chạy nhiều tool tuần tự."),
-    ("omni_utility_task", "Chạy pipeline khai báo."),
+    (
+        "omni_utility_search",
+        "Search tools by keyword and category.",
+    ),
+    (
+        "omni_utility_describe",
+        "Inspect a tool's schema and description.",
+    ),
+    ("omni_utility_call", "Run a single tool with JSON input."),
+    ("omni_utility_batch", "Run multiple tools sequentially."),
+    ("omni_utility_task", "Run a declarative pipeline."),
 ];
 
 /// Return the JSON schema used in OpenAI/Ollama tool definitions.
@@ -182,7 +188,7 @@ fn is_valid_gql_ident(s: &str) -> bool {
 /// executable GAP-QL example, and GAP permission/approval metadata.
 pub fn describe(slug: &str) -> Result<Value, ToolError> {
     let meta = omni_utility_core::get(slug)
-        .ok_or_else(|| ToolError::new(ErrorCode::NotFound, format!("không có {slug}")))?;
+        .ok_or_else(|| ToolError::new(ErrorCode::NotFound, format!("tool not found: {slug}")))?;
     let module = omni_utility_tools::module_for_slug(slug).unwrap_or("unknown");
     let spec = omni_utility_tools::schemas::input_spec(slug);
     let field = slug.replace('-', "_");
@@ -345,7 +351,7 @@ pub fn execute_meta_with_options(
                 .and_then(Value::as_str)
                 .map(str::trim)
                 .filter(|s| !s.is_empty())
-                .ok_or_else(|| ToolError::field("slug", "thiếu slug"))?;
+                .ok_or_else(|| ToolError::field("slug", "missing slug"))?;
             describe(slug)
         }
         "omni_utility_call" => {
@@ -354,7 +360,7 @@ pub fn execute_meta_with_options(
                 .and_then(Value::as_str)
                 .map(str::trim)
                 .filter(|s| !s.is_empty())
-                .ok_or_else(|| ToolError::field("slug", "thiếu slug"))?;
+                .ok_or_else(|| ToolError::field("slug", "missing slug"))?;
             let input = args.get("input").unwrap_or(&Value::Null);
             let call_opts = merge_execute_options(opts, args.get("options"));
             call_with_options(slug, input, &call_opts)
@@ -363,17 +369,17 @@ pub fn execute_meta_with_options(
             let calls = args
                 .get("calls")
                 .and_then(Value::as_array)
-                .ok_or_else(|| ToolError::field("calls", "thiếu danh sách `calls` dạng mảng"))?;
+                .ok_or_else(|| ToolError::field("calls", "missing `calls` array"))?;
             if calls.len() > MAX_BATCH_SIZE {
                 return Err(ToolError::new(
                     ErrorCode::LimitExceeded,
                     format!(
-                        "batch vượt quá giới hạn tối đa {MAX_BATCH_SIZE} lệnh (nhận {})",
+                        "batch exceeds maximum limit of {MAX_BATCH_SIZE} calls (got {})",
                         calls.len()
                     ),
                 )
                 .hint(format!(
-                    "chia nhỏ danh sách `calls` tối đa {MAX_BATCH_SIZE} mục"
+                    "split `calls` into batches of at most {MAX_BATCH_SIZE} items"
                 )));
             }
             let continue_on_error = args
@@ -400,7 +406,7 @@ pub fn execute_meta_with_options(
         "omni_utility_task" => execute_task(args, opts),
         _ => Err(ToolError::new(
             ErrorCode::NotFound,
-            format!("meta-tool không tồn tại: {name}"),
+            format!("meta-tool does not exist: {name}"),
         )),
     }
 }
@@ -427,7 +433,7 @@ pub(crate) fn parse_task_steps(raw_steps: &[Value]) -> Result<Vec<ParsedTaskStep
                 .as_str()
                 .map(str::trim)
                 .filter(|s| !s.is_empty())
-                .ok_or_else(|| ToolError::field("id", "`id` của bước phải là chuỗi không rỗng"))?;
+                .ok_or_else(|| ToolError::field("id", "step `id` must be a non-empty string"))?;
             if id == "prev"
                 || id == "step"
                 || id.contains('/')
@@ -435,11 +441,14 @@ pub(crate) fn parse_task_steps(raw_steps: &[Value]) -> Result<Vec<ParsedTaskStep
             {
                 return Err(ToolError::field(
                     "id",
-                    format!("`id` bước không hợp lệ hoặc trùng từ khoá: `{id}`"),
+                    format!("invalid or reserved step `id`: `{id}`"),
                 ));
             }
             if !explicit_ids.insert(id.to_owned()) {
-                return Err(ToolError::field("id", format!("trùng `id` bước: `{id}`")));
+                return Err(ToolError::field(
+                    "id",
+                    format!("duplicate step `id`: `{id}`"),
+                ));
             }
         }
     }
@@ -451,14 +460,14 @@ pub(crate) fn parse_task_steps(raw_steps: &[Value]) -> Result<Vec<ParsedTaskStep
     for (idx, raw) in raw_steps.iter().enumerate() {
         let obj = raw
             .as_object()
-            .ok_or_else(|| ToolError::field("steps", format!("bước #{idx} phải là object")))?;
+            .ok_or_else(|| ToolError::field("steps", format!("step #{idx} must be an object")))?;
         let slug = obj
             .get("slug")
             .and_then(Value::as_str)
             .map(str::trim)
             .filter(|s| !s.is_empty())
             .ok_or_else(|| {
-                ToolError::field("slug", format!("bước #{idx} thiếu `slug` không rỗng"))
+                ToolError::field("slug", format!("step #{idx} is missing a non-empty `slug`"))
             })?
             .to_owned();
 
@@ -478,7 +487,7 @@ pub(crate) fn parse_task_steps(raw_steps: &[Value]) -> Result<Vec<ParsedTaskStep
             let arr = dep_val.as_array().ok_or_else(|| {
                 ToolError::field(
                     "depends_on",
-                    format!("bước `{id}`: `depends_on` phải là mảng"),
+                    format!("step `{id}`: `depends_on` must be an array"),
                 )
             })?;
             for item in arr {
@@ -489,7 +498,7 @@ pub(crate) fn parse_task_steps(raw_steps: &[Value]) -> Result<Vec<ParsedTaskStep
                     .ok_or_else(|| {
                         ToolError::field(
                             "depends_on",
-                            format!("bước `{id}` chứa phần tử `depends_on` không hợp lệ"),
+                            format!("step `{id}` contains an invalid `depends_on` entry"),
                         )
                     })?;
                 depends_on.push(dep.to_owned());
@@ -507,7 +516,7 @@ pub(crate) fn parse_task_steps(raw_steps: &[Value]) -> Result<Vec<ParsedTaskStep
             Some(_) => {
                 return Err(ToolError::field(
                     "options",
-                    format!("bước `{id}`: `options` phải là object"),
+                    format!("step `{id}`: `options` must be an object"),
                 ));
             }
             None => None,
@@ -539,13 +548,13 @@ pub(crate) fn topological_order(steps: &[ParsedTaskStep]) -> Result<Vec<usize>, 
             let Some(&dep_idx) = id_to_idx.get(dep.as_str()) else {
                 return Err(ToolError::field(
                     "depends_on",
-                    format!("bước `{}` phụ thuộc vào `{dep}` không tồn tại", step.id),
+                    format!("step `{}` depends on non-existent `{dep}`", step.id),
                 ));
             };
             if dep_idx == idx {
                 return Err(ToolError::field(
                     "depends_on",
-                    format!("bước `{}` tự phụ thuộc vào chính nó", step.id),
+                    format!("step `{}` cannot depend on itself", step.id),
                 ));
             }
             if seen_deps.insert(dep_idx) {
@@ -576,7 +585,7 @@ pub(crate) fn topological_order(steps: &[ParsedTaskStep]) -> Result<Vec<usize>, 
     if order.len() != steps.len() {
         return Err(ToolError::field(
             "depends_on",
-            "phát hiện chu trình (cycle) trong `depends_on` của `omni_utility_task`",
+            "cycle detected in `depends_on` of `omni_utility_task`",
         ));
     }
     Ok(order)
@@ -608,26 +617,26 @@ fn resolve_reference_expr(
 ) -> Result<Option<Value>, ToolError> {
     if expr == "prev" {
         let prev = prev_output.ok_or_else(|| {
-            ToolError::invalid("`$prev` không hợp lệ ở bước đầu tiên chưa có bước trước")
+            ToolError::invalid("`$prev` is not valid on the first step before any prior step")
         })?;
         return Ok(Some(prev.clone()));
     }
     if let Some(rest) = expr.strip_prefix("prev/") {
         let prev = prev_output.ok_or_else(|| {
-            ToolError::invalid("`$prev` không hợp lệ ở bước đầu tiên chưa có bước trước")
+            ToolError::invalid("`$prev` is not valid on the first step before any prior step")
         })?;
         let ptr = format!("/{rest}");
         let val = prev.pointer(&ptr).cloned().ok_or_else(|| {
-            ToolError::invalid(format!("không tìm thấy đường dẫn `${expr}` ở bước trước"))
+            ToolError::invalid(format!("path `${expr}` not found in previous step"))
         })?;
         return Ok(Some(val));
     }
     if let Some(rest) = expr.strip_prefix("prev.") {
         let prev = prev_output.ok_or_else(|| {
-            ToolError::invalid("`$prev` không hợp lệ ở bước đầu tiên chưa có bước trước")
+            ToolError::invalid("`$prev` is not valid on the first step before any prior step")
         })?;
         let val = navigate_dot_path(prev, rest).cloned().ok_or_else(|| {
-            ToolError::invalid(format!("không tìm thấy đường dẫn `${expr}` ở bước trước"))
+            ToolError::invalid(format!("path `${expr}` not found in previous step"))
         })?;
         return Ok(Some(val));
     }
@@ -643,12 +652,12 @@ fn resolve_reference_expr(
         {
             let target = step_outputs.get(id).ok_or_else(|| {
                 ToolError::invalid(format!(
-                    "biến `${expr}` tham chiếu tới bước `{id}` chưa chạy hoặc không tồn tại"
+                    "variable `${expr}` references step `{id}`, which has not run or does not exist"
                 ))
             })?;
             let ptr = format!("/{ptr_rest}");
             let val = target.pointer(&ptr).cloned().ok_or_else(|| {
-                ToolError::invalid(format!("không tìm thấy đường dẫn `{ptr}` ở bước `{id}`"))
+                ToolError::invalid(format!("path `{ptr}` not found in step `{id}`"))
             })?;
             return Ok(Some(val));
         }
@@ -658,7 +667,7 @@ fn resolve_reference_expr(
     if declared_ids.contains(expr) {
         let target = step_outputs.get(expr).ok_or_else(|| {
             ToolError::invalid(format!(
-                "biến `${expr}` tham chiếu tới bước `{expr}` chưa chạy"
+                "variable `${expr}` references step `{expr}`, which has not run yet"
             ))
         })?;
         return Ok(Some(target.clone()));
@@ -668,13 +677,13 @@ fn resolve_reference_expr(
         if declared_ids.contains(id) {
             let target = step_outputs.get(id).ok_or_else(|| {
                 ToolError::invalid(format!(
-                    "biến `${expr}` tham chiếu tới bước `{id}` chưa chạy"
+                    "variable `${expr}` references step `{id}`, which has not run yet"
                 ))
             })?;
             let val = navigate_dot_path(target, dot_rest)
                 .cloned()
                 .ok_or_else(|| {
-                    ToolError::invalid(format!("không tìm thấy `{dot_rest}` ở bước `{id}`"))
+                    ToolError::invalid(format!("`{dot_rest}` not found in step `{id}`"))
                 })?;
             return Ok(Some(val));
         }
@@ -692,13 +701,14 @@ fn resolve_step_expr(
     if let Some((id, ptr_rest)) = after_step.split_once('/') {
         let target = step_outputs.get(id).ok_or_else(|| {
             ToolError::invalid(format!(
-                "biến `${full_expr}` tham chiếu tới bước `{id}` chưa chạy hoặc không tồn tại"
+                "variable `${full_expr}` references step `{id}`, which has not run or does not exist"
             ))
         })?;
         let ptr = format!("/{ptr_rest}");
-        let val = target.pointer(&ptr).cloned().ok_or_else(|| {
-            ToolError::invalid(format!("không tìm thấy đường dẫn `{ptr}` ở bước `{id}`"))
-        })?;
+        let val = target
+            .pointer(&ptr)
+            .cloned()
+            .ok_or_else(|| ToolError::invalid(format!("path `{ptr}` not found in step `{id}`")))?;
         return Ok(Some(val));
     }
     if let Some(target) = step_outputs.get(after_step) {
@@ -709,14 +719,14 @@ fn resolve_step_expr(
             let val = navigate_dot_path(target, dot_rest)
                 .cloned()
                 .ok_or_else(|| {
-                    ToolError::invalid(format!("không tìm thấy `{dot_rest}` ở bước `{id}`"))
+                    ToolError::invalid(format!("`{dot_rest}` not found in step `{id}`"))
                 })?;
             return Ok(Some(val));
         }
     }
     if strict_missing {
         return Err(ToolError::invalid(format!(
-            "biến `${full_expr}` tham chiếu tới bước chưa chạy hoặc không tồn tại"
+            "variable `${full_expr}` references a step that has not run or does not exist"
         )));
     }
     Ok(None)
@@ -846,17 +856,17 @@ fn execute_task(args: &Value, opts: &ExecuteOptions) -> Result<Value, ToolError>
     let raw_steps = args
         .get("steps")
         .and_then(Value::as_array)
-        .ok_or_else(|| ToolError::field("steps", "thiếu danh sách `steps` dạng mảng"))?;
+        .ok_or_else(|| ToolError::field("steps", "missing `steps` array"))?;
 
     if raw_steps.len() > MAX_TASK_STEPS {
         return Err(ToolError::new(
             ErrorCode::LimitExceeded,
             format!(
-                "pipeline vượt quá giới hạn tối đa {MAX_TASK_STEPS} bước (nhận {})",
+                "pipeline exceeds maximum limit of {MAX_TASK_STEPS} steps (got {})",
                 raw_steps.len()
             ),
         )
-        .hint(format!("giới hạn `steps` tối đa {MAX_TASK_STEPS} bước")));
+        .hint(format!("limit `steps` to at most {MAX_TASK_STEPS} steps")));
     }
 
     if raw_steps.is_empty() {
@@ -1125,15 +1135,15 @@ mod tests {
 
     #[test]
     fn search_finds_pdf_tools() {
-        let hits = search("gộp pdf", None, 5);
+        let hits = search("merge pdf", None, 5);
         assert!(hits.as_array().is_some_and(|a| !a.is_empty()));
 
-        let unaccented = search("gop pdf", None, 5);
+        let unaccented = search("mérge pdf", None, 5);
         assert!(
             unaccented
                 .as_array()
                 .is_some_and(|a| a.iter().any(|h| h["slug"] == "merge-pdf")),
-            "expected `gop pdf` to match `merge-pdf`, got {unaccented}"
+            "expected `mérge pdf` to match `merge-pdf`, got {unaccented}"
         );
     }
 
@@ -1324,13 +1334,13 @@ mod tests {
             },
             ChatMessage {
                 role: "user".to_owned(),
-                content: "đếm từ".to_owned(),
+                content: "count words".to_owned(),
                 tool_calls: None,
                 tool_call_id: None,
             },
             ChatMessage {
                 role: "assistant".to_owned(),
-                content: "Để tôi kiểm tra.".to_owned(),
+                content: "Let me check.".to_owned(),
                 tool_calls: Some(json!([
                     {
                         "id": "toolu_1",
@@ -1355,7 +1365,10 @@ mod tests {
         assert_eq!(payload["system"], "System prompt");
         let wire_msgs = payload["messages"].as_array().expect("messages array");
         assert_eq!(wire_msgs.len(), 3);
-        assert_eq!(wire_msgs[0], json!({"role": "user", "content": "đếm từ"}));
+        assert_eq!(
+            wire_msgs[0],
+            json!({"role": "user", "content": "count words"})
+        );
 
         let assistant_blocks = wire_msgs[1]["content"]
             .as_array()
@@ -1363,7 +1376,7 @@ mod tests {
         assert_eq!(wire_msgs[1]["role"], "assistant");
         assert_eq!(
             assistant_blocks[0],
-            json!({"type": "text", "text": "Để tôi kiểm tra."})
+            json!({"type": "text", "text": "Let me check."})
         );
         assert_eq!(
             assistant_blocks[1],

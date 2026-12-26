@@ -1,25 +1,25 @@
-# Xem ảnh online (`image-viewer`)
+# Image Viewer (`image-viewer`)
 
 > Omni Utility — A product designed by Infinite Agent Labs.
 
-- **Danh mục chính:** [Hình ảnh](../../categories/image.md) (`image`)
+- **Primary category:** [Image](../../categories/image.md) (`image`)
 - **GAP field:** `image_viewer`
-- **Mô tả:** Công cụ Xem ảnh online (Hình ảnh) trong bộ Omni Utility của Infinite Agent Labs. Chạy offline bằng Rust native qua CLI (`omni-utility run image-viewer`) hoặc cổng GAP (`omni-utility-server`), ưu tiên tốc độ, tính xác định và quyền riêng tư cục bộ.
+- **Description:** Image Viewer (Image) tool in Omni Utility by Infinite Agent Labs. Runs offline in native Rust via CLI (`omni-utility run image-viewer`) or the GAP gateway (`omni-utility-server`), prioritizing speed, determinism, and local privacy.
 
-## Cách sử dụng
+## Usage
 
 ```bash
 omni-utility describe image-viewer
 omni-utility run image-viewer --input '{}' --out ./out
 ```
 
-## Quy trình xử lý
+## Workflow
 
-1. Chuẩn bị dữ liệu đầu vào JSON (hoặc đọc từ file bằng `--in`) cho `image-viewer`.
-2. Thực thi bằng lệnh `omni-utility run image-viewer --input '{...}'` hoặc gọi field tương ứng qua `omni-utility-server`.
-3. Nhận kết quả JSON trên stdout và xuất artifact (nếu có) vào thư mục đích an toàn qua `--out <DIR>`.
+1. Prepare JSON input (or read from a file with `--in`) for `image-viewer`.
+2. Run `omni-utility run image-viewer --input '{...}'` or call the `image_viewer` field via `omni-utility-server`.
+3. Read the JSON result from stdout and write any artifacts safely with `--out <DIR>`.
 
-## Câu hỏi thường gặp
+## FAQ
 
-- **Công cụ Xem ảnh online có gửi dữ liệu ra máy chủ ngoài không?** Không. Omni Utility (Infinite Agent Labs) xử lý cục bộ bằng Rust native; quyền đọc file máy chỉ mở ở CLI nội bộ và bị khóa mặc định trên gateway.
-- **Làm sao tự động hóa công cụ này trong script hoặc AI agent?** Gọi trực tiếp `omni-utility run image-viewer --stdin`, `omni-utility batch`, hoặc truy vấn qua GAP GraphQL/MCP/A2A bằng `omni-utility-server`.
+- **Does Image Viewer send data to external servers?** No. Omni Utility (Infinite Agent Labs) processes everything locally in native Rust; local filesystem access is only enabled in the local CLI and disabled by default on the gateway.
+- **How can I automate this tool in scripts or AI agents?** Invoke `omni-utility run image-viewer --stdin`, `omni-utility batch`, or query it through GAP GraphQL/MCP/A2A via `omni-utility-server`.

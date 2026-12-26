@@ -2,9 +2,9 @@
 """Run every registered Omni Utility tool (Infinite Agent Labs) with a generated valid-ish input and with {}.
 
 Writes:
-  docs/reports/521-tool-selftest.json
-  docs/reports/521-tool-selftest.csv
-  docs/reports/521-tool-selftest.md
+  docs/reports/522-tool-selftest.json
+  docs/reports/522-tool-selftest.csv
+  docs/reports/522-tool-selftest.md
 """
 from __future__ import annotations
 
@@ -25,8 +25,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-CLI = ROOT / "target/debug/omni-utility"
-REG = json.loads((ROOT / "docs/registry/tools.json").read_text())
+_RELEASE_CLI = ROOT / "target/release/omni-utility"
+_DEBUG_CLI = ROOT / "target/debug/omni-utility"
+CLI = _RELEASE_CLI if _RELEASE_CLI.exists() else _DEBUG_CLI
+REG = json.loads((ROOT / "docs/registry/tools.json").read_text(encoding="utf-8"))
 REPORT_DIR = ROOT / "docs/reports"
 REPORT_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -89,7 +91,7 @@ def run_cli(slug: str, payload: dict, work: Path, tag: str) -> dict:
         elapsed = (time.perf_counter() - start) * 1000
         stdout, stderr, code = proc.stdout, proc.stderr, proc.returncode
     except subprocess.TimeoutExpired:
-        return {"ok": False, "code": "TIMEOUT", "message": "quá 60s", "ms": 60000, "artifacts": 0}
+        return {"ok": False, "code": "TIMEOUT", "message": "exceeded 90s", "ms": 90000, "artifacts": 0}
     result = None
     if stdout.strip():
         try:
@@ -233,9 +235,9 @@ def sample_input(slug: str, meta: dict, fx: dict) -> dict:
     category = meta["category"]
     engine = meta.get("engine") or ""
     inp = {
-        "text": "Xin chào thế giới! Đây là kiểm thử 123.",
+        "text": "Hello world! This is a test 123.",
         "json": '{"a":1,"b":[2,3]}',
-        "csv": "name,value\nAn,1\nBình,2",
+        "csv": "name,value\nAlice,1\nBob,2",
         "value": 10, "a": 12, "b": 8, "c": 3, "n": 5, "x": 100, "y": 50,
         "from": "m", "to": "cm", "group": "length",
         "width": 64, "height": 48, "size": 64, "quality": 80, "format": "png",
@@ -300,7 +302,7 @@ def sample_input(slug: str, meta: dict, fx: dict) -> dict:
             "marker_center": "circle",
             "logo_icon": "star",
             "frame": "bottom-banner",
-            "frame_text": "QUÉT MÃ NGAY",
+            "frame_text": "SCAN ME",
             "size": 512,
             "formats": ["all"],
         })
@@ -309,8 +311,8 @@ def sample_input(slug: str, meta: dict, fx: dict) -> dict:
     if slug == "vietqr":
         inp.update({"bank_bin": "970436", "account": "123456789", "amount": "50000", "message": "test"})
     if slug in {"base64-decode"}:
-        inp["text"] = "eGluIGNow6Bv"
-    if slug in {"base32-encode", "giai-ma-base32"}:
+        inp["text"] = "aGVsbG8gd29ybGQ="
+    if slug in {"base32-encode"}:
         inp["text"] = "JBSWY3DP"
     if slug in {"hex-to-text"}:
         inp["text"] = "68656c6c6f"
@@ -319,7 +321,7 @@ def sample_input(slug: str, meta: dict, fx: dict) -> dict:
     if slug in {"text-octal-converter"}:
         inp["text"] = "hello"
     if slug in {"url-decode"}:
-        inp["text"] = "xin%20ch%C3%A0o"
+        inp["text"] = "hello%20world"
     if slug in {"html-entity-decode"}:
         inp["text"] = "&lt;b&gt;hi&lt;/b&gt;"
     if slug in {"unicode-escape"}:
@@ -327,8 +329,8 @@ def sample_input(slug: str, meta: dict, fx: dict) -> dict:
     if slug in {"decrypt-text"}:
         inp["text"] = fx["enc_text"]
     if slug in {"compare-text", "compare-markdown", "text-diff", "compare-json"}:
-        inp["left"] = "dòng một\ndòng hai"
-        inp["right"] = "dòng một\ndòng ba"
+        inp["left"] = "line one\nline two"
+        inp["right"] = "line one\nline three"
     if slug in {"compare-json"}:
         inp["left"] = {"a": 1, "b": [2]}
         inp["right"] = {"a": 1, "b": [3]}
@@ -363,7 +365,7 @@ def sample_input(slug: str, meta: dict, fx: dict) -> dict:
         inp["file_base64"] = fx["wav"]
     if slug in {"webcam-recorder", "screen-recorder", "extract-video-frames", "video-thumbnail"}:
         inp["frames"] = [fx["png"], fx["png"]]
-    if slug in {"xem-thong-tin-video", "chuyen-dinh-dang-video", "cat-video", "nen-video", "tach-am-thanh-tu-video", "extract-video-frames", "video-thumbnail"} and fx.get("mp4"):
+    if slug in {"extract-video-frames", "video-thumbnail"} and fx.get("mp4"):
         inp["file_base64"] = fx["mp4"]
     if slug in {"audio-info", "audio-waveform-image", "audio-spectrogram"}:
         inp["file_base64"] = fx["wav"]
@@ -424,7 +426,7 @@ def sample_input(slug: str, meta: dict, fx: dict) -> dict:
     if slug in {"random-wheel"}:
         inp["items"] = ["A", "B", "C"]
     if slug in {"compare-unit-price"}:
-        inp["items"] = [{"name": "Gói nhỏ", "qty": 2, "price": 100}, {"name": "Gói lớn", "qty": 3, "price": 120}]
+        inp["items"] = [{"name": "Small pack", "qty": 2, "price": 100}, {"name": "Large pack", "qty": 3, "price": 120}]
     if slug == "roman-numeral-converter":
         inp["text"] = "2026"
     if slug == "bmi-calculator":
@@ -504,9 +506,12 @@ def classify(slug: str, valid: dict, empty: dict) -> str:
 
 def main():
     if not CLI.exists():
-        raise SystemExit(f"missing {CLI}; run cargo build -p omni-utility-cli first")
+        raise SystemExit(f"missing {CLI}; run cargo build --release -p omni-utility-cli first")
+    total_tools = len(REG)
+    report_stem = f"{total_tools}-tool-selftest"
     with tempfile.TemporaryDirectory(prefix="omni-utility-selftest-") as tmp:
         work = Path(tmp)
+        print(f"using binary: {CLI.relative_to(ROOT)}")
         print("building fixtures...")
         fx = make_fixtures(work)
         print(f"fixtures: png={len(fx.get('png',''))} pdf={len(fx['pdf'])} wav={len(fx['wav'])}")
@@ -534,10 +539,10 @@ def main():
                 "empty_code": empty.get("code", ""), "empty_ok": empty.get("ok", False),
             })
             if i % 25 == 0:
-                print(f"{i}/521 ...")
+                print(f"{i}/{total_tools} ...")
 
-    (REPORT_DIR / "521-tool-selftest.json").write_text(json.dumps(rows, ensure_ascii=False, indent=2))
-    with (REPORT_DIR / "521-tool-selftest.csv").open("w", newline="") as f:
+    (REPORT_DIR / f"{report_stem}.json").write_text(json.dumps(rows, ensure_ascii=False, indent=2), encoding="utf-8")
+    with (REPORT_DIR / f"{report_stem}.csv").open("w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
         w.writeheader()
         w.writerows(rows)
@@ -552,59 +557,66 @@ def main():
 
     report_date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     lines = []
-    lines.append("# Báo cáo kiểm thử 521 tool — Omni Utility (Infinite Agent Labs)\n")
-    lines.append(f"Ngày: {report_date} · Binary: `{CLI.relative_to(ROOT)}`\n")
-    lines.append("## Tổng quan\n")
-    lines.append("| Trạng thái | Số tool | Ý nghĩa |")
+    lines.append(f"# {total_tools}-Tool Selftest Report — Omni Utility (Infinite Agent Labs)\n")
+    lines.append(f"Date: {report_date} · Binary: `{CLI.relative_to(ROOT)}`\n")
+    lines.append("## Summary\n")
+    lines.append("| Status | Tools | Meaning |")
     lines.append("|---|---:|---|")
-    meaning = {"PASS": "Chạy thành công với input mẫu", "NEEDS_INPUT": "Cần input đặc thù/đúng định dạng", "UNSUPPORTED": "Cần thiết bị/codec/client data", "FAIL": "Lỗi thực thi", "TIMEOUT": "Quá 60s"}
+    meaning = {
+        "PASS": "Succeeded with sample input",
+        "NEEDS_INPUT": "Requires specific/formatted input",
+        "UNSUPPORTED": "Requires device/codec/client data",
+        "FAIL": "Execution error",
+        "TIMEOUT": "Exceeded 90s",
+    }
     for k in ["PASS", "NEEDS_INPUT", "UNSUPPORTED", "FAIL", "TIMEOUT"]:
         lines.append(f"| {k} | {counts.get(k,0)} | {meaning[k]} |")
-    lines.append(f"| **Tổng** | **{len(rows)}** | |\n")
+    lines.append(f"| **Total** | **{len(rows)}** | |\n")
     empty_ok = sum(1 for r in rows if r["empty_ok"])
     empty_err = sum(1 for r in rows if not r["empty_ok"] and r["empty_code"] not in {"INTERNAL", "ERROR", "TIMEOUT"})
     empty_bad = sum(1 for r in rows if r["empty_code"] in {"INTERNAL", "ERROR", "TIMEOUT"})
     total_ms = sum(r["ms"] for r in rows)
     total_art = sum(r["artifacts"] for r in rows)
-    lines.append("## Tổng hợp thực thi\n")
-    lines.append("| Chỉ số | Giá trị |")
+    total_calls = 2 * len(rows)
+    lines.append("## Execution Totals\n")
+    lines.append("| Metric | Value |")
     lines.append("|---|---:|")
-    lines.append(f"| Tổng thời gian đo (1.042 lượt gọi) | {total_ms/1000:.1f}s |")
-    lines.append(f"| Artifact tạo ra | {total_art} |")
-    lines.append(f"| Input rỗng: chấp nhận (OK) | {empty_ok} |")
-    lines.append(f"| Input rỗng: từ chối đúng (INVALID_ARGUMENT...) | {empty_err} |")
-    lines.append(f"| Input rỗng: lỗi nội bộ/panic | {empty_bad} |\n")
-    lines.append("## Theo danh mục\n")
-    lines.append("| Danh mục | Tổng | PASS | NEEDS_INPUT | UNSUPPORTED | FAIL |")
+    lines.append(f"| Total measured runtime ({total_calls:,} invocations) | {total_ms/1000:.1f}s |")
+    lines.append(f"| Artifacts generated | {total_art} |")
+    lines.append(f"| Empty input: accepted (OK) | {empty_ok} |")
+    lines.append(f"| Empty input: properly rejected (INVALID_ARGUMENT...) | {empty_err} |")
+    lines.append(f"| Empty input: internal error/panic | {empty_bad} |\n")
+    lines.append("## By Category\n")
+    lines.append("| Category | Total | PASS | NEEDS_INPUT | UNSUPPORTED | FAIL |")
     lines.append("|---|---:|---:|---:|---:|---:|")
     for c in sorted(cat):
         x = cat[c]
         lines.append(f"| `{c}` | {sum(x.values())} | {x['PASS']} | {x['NEEDS_INPUT']} | {x['UNSUPPORTED']} | {x['FAIL']+x['TIMEOUT']} |")
-    lines.append("\n## Lỗi thực thi\n")
+    lines.append("\n## Execution Failures\n")
     if failures:
-        lines.append("| Slug | Danh mục | Mã lỗi | Thông điệp |")
+        lines.append("| Slug | Category | Error Code | Message |")
         lines.append("|---|---|---|---|")
         for r in failures:
             msg = (r["message"] or "").replace("|", "\\|")[:180]
             lines.append(f"| `{r['slug']}` | {r['category']} | `{r['code']}` | {msg} |")
     else:
-        lines.append("Không có lỗi thực thi.")
-    lines.append("\n## Tool cần input đặc thù\n")
+        lines.append("No execution failures.")
+    lines.append("\n## Tools Needing Specific Input\n")
     for r in needs:
         lines.append(f"- `{r['slug']}` — {r['code']}: {(r['message'] or '')[:160]}")
-    lines.append("\n## Tool cần thiết bị/codec/client data\n")
+    lines.append("\n## Tools Requiring Device/Codec/Client Data\n")
     for r in unsupported:
         lines.append(f"- `{r['slug']}` — {r['code']}: {(r['message'] or '')[:160]}")
-    lines.append("\n## Phụ lục: từng tool\n")
-    lines.append("| # | Slug | Danh mục | Trạng thái | ms | Artifact | Mã | Input rỗng | Ghi chú |")
+    lines.append("\n## Appendix: Per-Tool Results\n")
+    lines.append("| # | Slug | Category | Status | ms | Artifacts | Code | Empty Input | Notes |")
     lines.append("|---:|---|---|---|---:|---:|---|---|---|")
     for i, r in enumerate(rows, 1):
         note = (r["message"] or "").replace("|", "\\|")[:100]
         empty = "OK" if r["empty_ok"] else r["empty_code"]
         lines.append(f"| {i} | `{r['slug']}` | {r['category']} | {r['status']} | {r['ms']} | {r['artifacts']} | {r['code']} | {empty} | {note} |")
-    (REPORT_DIR / "521-tool-selftest.md").write_text("\n".join(lines) + "\n")
+    (REPORT_DIR / f"{report_stem}.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("summary:", dict(counts))
-    print("report:", (REPORT_DIR / "521-tool-selftest.md").relative_to(ROOT))
+    print("report:", (REPORT_DIR / f"{report_stem}.md").relative_to(ROOT))
 
 
 if __name__ == "__main__":

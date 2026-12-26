@@ -168,35 +168,26 @@ fn decode_codepoints(text: &str) -> Result<String> {
             .or_else(|| tok.strip_prefix("0X"))
         {
             u32::from_str_radix(h, 16).map_err(|_| {
-                ToolError::new(
-                    ErrorCode::DecodeError,
-                    format!("codepoint không hợp lệ: {tok}"),
-                )
+                ToolError::new(ErrorCode::DecodeError, format!("invalid codepoint: {tok}"))
             })?
         } else if tok.starts_with("\\u{") && tok.ends_with('}') {
             u32::from_str_radix(&tok[3..tok.len() - 1], 16).map_err(|_| {
-                ToolError::new(
-                    ErrorCode::DecodeError,
-                    format!("codepoint không hợp lệ: {tok}"),
-                )
+                ToolError::new(ErrorCode::DecodeError, format!("invalid codepoint: {tok}"))
             })?
         } else if tok.chars().all(|c| c.is_ascii_hexdigit()) {
             u32::from_str_radix(tok, 16).map_err(|_| {
-                ToolError::new(
-                    ErrorCode::DecodeError,
-                    format!("codepoint không hợp lệ: {tok}"),
-                )
+                ToolError::new(ErrorCode::DecodeError, format!("invalid codepoint: {tok}"))
             })?
         } else {
             return Err(ToolError::new(
                 ErrorCode::DecodeError,
-                format!("codepoint không hợp lệ: {tok}"),
+                format!("invalid codepoint: {tok}"),
             ));
         };
         let ch = char::from_u32(cp).ok_or_else(|| {
             ToolError::new(
                 ErrorCode::DecodeError,
-                format!("codepoint ngoài phạm vi: {tok}"),
+                format!("codepoint out of range: {tok}"),
             )
         })?;
         out.push(ch);
@@ -235,7 +226,7 @@ pub(super) fn codec(op: &str, dir: &str, input: &Value) -> Result<ToolOutput> {
                 }
                 .or_else(|_| decode_base64(raw).map_err(|_| base64::DecodeError::InvalidPadding))
                 .map_err(|e| {
-                    ToolError::new(ErrorCode::DecodeError, format!("base64 không hợp lệ: {e}"))
+                    ToolError::new(ErrorCode::DecodeError, format!("invalid base64: {e}"))
                 })?;
                 String::from_utf8_lossy(&bytes).into_owned()
             } else if bool_or(input, "url_safe", false) {
@@ -252,7 +243,7 @@ pub(super) fn codec(op: &str, dir: &str, input: &Value) -> Result<ToolOutput> {
                 let bytes = data_encoding::BASE32_NOPAD
                     .decode(unpadded.as_bytes())
                     .map_err(|e| {
-                        ToolError::new(ErrorCode::DecodeError, format!("base32 không hợp lệ: {e}"))
+                        ToolError::new(ErrorCode::DecodeError, format!("invalid base32: {e}"))
                     })?;
                 String::from_utf8_lossy(&bytes).into_owned()
             } else {
@@ -271,7 +262,7 @@ pub(super) fn codec(op: &str, dir: &str, input: &Value) -> Result<ToolOutput> {
                     .filter(|c| !c.is_whitespace() && !matches!(c, ':' | '-' | ',' | ';'))
                     .collect();
                 let bytes = hex::decode(clean).map_err(|e| {
-                    ToolError::new(ErrorCode::DecodeError, format!("hex không hợp lệ: {e}"))
+                    ToolError::new(ErrorCode::DecodeError, format!("invalid hex: {e}"))
                 })?;
                 String::from_utf8_lossy(&bytes).into_owned()
             } else {
@@ -301,7 +292,7 @@ pub(super) fn codec(op: &str, dir: &str, input: &Value) -> Result<ToolOutput> {
                     for part in text.split_whitespace() {
                         let p = part.strip_prefix("0b").unwrap_or(part);
                         let b = u8::from_str_radix(p, 2).map_err(|_| {
-                            ToolError::new(ErrorCode::DecodeError, "chuỗi nhị phân không hợp lệ")
+                            ToolError::new(ErrorCode::DecodeError, "invalid binary string")
                         })?;
                         bytes.push(b);
                     }
@@ -310,7 +301,7 @@ pub(super) fn codec(op: &str, dir: &str, input: &Value) -> Result<ToolOutput> {
                     for chunk in clean.as_bytes().chunks(8) {
                         let s = std::str::from_utf8(chunk).unwrap_or("");
                         let b = u8::from_str_radix(s, 2).map_err(|_| {
-                            ToolError::new(ErrorCode::DecodeError, "chuỗi nhị phân không hợp lệ")
+                            ToolError::new(ErrorCode::DecodeError, "invalid binary string")
                         })?;
                         bytes.push(b);
                     }
@@ -331,7 +322,7 @@ pub(super) fn codec(op: &str, dir: &str, input: &Value) -> Result<ToolOutput> {
                     for part in text.split_whitespace() {
                         let p = part.strip_prefix("0o").unwrap_or(part);
                         let b = u8::from_str_radix(p, 8).map_err(|_| {
-                            ToolError::new(ErrorCode::DecodeError, "chuỗi bát phân không hợp lệ")
+                            ToolError::new(ErrorCode::DecodeError, "invalid octal string")
                         })?;
                         bytes.push(b);
                     }
@@ -340,7 +331,7 @@ pub(super) fn codec(op: &str, dir: &str, input: &Value) -> Result<ToolOutput> {
                     for chunk in clean.as_bytes().chunks(3) {
                         let s = std::str::from_utf8(chunk).unwrap_or("");
                         let b = u8::from_str_radix(s, 8).map_err(|_| {
-                            ToolError::new(ErrorCode::DecodeError, "chuỗi bát phân không hợp lệ")
+                            ToolError::new(ErrorCode::DecodeError, "invalid octal string")
                         })?;
                         bytes.push(b);
                     }
@@ -361,10 +352,10 @@ pub(super) fn codec(op: &str, dir: &str, input: &Value) -> Result<ToolOutput> {
                         continue;
                     }
                     let n: u32 = part.parse().map_err(|_| {
-                        ToolError::new(ErrorCode::DecodeError, "mã ASCII không hợp lệ")
+                        ToolError::new(ErrorCode::DecodeError, "invalid ASCII code")
                     })?;
                     out.push(char::from_u32(n).ok_or_else(|| {
-                        ToolError::new(ErrorCode::DecodeError, "mã ASCII ngoài phạm vi")
+                        ToolError::new(ErrorCode::DecodeError, "ASCII code out of range")
                     })?);
                 }
                 out
@@ -570,7 +561,7 @@ pub(super) fn codec(op: &str, dir: &str, input: &Value) -> Result<ToolOutput> {
         _ => {
             return Err(ToolError::new(
                 ErrorCode::UnsupportedFormat,
-                format!("codec `{op}` chưa hỗ trợ"),
+                format!("codec `{op}` is not supported"),
             ))
         }
     };

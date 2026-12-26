@@ -1,25 +1,25 @@
-# Tạo mã QR chuyên nghiệp (`pro-qr-generator`)
+# Pro QR Generator (`pro-qr-generator`)
 
 > Omni Utility — A product designed by Infinite Agent Labs.
 
-- **Danh mục chính:** [Tiện ích](../../categories/utilities.md) (`utilities`)
+- **Primary category:** [Utilities](../../categories/utilities.md) (`utilities`)
 - **GAP field:** `pro_qr_generator`
-- **Mô tả:** Studio tạo mã QR chuyên nghiệp offline (lấy cảm hứng từ Adobe Express và các nền tảng QR thương mại) thuộc bộ Omni Utility của Infinite Agent Labs: 12 preset phong cách, 13+ kiểu dữ liệu (URL kèm UTM, Wi-Fi, vCard, MeCard, Email, Phone, SMS, WhatsApp, Geo, Event .ics, EPC/SEPA, VietQR, Crypto, Text), 9 kiểu chấm vector (gồm fluid nối mượt), 7 kiểu viền mắt & 7 kiểu nhân mắt độc lập, gradient linear/radial, nền trong suốt, chèn logo (18 icon vector sẵn có, PNG/JPG/WebP/SVG base64 đã lọc XSS, hoặc file cục bộ có cổng allow_fs), tự nâng mức sửa lỗi lên H, 8 khung CTA hỗ trợ tiếng Việt UTF-8, xuất 6 định dạng (SVG, PNG, JPG, WebP, PDF lossless FlateDecode, EPS vector), kèm chấm điểm tương phản WCAG 2.1 và tự kiểm tra giải mã bằng rxing.
+- **Description:** Offline professional QR code studio (inspired by Adobe Express and commercial QR platforms) in Omni Utility by Infinite Agent Labs: 12 style presets, 13+ payload types (URL with UTM, Wi-Fi, vCard, MeCard, Email, Phone, SMS, WhatsApp, Geo, Event .ics, EPC/SEPA, VietQR, Crypto, Text), 9 vector dot styles (including connected fluid dots), 7 independent marker border & 7 marker center styles, linear/radial gradients, transparent backgrounds, center logos (18 built-in vector icons, XSS-sanitized PNG/JPG/WebP/SVG base64, or local files gated by allow_fs), automatic error-correction upgrade to H, 8 UTF-8 CTA frames, 6 export formats (SVG, PNG, JPG, WebP, lossless FlateDecode PDF, vector EPS), WCAG 2.1 contrast scoring, and automated rxing scan verification.
 
-## Cách sử dụng
+## Usage
 
 ```bash
 omni-utility describe pro-qr-generator
-omni-utility run pro-qr-generator --input '{"url":"https://infiniteagentlabs.com","preset":"adobe-modern","logo_icon":"star","frame":"bottom-banner","frame_text":"QUÉT MÃ NGAY","formats":["svg","png"]}' --out ./out
+omni-utility run pro-qr-generator --input '{"url":"https://infiniteagentlabs.com","preset":"adobe-modern","logo_icon":"star","frame":"bottom-banner","frame_text":"SCAN ME","formats":["svg","png"]}' --out ./out
 ```
 
-## Quy trình xử lý
+## Workflow
 
-1. Chọn `preset` (ví dụ `adobe-modern`, `neon-gradient`, `cafe-menu`) hoặc tùy chỉnh `dot_style`, `marker_border`, `marker_center`, `gradient_type`, `logo_icon`/`logo_base64`/`logo_path`, và `frame`/`frame_text`.
-2. Cung cấp nội dung qua `url`/`text` hoặc chọn `payload_type` (`wifi`, `vcard`, `mecard`, `email`, `phone`, `sms`, `whatsapp`, `geo`, `event`, `epc`, `vietqr`, `crypto`).
-3. Chạy `omni-utility run pro-qr-generator --input '{...}' --out ./out` hoặc gọi field `pro_qr_generator` qua `omni-utility-server` để nhận SVG/PNG/JPG/WebP/PDF/EPS và báo cáo `quality` từ rxing.
+1. Choose a `preset` (for example `adobe-modern`, `neon-gradient`, `cafe-menu`) or customize `dot_style`, `marker_border`, `marker_center`, `gradient_type`, `logo_icon`/`logo_base64`/`logo_path`, and `frame`/`frame_text`.
+2. Provide content via `url`/`text` or pick a `payload_type` (`wifi`, `vcard`, `mecard`, `email`, `phone`, `sms`, `whatsapp`, `geo`, `event`, `epc`, `vietqr`, `crypto`).
+3. Run `omni-utility run pro-qr-generator --input '{...}' --out ./out` or call the `pro_qr_generator` field via `omni-utility-server` to get SVG/PNG/JPG/WebP/PDF/EPS outputs and the rxing `quality` report.
 
-## Câu hỏi thường gặp
+## FAQ
 
-- **Công cụ Tạo mã QR chuyên nghiệp có hoạt động hoàn toàn offline không?** Có. Toàn bộ bước sinh mã QR, tạo vector SVG/EPS, PDF lossless FlateDecode, chấm điểm WCAG 2.1 và kiểm tra quét lại bằng rxing đều chạy cục bộ bằng Rust native.
-- **Chèn logo có làm mã QR khó quét hoặc rò rỉ file hệ thống không?** Khi có logo, công cụ tự động nâng mức sửa lỗi lên `H` (30%), khoét vùng module trung tâm và kiểm tra quét lại bằng rxing; đọc `logo_path` bị khóa mặc định khi `allow_fs=false` trên gateway và SVG logo được lọc `<script>`, `<foreignObject>` và URL ngoài.
+- **Does Pro QR Generator run completely offline?** Yes. QR generation, SVG/EPS vector rendering, lossless FlateDecode PDF export, WCAG 2.1 contrast scoring, and rxing scan verification all run locally in native Rust.
+- **Can adding a logo hurt scannability or expose local files?** When a logo is present, error correction automatically upgrades to `H` (30%), the center module cutout is cleared, and rxing verifies scannability. Reading `logo_path` is blocked by default when `allow_fs=false` on the gateway, and SVG logos are stripped of `<script>`, `<foreignObject>`, and external URLs.

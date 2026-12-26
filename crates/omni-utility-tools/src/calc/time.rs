@@ -58,13 +58,13 @@ fn sexagenary_cycle(year: i32) -> String {
 
 fn vn_weekday(wd: chrono::Weekday) -> &'static str {
     match wd {
-        chrono::Weekday::Mon => "Thứ Hai",
-        chrono::Weekday::Tue => "Thứ Ba",
-        chrono::Weekday::Wed => "Thứ Tư",
-        chrono::Weekday::Thu => "Thứ Năm",
-        chrono::Weekday::Fri => "Thứ Sáu",
-        chrono::Weekday::Sat => "Thứ Bảy",
-        chrono::Weekday::Sun => "Chủ Nhật",
+        chrono::Weekday::Mon => "Monday",
+        chrono::Weekday::Tue => "Tuesday",
+        chrono::Weekday::Wed => "Wednesday",
+        chrono::Weekday::Thu => "Thursday",
+        chrono::Weekday::Fri => "Friday",
+        chrono::Weekday::Sat => "Saturday",
+        chrono::Weekday::Sun => "Sunday",
     }
 }
 
@@ -166,7 +166,7 @@ fn parse_flexible_dt(raw: &str, default_date: NaiveDate) -> Result<NaiveDateTime
     }
     Err(ToolError::field(
         "datetime",
-        format!("thời gian không hợp lệ: `{raw}`"),
+        format!("invalid datetime: `{raw}`"),
     ))
 }
 
@@ -251,7 +251,7 @@ fn parse_any_timestamp(input: &Value, opts: &ExecuteOptions) -> Result<DateTime<
             ts
         };
         return DateTime::from_timestamp(secs, 0)
-            .ok_or_else(|| ToolError::field("timestamp", "timestamp không hợp lệ"));
+            .ok_or_else(|| ToolError::field("timestamp", "invalid timestamp"));
     }
     if let Some(raw) = str_field(input, &["datetime", "date", "text", "input"]) {
         let t = raw.trim();
@@ -262,7 +262,7 @@ fn parse_any_timestamp(input: &Value, opts: &ExecuteOptions) -> Result<DateTime<
                 ts
             };
             return DateTime::from_timestamp(secs, 0)
-                .ok_or_else(|| ToolError::field("date", "timestamp không hợp lệ"));
+                .ok_or_else(|| ToolError::field("date", "invalid timestamp"));
         }
         if let Ok(dt) = DateTime::parse_from_rfc3339(t) {
             return Ok(dt.with_timezone(&Utc));
@@ -357,21 +357,21 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
             if !(-3_650_000..=3_650_000).contains(&days) {
                 return Err(ToolError::field(
                     "days",
-                    "số ngày vượt quá giới hạn cho phép",
+                    "number of days exceeds the allowed limit",
                 ));
             }
             let mut cur = add_months_clamped(a, (years * 12 + months) as i32)
-                .ok_or_else(|| ToolError::field("years", "ngày vượt giới hạn"))?;
+                .ok_or_else(|| ToolError::field("years", "date out of range"))?;
             cur = cur
                 .checked_add_signed(Duration::days(days + weeks * 7))
-                .ok_or_else(|| ToolError::field("days", "ngày vượt giới hạn"))?;
+                .ok_or_else(|| ToolError::field("days", "date out of range"))?;
             if biz_days != 0 {
                 let step = if biz_days > 0 { 1 } else { -1 };
                 let mut left = biz_days.abs();
                 while left > 0 {
                     cur = cur
                         .checked_add_signed(Duration::days(step))
-                        .ok_or_else(|| ToolError::field("business_days", "vượt giới hạn"))?;
+                        .ok_or_else(|| ToolError::field("business_days", "date out of range"))?;
                     if cur.weekday().num_days_from_monday() < 5 && !is_vn_fixed_holiday(cur) {
                         left -= 1;
                     }
@@ -527,7 +527,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 let h = it
                     .next()
                     .and_then(|x| x.parse::<i64>().ok())
-                    .ok_or_else(|| ToolError::field("time", "giờ không hợp lệ"))?;
+                    .ok_or_else(|| ToolError::field("time", "invalid time"))?;
                 let m = it.next().and_then(|x| x.parse::<i64>().ok()).unwrap_or(0);
                 let s = it.next().and_then(|x| x.parse::<i64>().ok()).unwrap_or(0);
                 let add_h = int(input, &["hours"], 0);
@@ -602,39 +602,54 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
             let abs = diff_secs.abs();
             let future = diff_secs < 0;
             let text = if abs < 10 {
-                "vừa xong".to_owned()
+                "just now".to_owned()
             } else if abs < 60 {
+                let unit = if abs == 1 { "second" } else { "seconds" };
                 if future {
-                    format!("{abs} giây nữa")
+                    format!("in {abs} {unit}")
                 } else {
-                    format!("{abs} giây trước")
+                    format!("{abs} {unit} ago")
                 }
             } else if abs < 3600 {
                 let m = abs / 60;
+                let unit = if m == 1 { "minute" } else { "minutes" };
                 if future {
-                    format!("{m} phút nữa")
+                    format!("in {m} {unit}")
                 } else {
-                    format!("{m} phút trước")
+                    format!("{m} {unit} ago")
                 }
             } else if abs < 86_400 {
                 let h = abs / 3600;
+                let unit = if h == 1 { "hour" } else { "hours" };
                 if future {
-                    format!("{h} giờ nữa")
+                    format!("in {h} {unit}")
                 } else {
-                    format!("{h} giờ trước")
+                    format!("{h} {unit} ago")
                 }
             } else {
                 let days = (now.date_naive() - target.date_naive()).num_days();
                 match days {
-                    0 => "hôm nay".to_owned(),
-                    1 => "hôm qua".to_owned(),
-                    -1 => "ngày mai".to_owned(),
-                    d if (2..30).contains(&d) => format!("{d} ngày trước"),
-                    d if (-29..=-2).contains(&d) => format!("{} ngày nữa", -d),
-                    d if (30..365).contains(&d) => format!("{} tháng trước", d / 30),
-                    d if (-364..=-30).contains(&d) => format!("{} tháng nữa", (-d) / 30),
-                    d if d >= 365 => format!("{} năm trước", d / 365),
-                    d => format!("{} năm nữa", (-d) / 365),
+                    0 => "today".to_owned(),
+                    1 => "yesterday".to_owned(),
+                    -1 => "tomorrow".to_owned(),
+                    d if (2..30).contains(&d) => format!("{d} days ago"),
+                    d if (-29..=-2).contains(&d) => format!("in {} days", -d),
+                    d if (30..365).contains(&d) => {
+                        let mo = d / 30;
+                        format!("{mo} {} ago", if mo == 1 { "month" } else { "months" })
+                    }
+                    d if (-364..=-30).contains(&d) => {
+                        let mo = (-d) / 30;
+                        format!("in {mo} {}", if mo == 1 { "month" } else { "months" })
+                    }
+                    d if d >= 365 => {
+                        let y = d / 365;
+                        format!("{y} {} ago", if y == 1 { "year" } else { "years" })
+                    }
+                    d => {
+                        let y = (-d) / 365;
+                        format!("in {y} {}", if y == 1 { "year" } else { "years" })
+                    }
                 }
             };
             json!({
@@ -739,7 +754,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                     let ndt = parse_flexible_dt(raw_target, today_vn)?;
                     (
                         str_field(input, &["name", "title"])
-                            .unwrap_or("Sự kiện")
+                            .unwrap_or("Event")
                             .to_owned(),
                         vn.from_local_datetime(&ndt).unwrap(),
                     )
@@ -756,7 +771,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                         })
                         .unwrap_or((2035, NaiveDate::from_ymd_opt(2035, 4, 17).unwrap()));
                     (
-                        format!("Giỗ Tổ Hùng Vương {}", found.0),
+                        format!("Hung Kings' Commemoration Day {}", found.0),
                         vn.from_local_datetime(&found.1.and_hms_opt(0, 0, 0).unwrap())
                             .unwrap(),
                     )
@@ -809,7 +824,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 "seconds": seconds,
                 "total_seconds": total_secs,
                 "past": past,
-                "formatted": format!("{days} ngày {hours:02}:{minutes:02}:{seconds:02}"),
+                "formatted": format!("{days} days {hours:02}:{minutes:02}:{seconds:02}"),
                 "upcoming_lunar_new_years": upcoming_lunar_new_years
             })
         }
@@ -868,7 +883,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
             for z in zones {
                 if let Some(name) = z.as_str() {
                     let tz: Tz = name.parse().map_err(|_| {
-                        ToolError::field("zones", format!("timezone không hợp lệ: {name}"))
+                        ToolError::field("zones", format!("invalid timezone: {name}"))
                     })?;
                     let dt = now.with_timezone(&tz);
                     use chrono::Offset as _;
@@ -877,9 +892,9 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                     let diff_vn_hrs = (offset_sec - vn_off_sec) as f64 / 3600.0;
                     let hr = dt.hour();
                     let day_rel = match dt.date_naive().cmp(&vn_date) {
-                        std::cmp::Ordering::Less => "hôm qua",
-                        std::cmp::Ordering::Equal => "hôm nay",
-                        std::cmp::Ordering::Greater => "ngày mai",
+                        std::cmp::Ordering::Less => "yesterday",
+                        std::cmp::Ordering::Equal => "today",
+                        std::cmp::Ordering::Greater => "tomorrow",
                     };
                     out.push(json!({
                         "zone": name,
@@ -897,22 +912,22 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
         }
         "timezone-converter" => {
             let raw = str_field(input, &["datetime", "time"])
-                .ok_or_else(|| ToolError::field("datetime", "thiếu thời gian"))?;
+                .ok_or_else(|| ToolError::field("datetime", "missing datetime"))?;
             let from = str_field(input, &["from"]).unwrap_or("Asia/Ho_Chi_Minh");
             let to = str_field(input, &["to"]).unwrap_or("UTC");
             let ftz: Tz = from
                 .parse()
-                .map_err(|_| ToolError::field("from", "timezone không hợp lệ"))?;
+                .map_err(|_| ToolError::field("from", "invalid timezone"))?;
             let ttz: Tz = to
                 .parse()
-                .map_err(|_| ToolError::field("to", "timezone không hợp lệ"))?;
+                .map_err(|_| ToolError::field("to", "invalid timezone"))?;
 
             let dt_from = if let Ok(rfc) = DateTime::parse_from_rfc3339(raw.trim()) {
                 rfc.with_timezone(&ftz)
             } else {
                 let naive = parse_flexible_dt(raw, now.date_naive())?;
                 ftz.from_local_datetime(&naive).earliest().ok_or_else(|| {
-                    ToolError::field("datetime", "thời gian không tồn tại (DST gap)")
+                    ToolError::field("datetime", "datetime does not exist (DST gap)")
                 })?
             };
             let dt_to = dt_from.with_timezone(&ttz);
@@ -931,7 +946,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
             let mut target_tzs = Vec::new();
             for tname in &targets {
                 let tz: Tz = tname.parse().map_err(|_| {
-                    ToolError::field("targets", format!("timezone không hợp lệ: {tname}"))
+                    ToolError::field("targets", format!("invalid timezone: {tname}"))
                 })?;
                 let cdt = dt_from.with_timezone(&tz);
                 converted.push(json!({
@@ -968,7 +983,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
                 "meeting_grid": meeting_grid
             })
         }
-        _ => return Err(ToolError::field("slug", "time handler không hỗ trợ")),
+        _ => return Err(ToolError::field("slug", "unsupported time handler")),
     };
     Ok(ToolOutput::json(out))
 }

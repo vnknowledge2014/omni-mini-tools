@@ -44,11 +44,7 @@ fn text_data_dev_roundtrips_wire_formats_and_sandboxes() {
         json!({"text": "Card 4111 1111 1111 1111 vs non-Luhn 1234 5678 9012 3456, CCCD 079099001234"}),
     );
     let rs = red.result["text"].as_str().unwrap();
-    assert!(
-        rs.contains("[SỐ THẺ]")
-            && rs.contains("1234 5678 9012 3456")
-            && rs.contains("[SỐ GIẤY TỜ]")
-    );
+    assert!(rs.contains("[CARD]") && rs.contains("1234 5678 9012 3456") && rs.contains("[ID]"));
 
     // 2. Data: JSON Schema Draft-2020-12 validate & generate, JSONPath filter, CSV chart PNG+SVG
     let gen = exec(

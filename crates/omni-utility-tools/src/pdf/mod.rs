@@ -106,7 +106,7 @@ pub(crate) fn deref_dict<'a>(doc: &'a Document, obj: &'a Object) -> Option<&'a l
 pub(crate) fn load_doc(input: &Value, opts: &ExecuteOptions) -> Result<(Document, Vec<u8>, bool)> {
     let data = bytes(input, opts)?;
     let mut doc = Document::load_mem(&data)
-        .map_err(|e| ToolError::new(ErrorCode::DecodeError, format!("PDF không hợp lệ: {e}")))?;
+        .map_err(|e| ToolError::new(ErrorCode::DecodeError, format!("invalid PDF: {e}")))?;
     let mut was_encrypted = false;
     if doc.trailer.get(b"Encrypt").is_ok() {
         was_encrypted = true;
@@ -124,7 +124,7 @@ pub(crate) fn load_doc(input: &Value, opts: &ExecuteOptions) -> Result<(Document
         } else {
             // Owner-restricted PDFs use an empty user password "" — auto-try it first.
             crypto::decrypt_document(&mut doc, "")
-                .map_err(|_| ToolError::field("password", "PDF đã mã hoá; cần mật khẩu"))?;
+                .map_err(|_| ToolError::field("password", "PDF is encrypted; password required"))?;
         }
     }
     Ok((doc, data, was_encrypted))
@@ -158,7 +158,7 @@ pub(crate) fn page_numbers(input: &Value) -> Result<Vec<u32>> {
         if arr.len() > MAX_PAGE_RANGE {
             return Err(ToolError::new(
                 ErrorCode::LimitExceeded,
-                "số trang vượt giới hạn 10.000",
+                "page count exceeds the 10,000 limit",
             ));
         }
         return Ok(arr
@@ -169,7 +169,7 @@ pub(crate) fn page_numbers(input: &Value) -> Result<Vec<u32>> {
     if let Some(s) = str_field(input, &["pages", "range"]) {
         return parse_page_range_str(s);
     }
-    Err(ToolError::field("pages", "thiếu danh sách trang (1-based)"))
+    Err(ToolError::field("pages", "missing page list (1-based)"))
 }
 
 pub(crate) fn parse_page_list_for_total(input: &Value, total: u32) -> Result<Vec<u32>> {
@@ -184,13 +184,13 @@ fn parse_page_range_str(s: &str) -> Result<Vec<u32>> {
         if let Some((a, b)) = part.split_once('-') {
             if let (Ok(a), Ok(b)) = (a.trim().parse::<u32>(), b.trim().parse::<u32>()) {
                 if a == 0 || b < a {
-                    return Err(ToolError::field("pages", "khoảng trang không hợp lệ"));
+                    return Err(ToolError::field("pages", "invalid page range"));
                 }
                 let count = (b - a) as usize + 1;
                 if count > MAX_PAGE_RANGE || out.len().saturating_add(count) > MAX_PAGE_RANGE {
                     return Err(ToolError::new(
                         ErrorCode::LimitExceeded,
-                        "khoảng trang vượt giới hạn 10.000",
+                        "page range exceeds the 10,000 limit",
                     ));
                 }
                 out.extend(a..=b);
@@ -199,7 +199,7 @@ fn parse_page_range_str(s: &str) -> Result<Vec<u32>> {
             if out.len() >= MAX_PAGE_RANGE {
                 return Err(ToolError::new(
                     ErrorCode::LimitExceeded,
-                    "số trang vượt giới hạn 10.000",
+                    "page count exceeds the 10,000 limit",
                 ));
             }
             if n > 0 {
@@ -208,7 +208,7 @@ fn parse_page_range_str(s: &str) -> Result<Vec<u32>> {
         }
     }
     if out.is_empty() {
-        Err(ToolError::field("pages", "thiếu danh sách trang (1-based)"))
+        Err(ToolError::field("pages", "missing page list (1-based)"))
     } else {
         Ok(out)
     }
@@ -434,7 +434,7 @@ pub fn run(slug: &str, input: &Value, opts: &ExecuteOptions) -> Result<ToolOutpu
 
         _ => Err(ToolError::new(
             ErrorCode::NotFound,
-            format!("pdf handler không có `{slug}`"),
+            format!("pdf handler does not support `{slug}`"),
         )),
     }
 }

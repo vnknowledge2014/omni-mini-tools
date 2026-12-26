@@ -197,7 +197,7 @@ fn aes256_cbc_nopad_encrypt(key: &[u8; 32], iv: &[u8; 16], data: &[u8]) -> Resul
     let len = buf.len();
     cbc::Encryptor::<aes::Aes256>::new(key.into(), iv.into())
         .encrypt_padded_mut::<NoPadding>(&mut buf, len)
-        .map_err(|_| ToolError::new(ErrorCode::EncodeError, "lỗi mã hoá AES-256"))?;
+        .map_err(|_| ToolError::new(ErrorCode::EncodeError, "AES-256 encryption failed"))?;
     Ok(buf)
 }
 
@@ -205,7 +205,7 @@ fn aes256_cbc_nopad_decrypt(key: &[u8; 32], iv: &[u8; 16], data: &[u8]) -> Resul
     let mut buf = data.to_vec();
     let pt = cbc::Decryptor::<aes::Aes256>::new(key.into(), iv.into())
         .decrypt_padded_mut::<NoPadding>(&mut buf)
-        .map_err(|_| ToolError::new(ErrorCode::DecodeError, "lỗi giải mã khoá AES-256"))?;
+        .map_err(|_| ToolError::new(ErrorCode::DecodeError, "AES-256 key decryption failed"))?;
     Ok(pt.to_vec())
 }
 
@@ -217,7 +217,7 @@ fn aes256_cbc_pkcs7_encrypt(key: &[u8; 32], pt: &[u8]) -> Result<Vec<u8>> {
     buf[..pt.len()].copy_from_slice(pt);
     let ct_len = cbc::Encryptor::<aes::Aes256>::new(key.into(), &iv.into())
         .encrypt_padded_mut::<Pkcs7>(&mut buf, pt.len())
-        .map_err(|_| ToolError::new(ErrorCode::EncodeError, "lỗi mã hoá luồng AES-256"))?
+        .map_err(|_| ToolError::new(ErrorCode::EncodeError, "AES-256 stream encryption failed"))?
         .len();
     buf.truncate(ct_len);
     let mut out = Vec::with_capacity(16 + buf.len());
@@ -230,14 +230,14 @@ fn aes256_cbc_pkcs7_decrypt(key: &[u8; 32], data: &[u8]) -> Result<Vec<u8>> {
     if data.len() < 32 {
         return Err(ToolError::new(
             ErrorCode::DecodeError,
-            "dữ liệu AES-256 quá ngắn",
+            "AES-256 data is too short",
         ));
     }
     let iv: [u8; 16] = data[..16].try_into().unwrap_or([0; 16]);
     let mut buf = data[16..].to_vec();
     let pt = cbc::Decryptor::<aes::Aes256>::new(key.into(), &iv.into())
         .decrypt_padded_mut::<Pkcs7>(&mut buf)
-        .map_err(|_| ToolError::new(ErrorCode::DecodeError, "giải mã AES-256 thất bại"))?;
+        .map_err(|_| ToolError::new(ErrorCode::DecodeError, "AES-256 decryption failed"))?;
     Ok(pt.to_vec())
 }
 
@@ -249,7 +249,7 @@ fn aes128_cbc_pkcs7_encrypt(key: &[u8; 16], pt: &[u8]) -> Result<Vec<u8>> {
     buf[..pt.len()].copy_from_slice(pt);
     let ct_len = cbc::Encryptor::<aes::Aes128>::new(key.into(), &iv.into())
         .encrypt_padded_mut::<Pkcs7>(&mut buf, pt.len())
-        .map_err(|_| ToolError::new(ErrorCode::EncodeError, "lỗi mã hoá AES-128"))?
+        .map_err(|_| ToolError::new(ErrorCode::EncodeError, "AES-128 encryption failed"))?
         .len();
     buf.truncate(ct_len);
     let mut out = Vec::with_capacity(16 + buf.len());
@@ -262,14 +262,14 @@ fn aes128_cbc_pkcs7_decrypt(key: &[u8; 16], data: &[u8]) -> Result<Vec<u8>> {
     if data.len() < 32 {
         return Err(ToolError::new(
             ErrorCode::DecodeError,
-            "dữ liệu AES-128 quá ngắn",
+            "AES-128 data is too short",
         ));
     }
     let iv: [u8; 16] = data[..16].try_into().unwrap_or([0; 16]);
     let mut buf = data[16..].to_vec();
     let pt = cbc::Decryptor::<aes::Aes128>::new(key.into(), &iv.into())
         .decrypt_padded_mut::<Pkcs7>(&mut buf)
-        .map_err(|_| ToolError::new(ErrorCode::DecodeError, "giải mã AES-128 thất bại"))?;
+        .map_err(|_| ToolError::new(ErrorCode::DecodeError, "AES-128 decryption failed"))?;
     Ok(pt.to_vec())
 }
 
@@ -388,7 +388,7 @@ fn decrypt_obj_tree(
                 if file_key.len() < 32 {
                     return Err(ToolError::new(
                         ErrorCode::DecodeError,
-                        "khoá AES-256 không hợp lệ",
+                        "invalid AES-256 key",
                     ));
                 }
                 let mut k32 = [0u8; 32];
@@ -436,7 +436,7 @@ fn decrypt_obj_tree(
                         if file_key.len() < 32 {
                             return Err(ToolError::new(
                                 ErrorCode::DecodeError,
-                                "khoá AES-256 không hợp lệ",
+                                "invalid AES-256 key",
                             ));
                         }
                         let mut k32 = [0u8; 32];
@@ -500,10 +500,15 @@ pub(crate) fn decrypt_document(doc: &mut Document, password: &str) -> Result<()>
         .trailer
         .get(b"Encrypt")
         .and_then(Object::as_reference)
-        .map_err(|_| ToolError::new(ErrorCode::DecodeError, "PDF thiếu từ điển Encrypt"))?;
+        .map_err(|_| {
+            ToolError::new(
+                ErrorCode::DecodeError,
+                "PDF is missing the Encrypt dictionary",
+            )
+        })?;
     let enc_dict = doc
         .get_dictionary(enc_id)
-        .map_err(|_| ToolError::new(ErrorCode::DecodeError, "PDF thiếu đối tượng Encrypt"))?
+        .map_err(|_| ToolError::new(ErrorCode::DecodeError, "PDF is missing the Encrypt object"))?
         .clone();
 
     let v = enc_dict
@@ -522,178 +527,189 @@ pub(crate) fn decrypt_document(doc: &mut Document, password: &str) -> Result<()>
         .and_then(|o| o.as_bool().ok())
         .unwrap_or(true);
 
-    let (file_key, str_mode, stm_mode): (Vec<u8>, ObjCryptMode, ObjCryptMode) =
-        if v == 5 {
-            let u = enc_dict.get(b"U").and_then(Object::as_str).map_err(|_| {
-                ToolError::new(ErrorCode::DecodeError, "thiếu khoá U trong Encrypt")
-            })?;
-            let o = enc_dict.get(b"O").and_then(Object::as_str).map_err(|_| {
-                ToolError::new(ErrorCode::DecodeError, "thiếu khoá O trong Encrypt")
-            })?;
-            let ue = enc_dict.get(b"UE").and_then(Object::as_str).map_err(|_| {
-                ToolError::new(ErrorCode::DecodeError, "thiếu khoá UE trong Encrypt")
-            })?;
-            let oe = enc_dict.get(b"OE").and_then(Object::as_str).map_err(|_| {
-                ToolError::new(ErrorCode::DecodeError, "thiếu khoá OE trong Encrypt")
-            })?;
+    let (file_key, str_mode, stm_mode): (Vec<u8>, ObjCryptMode, ObjCryptMode) = if v == 5 {
+        let u = enc_dict.get(b"U").and_then(Object::as_str).map_err(|_| {
+            ToolError::new(
+                ErrorCode::DecodeError,
+                "missing U key in Encrypt dictionary",
+            )
+        })?;
+        let o = enc_dict.get(b"O").and_then(Object::as_str).map_err(|_| {
+            ToolError::new(
+                ErrorCode::DecodeError,
+                "missing O key in Encrypt dictionary",
+            )
+        })?;
+        let ue = enc_dict.get(b"UE").and_then(Object::as_str).map_err(|_| {
+            ToolError::new(
+                ErrorCode::DecodeError,
+                "missing UE key in Encrypt dictionary",
+            )
+        })?;
+        let oe = enc_dict.get(b"OE").and_then(Object::as_str).map_err(|_| {
+            ToolError::new(
+                ErrorCode::DecodeError,
+                "missing OE key in Encrypt dictionary",
+            )
+        })?;
 
-            if u.len() < 48 || o.len() < 48 || ue.len() < 32 || oe.len() < 32 {
-                return Err(ToolError::new(
-                    ErrorCode::DecodeError,
-                    "cấu trúc khoá AES-256 PDF không hợp lệ",
-                ));
-            }
-            let pw_bytes = password.as_bytes();
-            let pw_trunc = &pw_bytes[..pw_bytes.len().min(127)];
-            let is_r6 = r >= 6;
-
-            let zero_iv = [0u8; 16];
-            let mut derived_key: Option<Vec<u8>> = None;
-
-            // Check owner password first, then user password.
-            let o_hash = if is_r6 {
-                hash_r6(pw_trunc, &o[32..40], &u[..48])
-            } else {
-                sha256_3(pw_trunc, &o[32..40], &u[..48])
-            };
-            if ct_eq(&o_hash, &o[..32]) {
-                let oe_key = if is_r6 {
-                    hash_r6(pw_trunc, &o[40..48], &u[..48])
-                } else {
-                    sha256_3(pw_trunc, &o[40..48], &u[..48])
-                };
-                derived_key = Some(aes256_cbc_nopad_decrypt(&oe_key, &zero_iv, &oe[..32])?);
-            } else {
-                let u_hash = if is_r6 {
-                    hash_r6(pw_trunc, &u[32..40], &[])
-                } else {
-                    sha256_3(pw_trunc, &u[32..40], &[])
-                };
-                if ct_eq(&u_hash, &u[..32]) {
-                    let ue_key = if is_r6 {
-                        hash_r6(pw_trunc, &u[40..48], &[])
-                    } else {
-                        sha256_3(pw_trunc, &u[40..48], &[])
-                    };
-                    derived_key = Some(aes256_cbc_nopad_decrypt(&ue_key, &zero_iv, &ue[..32])?);
-                }
-            }
-
-            let fk = derived_key
-                .ok_or_else(|| ToolError::new(ErrorCode::DecodeError, "sai mật khẩu PDF"))?;
-            if fk.len() < 32 {
-                return Err(ToolError::new(
-                    ErrorCode::DecodeError,
-                    "khoá giải mã AES-256 không hợp lệ",
-                ));
-            }
-
-            if is_r6 {
-                if let Ok(perms) = enc_dict.get(b"Perms").and_then(Object::as_str) {
-                    if perms.len() >= 16 {
-                        let mut fk32 = [0u8; 32];
-                        fk32.copy_from_slice(&fk[..32]);
-                        let mut p16 = [0u8; 16];
-                        p16.copy_from_slice(&perms[..16]);
-                        let dec = aes256_ecb_decrypt_block(&fk32, &p16);
-                        if &dec[9..12] != b"adb" {
-                            return Err(ToolError::new(
-                                ErrorCode::DecodeError,
-                                "xác thực Perms AES-256 thất bại",
-                            ));
-                        }
-                    }
-                }
-            }
-
-            let sm = cfm_to_mode(&enc_dict, &enc_dict, b"StrF", ObjCryptMode::Aes256);
-            let stm = cfm_to_mode(&enc_dict, &enc_dict, b"StmF", ObjCryptMode::Aes256);
-            (fk, sm, stm)
-        } else if matches!(v, 1 | 2 | 4) && (2..=4).contains(&r) {
-            let key_bits = enc_dict
-                .get(b"Length")
-                .ok()
-                .and_then(|o| o.as_i64().ok())
-                .unwrap_or(if v == 1 { 40 } else { 128 });
-            let key_len = ((key_bits as usize) / 8).clamp(5, 16);
-            let o = enc_dict
-                .get(b"O")
-                .and_then(Object::as_str)
-                .map_err(|_| ToolError::new(ErrorCode::DecodeError, "thiếu khoá O"))?;
-            let u = enc_dict
-                .get(b"U")
-                .and_then(Object::as_str)
-                .map_err(|_| ToolError::new(ErrorCode::DecodeError, "thiếu khoá U"))?;
-            let p = enc_dict
-                .get(b"P")
-                .and_then(Object::as_i64)
-                .map_err(|_| ToolError::new(ErrorCode::DecodeError, "thiếu quyền P"))?
-                as i32;
-            let id0 = doc
-                .trailer
-                .get(b"ID")
-                .and_then(Object::as_array)
-                .ok()
-                .and_then(|a| a.first())
-                .and_then(|o| o.as_str().ok())
-                .unwrap_or(&[]);
-
-            // Try user password first.
-            let mut matched_key: Option<Vec<u8>> = None;
-            let user_padded = pad_password(password.as_bytes());
-            let candidate_fk =
-                compute_legacy_file_key(&user_padded, o, p, id0, r, key_len, encrypt_metadata);
-            let candidate_u = compute_legacy_u(&candidate_fk, id0, r);
-            let check_len = if r == 2 {
-                32.min(u.len())
-            } else {
-                16.min(u.len())
-            };
-            if check_len > 0 && ct_eq(&candidate_u[..check_len], &u[..check_len]) {
-                matched_key = Some(candidate_fk);
-            } else {
-                // Try owner password (Algorithm 3.7 / 3.3 inverted).
-                let ok = compute_legacy_owner_key(password.as_bytes(), r, key_len);
-                let mut recovered_user = o.to_vec();
-                if r == 2 {
-                    recovered_user = rc4(&ok, &recovered_user);
-                } else {
-                    let mut tmp = vec![0u8; ok.len()];
-                    for i in (0u8..20).rev() {
-                        for (dst, src) in tmp.iter_mut().zip(ok.iter()) {
-                            *dst = src ^ i;
-                        }
-                        recovered_user = rc4(&tmp, &recovered_user);
-                    }
-                }
-                if recovered_user.len() >= 32 {
-                    let mut rp = [0u8; 32];
-                    rp.copy_from_slice(&recovered_user[..32]);
-                    let fk2 = compute_legacy_file_key(&rp, o, p, id0, r, key_len, encrypt_metadata);
-                    let u2 = compute_legacy_u(&fk2, id0, r);
-                    if check_len > 0 && ct_eq(&u2[..check_len], &u[..check_len]) {
-                        matched_key = Some(fk2);
-                    }
-                }
-            }
-
-            let fk = matched_key
-                .ok_or_else(|| ToolError::new(ErrorCode::DecodeError, "sai mật khẩu PDF"))?;
-            let (sm, stm) = if v == 4 {
-                (
-                    cfm_to_mode(&enc_dict, &enc_dict, b"StrF", ObjCryptMode::Rc4),
-                    cfm_to_mode(&enc_dict, &enc_dict, b"StmF", ObjCryptMode::Rc4),
-                )
-            } else {
-                (ObjCryptMode::Rc4, ObjCryptMode::Rc4)
-            };
-            (fk, sm, stm)
-        } else {
+        if u.len() < 48 || o.len() < 48 || ue.len() < 32 || oe.len() < 32 {
             return Err(ToolError::new(
-                ErrorCode::UnsupportedFormat,
-                format!("không hỗ trợ chuẩn mã hoá PDF V={v}/R={r}"),
+                ErrorCode::DecodeError,
+                "invalid PDF AES-256 key structure",
             ));
+        }
+        let pw_bytes = password.as_bytes();
+        let pw_trunc = &pw_bytes[..pw_bytes.len().min(127)];
+        let is_r6 = r >= 6;
+
+        let zero_iv = [0u8; 16];
+        let mut derived_key: Option<Vec<u8>> = None;
+
+        // Check owner password first, then user password.
+        let o_hash = if is_r6 {
+            hash_r6(pw_trunc, &o[32..40], &u[..48])
+        } else {
+            sha256_3(pw_trunc, &o[32..40], &u[..48])
         };
+        if ct_eq(&o_hash, &o[..32]) {
+            let oe_key = if is_r6 {
+                hash_r6(pw_trunc, &o[40..48], &u[..48])
+            } else {
+                sha256_3(pw_trunc, &o[40..48], &u[..48])
+            };
+            derived_key = Some(aes256_cbc_nopad_decrypt(&oe_key, &zero_iv, &oe[..32])?);
+        } else {
+            let u_hash = if is_r6 {
+                hash_r6(pw_trunc, &u[32..40], &[])
+            } else {
+                sha256_3(pw_trunc, &u[32..40], &[])
+            };
+            if ct_eq(&u_hash, &u[..32]) {
+                let ue_key = if is_r6 {
+                    hash_r6(pw_trunc, &u[40..48], &[])
+                } else {
+                    sha256_3(pw_trunc, &u[40..48], &[])
+                };
+                derived_key = Some(aes256_cbc_nopad_decrypt(&ue_key, &zero_iv, &ue[..32])?);
+            }
+        }
+
+        let fk = derived_key
+            .ok_or_else(|| ToolError::new(ErrorCode::DecodeError, "incorrect PDF password"))?;
+        if fk.len() < 32 {
+            return Err(ToolError::new(
+                ErrorCode::DecodeError,
+                "invalid AES-256 decryption key",
+            ));
+        }
+
+        if is_r6 {
+            if let Ok(perms) = enc_dict.get(b"Perms").and_then(Object::as_str) {
+                if perms.len() >= 16 {
+                    let mut fk32 = [0u8; 32];
+                    fk32.copy_from_slice(&fk[..32]);
+                    let mut p16 = [0u8; 16];
+                    p16.copy_from_slice(&perms[..16]);
+                    let dec = aes256_ecb_decrypt_block(&fk32, &p16);
+                    if &dec[9..12] != b"adb" {
+                        return Err(ToolError::new(
+                            ErrorCode::DecodeError,
+                            "AES-256 Perms verification failed",
+                        ));
+                    }
+                }
+            }
+        }
+
+        let sm = cfm_to_mode(&enc_dict, &enc_dict, b"StrF", ObjCryptMode::Aes256);
+        let stm = cfm_to_mode(&enc_dict, &enc_dict, b"StmF", ObjCryptMode::Aes256);
+        (fk, sm, stm)
+    } else if matches!(v, 1 | 2 | 4) && (2..=4).contains(&r) {
+        let key_bits = enc_dict
+            .get(b"Length")
+            .ok()
+            .and_then(|o| o.as_i64().ok())
+            .unwrap_or(if v == 1 { 40 } else { 128 });
+        let key_len = ((key_bits as usize) / 8).clamp(5, 16);
+        let o = enc_dict
+            .get(b"O")
+            .and_then(Object::as_str)
+            .map_err(|_| ToolError::new(ErrorCode::DecodeError, "missing O key"))?;
+        let u = enc_dict
+            .get(b"U")
+            .and_then(Object::as_str)
+            .map_err(|_| ToolError::new(ErrorCode::DecodeError, "missing U key"))?;
+        let p = enc_dict
+            .get(b"P")
+            .and_then(Object::as_i64)
+            .map_err(|_| ToolError::new(ErrorCode::DecodeError, "missing P permissions"))?
+            as i32;
+        let id0 = doc
+            .trailer
+            .get(b"ID")
+            .and_then(Object::as_array)
+            .ok()
+            .and_then(|a| a.first())
+            .and_then(|o| o.as_str().ok())
+            .unwrap_or(&[]);
+
+        // Try user password first.
+        let mut matched_key: Option<Vec<u8>> = None;
+        let user_padded = pad_password(password.as_bytes());
+        let candidate_fk =
+            compute_legacy_file_key(&user_padded, o, p, id0, r, key_len, encrypt_metadata);
+        let candidate_u = compute_legacy_u(&candidate_fk, id0, r);
+        let check_len = if r == 2 {
+            32.min(u.len())
+        } else {
+            16.min(u.len())
+        };
+        if check_len > 0 && ct_eq(&candidate_u[..check_len], &u[..check_len]) {
+            matched_key = Some(candidate_fk);
+        } else {
+            // Try owner password (Algorithm 3.7 / 3.3 inverted).
+            let ok = compute_legacy_owner_key(password.as_bytes(), r, key_len);
+            let mut recovered_user = o.to_vec();
+            if r == 2 {
+                recovered_user = rc4(&ok, &recovered_user);
+            } else {
+                let mut tmp = vec![0u8; ok.len()];
+                for i in (0u8..20).rev() {
+                    for (dst, src) in tmp.iter_mut().zip(ok.iter()) {
+                        *dst = src ^ i;
+                    }
+                    recovered_user = rc4(&tmp, &recovered_user);
+                }
+            }
+            if recovered_user.len() >= 32 {
+                let mut rp = [0u8; 32];
+                rp.copy_from_slice(&recovered_user[..32]);
+                let fk2 = compute_legacy_file_key(&rp, o, p, id0, r, key_len, encrypt_metadata);
+                let u2 = compute_legacy_u(&fk2, id0, r);
+                if check_len > 0 && ct_eq(&u2[..check_len], &u[..check_len]) {
+                    matched_key = Some(fk2);
+                }
+            }
+        }
+
+        let fk = matched_key
+            .ok_or_else(|| ToolError::new(ErrorCode::DecodeError, "incorrect PDF password"))?;
+        let (sm, stm) = if v == 4 {
+            (
+                cfm_to_mode(&enc_dict, &enc_dict, b"StrF", ObjCryptMode::Rc4),
+                cfm_to_mode(&enc_dict, &enc_dict, b"StmF", ObjCryptMode::Rc4),
+            )
+        } else {
+            (ObjCryptMode::Rc4, ObjCryptMode::Rc4)
+        };
+        (fk, sm, stm)
+    } else {
+        return Err(ToolError::new(
+            ErrorCode::UnsupportedFormat,
+            format!("unsupported PDF encryption standard V={v}/R={r}"),
+        ));
+    };
 
     let obj_ids: Vec<ObjectId> = doc.objects.keys().copied().collect();
     let mut xref_ids = Vec::new();
@@ -1058,7 +1074,7 @@ pub(crate) fn run_security(slug: &str, input: &Value, opts: &ExecuteOptions) -> 
             } else if slug == "change-pdf-password" {
                 let user = str_field(input, &["new_password", "user_password"])
                     .ok_or_else(|| {
-                        ToolError::field("new_password", "thiếu mật khẩu mới `new_password`")
+                        ToolError::field("new_password", "missing new password `new_password`")
                     })?
                     .to_owned();
                 let owner = str_field(input, &["new_owner_password", "owner_password"])
@@ -1068,7 +1084,7 @@ pub(crate) fn run_security(slug: &str, input: &Value, opts: &ExecuteOptions) -> 
                 (user, owner, p)
             } else {
                 let user = str_field(input, &["password", "user_password"])
-                    .ok_or_else(|| ToolError::field("password", "thiếu mật khẩu"))?
+                    .ok_or_else(|| ToolError::field("password", "missing password"))?
                     .to_owned();
                 let owner = str_field(input, &["new_owner_password", "owner_password"])
                     .unwrap_or(&user)

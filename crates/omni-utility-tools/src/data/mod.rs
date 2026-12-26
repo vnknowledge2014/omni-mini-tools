@@ -168,7 +168,7 @@ pub fn run(slug: &str, input: &Value, _opts: &ExecuteOptions) -> Result<ToolOutp
             let v = json_tools::parse_json(input)?;
             let m = v
                 .as_object()
-                .ok_or_else(|| ToolError::field("json", "cần object phẳng"))?;
+                .ok_or_else(|| ToolError::field("json", "a flat object is required"))?;
             let delim = str_field(input, &["delimiter", "sep"]).unwrap_or(".");
             let num_arr = bool_or(input, "numeric_keys_as_array", true);
             json!({"json": json_tools::unflatten_json(m, delim, num_arr)?})
@@ -252,7 +252,7 @@ pub fn run(slug: &str, input: &Value, _opts: &ExecuteOptions) -> Result<ToolOutp
         _ => {
             return Err(ToolError::new(
                 ErrorCode::NotFound,
-                format!("data handler không có `{slug}`"),
+                format!("data handler does not support `{slug}`"),
             ))
         }
     };

@@ -18,7 +18,7 @@ use crate::{
 };
 
 const DEFAULT_SYSTEM_PROMPT: &str =
-    "Bạn là trợ lý Omni Utility. Chỉ dùng 5 meta-tool `omni_utility_*`. Không bịa slug.";
+    "You are the Omni Utility assistant. Use only the 5 `omni_utility_*` meta-tools. Do not invent slugs.";
 
 /// Configuration for [`EmbeddedAgent`].
 #[derive(Debug, Clone)]
@@ -129,7 +129,7 @@ impl EmbeddedAgent {
             if let Some(slug) = &decision.slug {
                 if !self.config.allow_network_tools && omni_utility_tools::is_network_slug(slug) {
                     return Err(format!(
-                        "NETWORK_APPROVAL_REQUIRED: tool `{slug}` cần phê duyệt truy cập mạng"
+                        "NETWORK_APPROVAL_REQUIRED: tool `{slug}` requires network access approval"
                     ));
                 }
                 let out = omni_utility_tools::execute(
@@ -292,13 +292,13 @@ where
         }
     }
 
-    Err(format!("vượt quá {max_turns} vòng"))
+    Err(format!("exceeded maximum of {max_turns} turns"))
 }
 
 fn network_denied_error(slug: &str) -> ToolError {
     ToolError::new(
         ErrorCode::NetworkDenied,
-        format!("NETWORK_APPROVAL_REQUIRED: tool `{slug}` cần phê duyệt truy cập mạng"),
+        format!("NETWORK_APPROVAL_REQUIRED: tool `{slug}` requires network access approval"),
     )
 }
 
@@ -314,20 +314,20 @@ fn collect_artifacts(
         .ok_or_else(|| {
             ToolError::new(
                 ErrorCode::LimitExceeded,
-                "tổng kích thước artifact tràn giới hạn usize",
+                "total artifact size overflowed usize",
             )
         })?;
     let next_total = artifact_bytes.checked_add(added).ok_or_else(|| {
         ToolError::new(
             ErrorCode::LimitExceeded,
-            "tổng kích thước artifact tràn giới hạn usize",
+            "total artifact size overflowed usize",
         )
     })?;
     if next_total > max_total_bytes {
         return Err(ToolError::new(
             ErrorCode::LimitExceeded,
             format!(
-                "tổng kích thước artifact vượt giới hạn {max_total_bytes} bytes (cần {next_total})"
+                "total artifact size exceeds limit of {max_total_bytes} bytes (needs {next_total})"
             ),
         ));
     }
@@ -362,7 +362,7 @@ fn execute_meta_capturing(
                 .and_then(Value::as_str)
                 .map(str::trim)
                 .filter(|s| !s.is_empty())
-                .ok_or_else(|| ToolError::field("slug", "thiếu slug"))?;
+                .ok_or_else(|| ToolError::field("slug", "missing slug"))?;
             describe(slug)
         }
         "omni_utility_call" => {
@@ -371,7 +371,7 @@ fn execute_meta_capturing(
                 .and_then(Value::as_str)
                 .map(str::trim)
                 .filter(|s| !s.is_empty())
-                .ok_or_else(|| ToolError::field("slug", "thiếu slug"))?;
+                .ok_or_else(|| ToolError::field("slug", "missing slug"))?;
             if !allow_network_tools && omni_utility_tools::is_network_slug(slug) {
                 return Err(network_denied_error(slug));
             }
@@ -392,17 +392,17 @@ fn execute_meta_capturing(
             let calls = args
                 .get("calls")
                 .and_then(Value::as_array)
-                .ok_or_else(|| ToolError::field("calls", "thiếu danh sách `calls` dạng mảng"))?;
+                .ok_or_else(|| ToolError::field("calls", "missing `calls` array"))?;
             if calls.len() > MAX_BATCH_SIZE {
                 return Err(ToolError::new(
                     ErrorCode::LimitExceeded,
                     format!(
-                        "batch vượt quá giới hạn tối đa {MAX_BATCH_SIZE} lệnh (nhận {})",
+                        "batch exceeds maximum limit of {MAX_BATCH_SIZE} calls (got {})",
                         calls.len()
                     ),
                 )
                 .hint(format!(
-                    "chia nhỏ danh sách `calls` tối đa {MAX_BATCH_SIZE} mục"
+                    "split `calls` into batches of at most {MAX_BATCH_SIZE} items"
                 )));
             }
             let continue_on_error = args
@@ -460,7 +460,7 @@ fn execute_meta_capturing(
         ),
         _ => Err(ToolError::new(
             ErrorCode::NotFound,
-            format!("meta-tool không tồn tại: {name}"),
+            format!("meta-tool does not exist: {name}"),
         )),
     }
 }
@@ -476,17 +476,17 @@ fn execute_task_capturing(
     let raw_steps = args
         .get("steps")
         .and_then(Value::as_array)
-        .ok_or_else(|| ToolError::field("steps", "thiếu danh sách `steps` dạng mảng"))?;
+        .ok_or_else(|| ToolError::field("steps", "missing `steps` array"))?;
 
     if raw_steps.len() > MAX_TASK_STEPS {
         return Err(ToolError::new(
             ErrorCode::LimitExceeded,
             format!(
-                "pipeline vượt quá giới hạn tối đa {MAX_TASK_STEPS} bước (nhận {})",
+                "pipeline exceeds maximum limit of {MAX_TASK_STEPS} steps (got {})",
                 raw_steps.len()
             ),
         )
-        .hint(format!("giới hạn `steps` tối đa {MAX_TASK_STEPS} bước")));
+        .hint(format!("limit `steps` to at most {MAX_TASK_STEPS} steps")));
     }
 
     if raw_steps.is_empty() {
@@ -740,7 +740,7 @@ mod tests {
                 json!({
                     "message": {
                         "role": "assistant",
-                        "content": "Đã tạo mã QR PNG."
+                        "content": "Generated QR code PNG."
                     }
                 })
             }
@@ -757,10 +757,7 @@ mod tests {
         });
 
         let res = agent
-            .run(
-                "hãy làm một việc phức tạp giúp tôi nhé",
-                &disabled_system1(),
-            )
+            .run("please handle a complex task for me", &disabled_system1())
             .await
             .expect("llm run succeeds");
 
@@ -769,7 +766,7 @@ mod tests {
         assert_eq!(res.tool_calls_executed, 1);
         assert_eq!(res.provider.as_deref(), Some("ollama"));
         assert_eq!(res.model.as_deref(), Some("gemma4:31b-cloud"));
-        assert_eq!(res.answer, "Đã tạo mã QR PNG.");
+        assert_eq!(res.answer, "Generated QR code PNG.");
         assert!(
             res.artifacts
                 .iter()

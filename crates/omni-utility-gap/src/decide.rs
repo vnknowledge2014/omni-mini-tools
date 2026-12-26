@@ -61,7 +61,7 @@ impl DecisionEvaluationService for OmniUtilityDecisionService {
 
             let warning = if injection_detected {
                 Some(
-                    "Phát hiện dấu hiệu prompt injection trong dữ liệu đầu vào; đã kích hoạt chế độ đánh giá an toàn"
+                    "Prompt injection pattern detected in input; safe evaluation mode activated"
                         .to_string(),
                 )
             } else {

@@ -1,25 +1,25 @@
-# Vẽ pixel art (`pixel-art-drawer`)
+# Pixel Art Drawer (`pixel-art-drawer`)
 
 > Omni Utility — A product designed by Infinite Agent Labs.
 
-- **Danh mục chính:** [Hình ảnh](../../categories/image.md) (`image`)
+- **Primary category:** [Image](../../categories/image.md) (`image`)
 - **GAP field:** `pixel_art_drawer`
-- **Mô tả:** Công cụ Vẽ pixel art (Hình ảnh) trong bộ Omni Utility của Infinite Agent Labs. Chạy offline bằng Rust native qua CLI (`omni-utility run pixel-art-drawer`) hoặc cổng GAP (`omni-utility-server`), ưu tiên tốc độ, tính xác định và quyền riêng tư cục bộ.
+- **Description:** Pixel Art Drawer (Image) tool in Omni Utility by Infinite Agent Labs. Runs offline in native Rust via CLI (`omni-utility run pixel-art-drawer`) or the GAP gateway (`omni-utility-server`), prioritizing speed, determinism, and local privacy.
 
-## Cách sử dụng
+## Usage
 
 ```bash
 omni-utility describe pixel-art-drawer
 omni-utility run pixel-art-drawer --input '{}' --out ./out
 ```
 
-## Quy trình xử lý
+## Workflow
 
-1. Chuẩn bị dữ liệu đầu vào JSON (hoặc đọc từ file bằng `--in`) cho `pixel-art-drawer`.
-2. Thực thi bằng lệnh `omni-utility run pixel-art-drawer --input '{...}'` hoặc gọi field tương ứng qua `omni-utility-server`.
-3. Nhận kết quả JSON trên stdout và xuất artifact (nếu có) vào thư mục đích an toàn qua `--out <DIR>`.
+1. Prepare JSON input (or read from a file with `--in`) for `pixel-art-drawer`.
+2. Run `omni-utility run pixel-art-drawer --input '{...}'` or call the `pixel_art_drawer` field via `omni-utility-server`.
+3. Read the JSON result from stdout and write any artifacts safely with `--out <DIR>`.
 
-## Câu hỏi thường gặp
+## FAQ
 
-- **Công cụ Vẽ pixel art có gửi dữ liệu ra máy chủ ngoài không?** Không. Omni Utility (Infinite Agent Labs) xử lý cục bộ bằng Rust native; quyền đọc file máy chỉ mở ở CLI nội bộ và bị khóa mặc định trên gateway.
-- **Làm sao tự động hóa công cụ này trong script hoặc AI agent?** Gọi trực tiếp `omni-utility run pixel-art-drawer --stdin`, `omni-utility batch`, hoặc truy vấn qua GAP GraphQL/MCP/A2A bằng `omni-utility-server`.
+- **Does Pixel Art Drawer send data to external servers?** No. Omni Utility (Infinite Agent Labs) processes everything locally in native Rust; local filesystem access is only enabled in the local CLI and disabled by default on the gateway.
+- **How can I automate this tool in scripts or AI agents?** Invoke `omni-utility run pixel-art-drawer --stdin`, `omni-utility batch`, or query it through GAP GraphQL/MCP/A2A via `omni-utility-server`.

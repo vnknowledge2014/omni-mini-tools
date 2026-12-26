@@ -45,7 +45,7 @@ fn parse_topology(raw: &str) -> Result<RuntimeTopology, String> {
         "work_stealing" | "work-stealing" => Ok(RuntimeTopology::WorkStealing),
         "thread_per_core" | "thread-per-core" => Ok(RuntimeTopology::ThreadPerCore),
         other => Err(format!(
-            "topology không hợp lệ: `{other}` (chọn `work_stealing` hoặc `thread_per_core`)"
+            "invalid topology: `{other}` (choose `work_stealing` or `thread_per_core`)"
         )),
     }
 }
@@ -54,11 +54,9 @@ fn parse_shards(raw: &str) -> Result<usize, String> {
     let n: usize = raw
         .trim()
         .parse()
-        .map_err(|_| format!("giá trị `--shards` không phải số nguyên dương: `{raw}`"))?;
+        .map_err(|_| format!("`--shards` value is not a positive integer: `{raw}`"))?;
     if !(1..=1024).contains(&n) {
-        return Err(format!(
-            "giá trị `--shards` phải nằm trong 1..=1024 (nhận được {n})"
-        ));
+        return Err(format!("`--shards` value must be in 1..=1024 (got {n})"));
     }
     Ok(n)
 }
@@ -101,7 +99,8 @@ where
             }
             "--ngc-module" => {
                 let val = args.next().ok_or_else(|| {
-                    "thiếu tên module sau `--ngc-module` (vd: all, text, meta, net)".to_string()
+                    "missing module name after `--ngc-module` (e.g., all, text, meta, net)"
+                        .to_string()
                 })?;
                 ngc_module = Some(val);
             }
@@ -110,7 +109,7 @@ where
             "--config" | "-c" => {
                 let val = args
                     .next()
-                    .ok_or_else(|| "thiếu đường dẫn sau `--config`".to_string())?;
+                    .ok_or_else(|| "missing path after `--config`".to_string())?;
                 config = Some(PathBuf::from(val));
             }
             "--local-ipc" => {
@@ -125,27 +124,27 @@ where
             }
             "--http" => {
                 let val = args.next().ok_or_else(|| {
-                    "thiếu địa chỉ sau `--http` (vd: 127.0.0.1:37712)".to_string()
+                    "missing address after `--http` (e.g., 127.0.0.1:37712)".to_string()
                 })?;
                 http_addr = Some(val);
             }
             "--http3" => {
                 let val = args.next().ok_or_else(|| {
-                    "thiếu địa chỉ sau `--http3` (vd: 127.0.0.1:37715)".to_string()
+                    "missing address after `--http3` (e.g., 127.0.0.1:37715)".to_string()
                 })?;
                 http3_addr = Some(val);
             }
             "--topology" => {
                 let val = args.next().ok_or_else(|| {
-                    "thiếu giá trị sau `--topology` (chọn `work_stealing` hoặc `thread_per_core`)"
+                    "missing value after `--topology` (choose `work_stealing` or `thread_per_core`)"
                         .to_string()
                 })?;
                 topology = Some(parse_topology(&val)?);
             }
             "--shards" => {
-                let val = args
-                    .next()
-                    .ok_or_else(|| "thiếu số luồng sau `--shards` (1..=1024)".to_string())?;
+                let val = args.next().ok_or_else(|| {
+                    "missing thread count after `--shards` (1..=1024)".to_string()
+                })?;
                 shards = Some(parse_shards(&val)?);
             }
             _ => {
@@ -166,27 +165,27 @@ where
                 } else if let Some(v) = arg.strip_prefix("--shards=") {
                     shards = Some(parse_shards(v)?);
                 } else if arg.starts_with('-') {
-                    return Err(format!("tùy chọn không hợp lệ: `{arg}`"));
+                    return Err(format!("invalid option: `{arg}`"));
                 } else if config.is_none() {
                     config = Some(PathBuf::from(arg));
                 } else {
-                    return Err(format!("tham số dư thừa: `{arg}`"));
+                    return Err(format!("unexpected extra argument: `{arg}`"));
                 }
             }
         }
     }
 
     if (http_addr.is_some() || http3_addr.is_some()) && no_http {
-        return Err("không thể dùng đồng thời `--http`/`--http3` và `--no-http`".to_string());
+        return Err("cannot combine `--http`/`--http3` with `--no-http`".to_string());
     }
     if ngc_stdio && ngc_uds.is_some() {
-        return Err("không thể dùng đồng thời `--ngc-stdio` và `--ngc-uds`".to_string());
+        return Err("cannot combine `--ngc-stdio` with `--ngc-uds`".to_string());
     }
     if (ngc_stdio || ngc_uds.is_some())
         && (stdio || local_ipc.is_some() || http_addr.is_some() || http3_addr.is_some() || lan)
     {
         return Err(
-            "chế độ `--ngc-stdio`/`--ngc-uds` không thể kết hợp với `--stdio`/`--local-ipc`/`--http`/`--http3`/`--lan`"
+            "`--ngc-stdio`/`--ngc-uds` cannot be combined with `--stdio`/`--local-ipc`/`--http`/`--http3`/`--lan`"
                 .to_string(),
         );
     }
@@ -214,25 +213,25 @@ fn parse_args() -> Result<CliArgs, String> {
 
 fn print_usage() {
     eprintln!(
-        "Omni Utility GAP v2.0.1 Gateway Server (522 công cụ + 5 meta-ops trên 12 nhánh + tùy chọn CUA T2)\n\
+        "Omni Utility GAP v2.0.1 Gateway Server (522 tools + 5 meta-ops across 12 branches + optional CUA T2)\n\
          \n\
-         CÁCH DÙNG / USAGE:\n\
+         USAGE:\n\
          \tomni-utility-server [OPTIONS] [CONFIG_PATH]\n\
          \n\
-         TÙY CHỌN / OPTIONS:\n\
-         \t-c, --config <PATH>            Đường dẫn file gap.toml (mặc định: {DEFAULT_CONFIG_PATH})\n\
-         \t    --stdio                    Chạy phiên JSON-RPC/GAP-QL đơn trên stdin/stdout (logs ra stderr)\n\
-         \t    --ngc-stdio                Chạy inbound NGC subgraph serverless NDJSON-RPC 2.0 trên stdin/stdout (FED-021)\n\
-         \t    --ngc-uds [<SOCK>]         Chạy inbound NGC subgraph qua Unix Domain Socket 0600 + peer_cred (FED-020)\n\
-         \t    --ngc-module <MOD>         Chọn module cho --ngc-stdio/--ngc-uds (mặc định: all = 527 ops)\n\
-         \t    --local-ipc [<SOCK>]       Bật Unix Domain Socket IPC (hỗ trợ NDJSON + GAPB v1 binary)\n\
-         \t    --http <ADDR>              Bật HTTP/gRPC/MCP/A2A/Artifacts trên <ADDR>\n\
-         \t    --http3 <ADDR>             Bật dual-stack HTTP/3 (UDP) (cần build với --features http3 + TLS)\n\
-         \t    --no-http                  Tắt HTTP server (chạy với --local-ipc hoặc --lan)\n\
-         \t    --lan                      Bật offline hybrid-PQC LAN transport từ cấu hình\n\
-         \t    --topology <MODE>          Chọn scheduler HTTP: work_stealing | thread_per_core (SO_REUSEPORT)\n\
-         \t    --shards <N>               Số OS shard/thread cho thread_per_core (1..=1024)\n\
-         \t-h, --help                     Hiển thị hướng dẫn này"
+         OPTIONS:\n\
+         \t-c, --config <PATH>            Path to gap.toml config file (default: {DEFAULT_CONFIG_PATH})\n\
+         \t    --stdio                    Run a single JSON-RPC/GAP-QL session over stdin/stdout (logs to stderr)\n\
+         \t    --ngc-stdio                Run inbound NGC subgraph serverless NDJSON-RPC 2.0 over stdin/stdout (FED-021)\n\
+         \t    --ngc-uds [<SOCK>]         Run inbound NGC subgraph over Unix Domain Socket 0600 + peer_cred (FED-020)\n\
+         \t    --ngc-module <MOD>         Select module for --ngc-stdio/--ngc-uds (default: all = 527 ops)\n\
+         \t    --local-ipc [<SOCK>]       Enable Unix Domain Socket IPC (NDJSON + GAPB v1 binary)\n\
+         \t    --http <ADDR>              Enable HTTP/gRPC/MCP/A2A/Artifacts on <ADDR>\n\
+         \t    --http3 <ADDR>             Enable dual-stack HTTP/3 (UDP) (requires --features http3 + TLS)\n\
+         \t    --no-http                  Disable HTTP server (run with --local-ipc or --lan)\n\
+         \t    --lan                      Enable offline hybrid-PQC LAN transport from config\n\
+         \t    --topology <MODE>          Select HTTP scheduler: work_stealing | thread_per_core (SO_REUSEPORT)\n\
+         \t    --shards <N>               Number of OS shards/threads for thread_per_core (1..=1024)\n\
+         \t-h, --help                     Show this help message"
     );
 }
 
@@ -243,7 +242,7 @@ async fn resolve_socket_addr(raw: &str) -> std::io::Result<SocketAddr> {
     tokio::net::lookup_host(raw)
         .await?
         .next()
-        .ok_or_else(|| std::io::Error::other(format!("không phân giải được địa chỉ `{raw}`")))
+        .ok_or_else(|| std::io::Error::other(format!("failed to resolve address `{raw}`")))
 }
 
 fn resolve_blob_dir(base_dir: &Path, raw: &str) -> PathBuf {
@@ -283,7 +282,7 @@ fn run_ngc_mode(cli: &CliArgs) -> ExitCode {
     let rt = match rt_res {
         Ok(rt) => rt,
         Err(err) => {
-            eprintln!("omni-utility-server (ngc): không thể khởi tạo runtime: {err}");
+            eprintln!("omni-utility-server (ngc): failed to initialize runtime: {err}");
             return ExitCode::from(1);
         }
     };
@@ -353,13 +352,13 @@ fn run_ngc_mode(cli: &CliArgs) -> ExitCode {
         #[cfg(not(unix))]
         {
             let _ = (op_count, branch_id, module_label);
-            eprintln!("omni-utility-server: `--ngc-uds` chỉ hỗ trợ trên Unix");
+            eprintln!("omni-utility-server: `--ngc-uds` is only supported on Unix platforms");
             return ExitCode::from(2);
         }
     };
 
     if let Err(err) = res {
-        eprintln!("omni-utility-server (ngc): lỗi thực thi: {err}");
+        eprintln!("omni-utility-server (ngc): runtime error: {err}");
         return ExitCode::from(1);
     }
     ExitCode::SUCCESS
@@ -390,7 +389,7 @@ fn main() -> ExitCode {
     {
         Ok(rt) => rt,
         Err(err) => {
-            eprintln!("omni-utility-server: không thể khởi tạo Tokio runtime: {err}");
+            eprintln!("omni-utility-server: failed to initialize Tokio runtime: {err}");
             return ExitCode::from(1);
         }
     };
@@ -454,7 +453,7 @@ async fn run_gateway(cli: CliArgs) -> ExitCode {
         Ok(sf) => sf,
         Err(err) => {
             eprintln!(
-                "omni-utility-server: không thể nạp cấu hình `{}`: {err}",
+                "omni-utility-server: failed to load config `{}`: {err}",
                 cli.config.display()
             );
             return ExitCode::from(2);
@@ -474,7 +473,7 @@ async fn run_gateway(cli: CliArgs) -> ExitCode {
         Ok(store) => Arc::new(store),
         Err(err) => {
             eprintln!(
-                "omni-utility-server: không thể khởi tạo artifact store tại `{}`: {err}",
+                "omni-utility-server: failed to initialize artifact store at `{}`: {err}",
                 blob_dir.display()
             );
             return ExitCode::from(1);
@@ -484,14 +483,14 @@ async fn run_gateway(cli: CliArgs) -> ExitCode {
     let gw = match build_omni_utility_gateway(server_file, Arc::clone(&artifact_store)).await {
         Ok(gw) => gw,
         Err(err) => {
-            eprintln!("omni-utility-server: khởi tạo GAP gateway thất bại: {err}");
+            eprintln!("omni-utility-server: failed to initialize GAP gateway: {err}");
             return ExitCode::from(1);
         }
     };
 
     if cli.stdio {
         if let Err(err) = serve_stdio(gw.assembled()).await {
-            eprintln!("omni-utility-server (--stdio): lỗi thực thi: {err}");
+            eprintln!("omni-utility-server (--stdio): runtime error: {err}");
             return ExitCode::from(1);
         }
         return ExitCode::SUCCESS;
@@ -528,7 +527,7 @@ async fn run_gateway(cli: CliArgs) -> ExitCode {
 
     if controller_modes.local_ipc.enabled || controller_modes.offline_lan.enabled {
         if let Err(err) = gw.set_transport_modes(controller_modes.clone()).await {
-            eprintln!("omni-utility-server: không thể bật local_ipc/offline_lan: {err}");
+            eprintln!("omni-utility-server: failed to enable local_ipc/offline_lan: {err}");
             return ExitCode::from(1);
         }
     }
@@ -536,7 +535,7 @@ async fn run_gateway(cli: CliArgs) -> ExitCode {
     let shutdown = match Shutdown::os(Arc::clone(&gw.assembled().draining)) {
         Ok(s) => s,
         Err(err) => {
-            eprintln!("omni-utility-server: không thể đăng ký signal handler: {err}");
+            eprintln!("omni-utility-server: failed to register signal handler: {err}");
             return ExitCode::from(1);
         }
     };
@@ -559,7 +558,7 @@ async fn run_gateway(cli: CliArgs) -> ExitCode {
         #[cfg(not(feature = "http3"))]
         if let Some(ref h3_addr) = h3_listen {
             eprintln!(
-                "omni-utility-server: HTTP/3 (`{h3_addr}` / `server.http3_listen`) yêu cầu build với `--features http3`"
+                "omni-utility-server: HTTP/3 (`{h3_addr}` / `server.http3_listen`) requires building with `--features http3`"
             );
             let _ = gw.set_transport_modes(disabled_modes()).await;
             return ExitCode::from(2);
@@ -580,7 +579,7 @@ async fn run_gateway(cli: CliArgs) -> ExitCode {
                 Ok(a) => a,
                 Err(err) => {
                     eprintln!(
-                        "omni-utility-server: không thể phân giải địa chỉ HTTP/3 `{h3_raw}`: {err}"
+                        "omni-utility-server: failed to resolve HTTP/3 address `{h3_raw}`: {err}"
                     );
                     let _ = gw.set_transport_modes(disabled_modes()).await;
                     return ExitCode::from(1);
@@ -588,7 +587,7 @@ async fn run_gateway(cli: CliArgs) -> ExitCode {
             };
             let Some(tls) = gw.assembled().http3_tls().cloned() else {
                 eprintln!(
-                    "omni-utility-server: HTTP/3 (`{h3_raw}`) yêu cầu cấu hình TLS (`tls_cert_secret` + `tls_key_secret`)"
+                    "omni-utility-server: HTTP/3 (`{h3_raw}`) requires TLS configuration (`tls_cert_secret` + `tls_key_secret`)"
                 );
                 let _ = gw.set_transport_modes(disabled_modes()).await;
                 return ExitCode::from(2);
@@ -596,7 +595,7 @@ async fn run_gateway(cli: CliArgs) -> ExitCode {
             let udp_socket = match std::net::UdpSocket::bind(h3_addr) {
                 Ok(s) => s,
                 Err(err) => {
-                    eprintln!("omni-utility-server: không thể bind UDP HTTP/3 `{h3_addr}`: {err}");
+                    eprintln!("omni-utility-server: failed to bind HTTP/3 UDP `{h3_addr}`: {err}");
                     let _ = gw.set_transport_modes(disabled_modes()).await;
                     return ExitCode::from(1);
                 }
@@ -604,7 +603,7 @@ async fn run_gateway(cli: CliArgs) -> ExitCode {
             let h3_port = match udp_socket.local_addr() {
                 Ok(a) => a.port(),
                 Err(err) => {
-                    eprintln!("omni-utility-server: không thể đọc local_addr UDP HTTP/3: {err}");
+                    eprintln!("omni-utility-server: failed to read HTTP/3 UDP local_addr: {err}");
                     let _ = gw.set_transport_modes(disabled_modes()).await;
                     return ExitCode::from(1);
                 }
@@ -631,7 +630,7 @@ async fn run_gateway(cli: CliArgs) -> ExitCode {
                     Ok(a) => a,
                     Err(err) => {
                         eprintln!(
-                            "omni-utility-server: không thể phân giải địa chỉ `{http_listen}`: {err}"
+                            "omni-utility-server: failed to resolve address `{http_listen}`: {err}"
                         );
                         let _ = gw.set_transport_modes(disabled_modes()).await;
                         return ExitCode::from(1);
@@ -656,7 +655,7 @@ async fn run_gateway(cli: CliArgs) -> ExitCode {
                     Ok(pair) => pair,
                     Err(err) => {
                         eprintln!(
-                            "omni-utility-server: không thể khởi tạo Thread-per-Core `{http_listen}` ({effective_shards} shards): {err}"
+                            "omni-utility-server: failed to start Thread-per-Core `{http_listen}` ({effective_shards} shards): {err}"
                         );
                         let _ = gw.set_transport_modes(disabled_modes()).await;
                         return ExitCode::from(1);
@@ -696,7 +695,7 @@ async fn run_gateway(cli: CliArgs) -> ExitCode {
                     cedar_bitset_eval = eng.cedar_bitset_eval,
                     bloom_semi_join = eng.bloom_semi_join,
                     idempotency_shield = eng.idempotency_shield,
-                    "Omni Utility GAP v2.0.1 Thread-per-Core server đang lắng nghe"
+                    "Omni Utility GAP v2.0.1 Thread-per-Core server listening"
                 );
                 #[cfg(feature = "http3")]
                 let h3_state = Arc::clone(&gw.assembled().app_state);
@@ -745,7 +744,7 @@ async fn run_gateway(cli: CliArgs) -> ExitCode {
                     Ok(l) => l,
                     Err(err) => {
                         eprintln!(
-                            "omni-utility-server: không thể bind HTTP `{http_listen}`: {err}"
+                            "omni-utility-server: failed to bind HTTP `{http_listen}`: {err}"
                         );
                         let _ = gw.set_transport_modes(disabled_modes()).await;
                         return ExitCode::from(1);
@@ -787,7 +786,7 @@ async fn run_gateway(cli: CliArgs) -> ExitCode {
                     cedar_bitset_eval = eng.cedar_bitset_eval,
                     bloom_semi_join = eng.bloom_semi_join,
                     idempotency_shield = eng.idempotency_shield,
-                    "Omni Utility GAP v2.0.1 server đang lắng nghe"
+                    "Omni Utility GAP v2.0.1 server listening"
                 );
 
                 let app = build_omni_utility_http_router(&gw, Arc::clone(&artifact_store));
@@ -858,7 +857,7 @@ async fn run_gateway(cli: CliArgs) -> ExitCode {
             cedar_bitset_eval = eng.cedar_bitset_eval,
             bloom_semi_join = eng.bloom_semi_join,
             idempotency_shield = eng.idempotency_shield,
-            "Omni Utility GAP v2.0.1 server đang chạy ở chế độ no-http"
+            "Omni Utility GAP v2.0.1 server running in no-http mode"
         );
         shutdown
             .drive(|trigger| async move {
@@ -868,7 +867,7 @@ async fn run_gateway(cli: CliArgs) -> ExitCode {
             .await
     } else {
         eprintln!(
-            "omni-utility-server: không có transport nào được bật (dùng --http, --local-ipc, --lan hoặc --stdio)"
+            "omni-utility-server: no transport enabled (use --http, --local-ipc, --lan, or --stdio)"
         );
         return ExitCode::from(2);
     };
@@ -876,7 +875,7 @@ async fn run_gateway(cli: CliArgs) -> ExitCode {
     let _ = gw.set_transport_modes(disabled_modes()).await;
 
     if let Err(err) = run_res {
-        eprintln!("omni-utility-server: lỗi khi chạy server: {err}");
+        eprintln!("omni-utility-server: server error: {err}");
         return ExitCode::from(1);
     }
 
