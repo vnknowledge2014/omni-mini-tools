@@ -9,7 +9,7 @@
 use std::collections::HashSet;
 use std::path::PathBuf;
 use std::sync::{LazyLock, Mutex};
-use std::time::SystemTime;
+use std::time::{Instant, SystemTime};
 
 use gap_core::error::GapError;
 use gap_models::http_providers::MAX_HTTP_BATCH_SIZE;
@@ -137,31 +137,74 @@ fn parse_batch_size(raw: Option<&str>) -> usize {
 }
 
 impl System1Config {
-    /// Build from environment.
+    /// Build from environment, falling back to `providers.toml` / `providers.yaml` `[system1]` defaults.
     #[must_use]
     pub fn from_env() -> Self {
         let defaults = Self::default();
+        let file_s1 = crate::providers::load_providers_file(None)
+            .ok()
+            .flatten()
+            .and_then(|f| f.system1);
         let cache =
             std::env::var("OMNI_UTILITY_SYSTEM1_CACHE").map_or(defaults.cache_path, PathBuf::from);
         let provider = std::env::var("OMNI_UTILITY_SYSTEM1_PROVIDER")
+            .ok()
+            .filter(|v| !v.trim().is_empty())
+            .or_else(|| {
+                file_s1
+                    .as_ref()
+                    .and_then(|s| s.embedding_provider.clone())
+                    .filter(|v| !v.trim().is_empty())
+            })
             .map(|v| System1Provider::from_env_str(&v))
             .unwrap_or(defaults.provider);
-        let batch_size = parse_batch_size(
-            std::env::var("OMNI_UTILITY_SYSTEM1_BATCH_SIZE")
-                .ok()
-                .as_deref(),
-        );
+        let batch_size = std::env::var("OMNI_UTILITY_SYSTEM1_BATCH_SIZE")
+            .ok()
+            .filter(|v| !v.trim().is_empty())
+            .map(|v| parse_batch_size(Some(&v)))
+            .or_else(|| {
+                file_s1
+                    .as_ref()
+                    .and_then(|s| s.embedding_batch_size)
+                    .map(|n| n.clamp(1, MAX_HTTP_BATCH_SIZE))
+            })
+            .unwrap_or(defaults.batch_size);
+        let base_url = std::env::var("OMNI_UTILITY_SYSTEM1_BASE_URL")
+            .ok()
+            .filter(|v| !v.trim().is_empty())
+            .or_else(|| {
+                std::env::var("OMNI_UTILITY_OLLAMA_URL")
+                    .ok()
+                    .filter(|v| !v.trim().is_empty())
+            })
+            .or_else(|| {
+                file_s1
+                    .as_ref()
+                    .and_then(|s| s.embedding_base_url.clone())
+                    .filter(|v| !v.trim().is_empty())
+            })
+            .unwrap_or(defaults.base_url);
+        let model = std::env::var("OMNI_UTILITY_SYSTEM1_EMBED_MODEL")
+            .ok()
+            .filter(|v| !v.trim().is_empty())
+            .or_else(|| {
+                file_s1
+                    .as_ref()
+                    .and_then(|s| s.embedding_model.clone())
+                    .filter(|v| !v.trim().is_empty())
+            })
+            .unwrap_or(defaults.model);
+        let threshold = std::env::var("OMNI_UTILITY_SYSTEM1_THRESHOLD")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .or_else(|| file_s1.as_ref().and_then(|s| s.embedding_threshold))
+            .unwrap_or(defaults.threshold);
         Self {
             provider,
-            base_url: std::env::var("OMNI_UTILITY_SYSTEM1_BASE_URL")
-                .or_else(|_| std::env::var("OMNI_UTILITY_OLLAMA_URL"))
-                .unwrap_or(defaults.base_url),
-            model: std::env::var("OMNI_UTILITY_SYSTEM1_EMBED_MODEL").unwrap_or(defaults.model),
+            base_url,
+            model,
             api_key: std::env::var("OMNI_UTILITY_SYSTEM1_API_KEY").ok(),
-            threshold: std::env::var("OMNI_UTILITY_SYSTEM1_THRESHOLD")
-                .ok()
-                .and_then(|v| v.parse().ok())
-                .unwrap_or(defaults.threshold),
+            threshold,
             batch_size,
             cache_path: cache,
             enabled: std::env::var("OMNI_UTILITY_SYSTEM1_EMBED").map_or(true, |v| v != "0"),
@@ -169,6 +212,141 @@ impl System1Config {
             decision: laya::LayaDecisionConfig::from_env(),
         }
     }
+}
+
+/// Complexity pre-gate determining whether a prompt is multi-step, conditional, anaphoric,
+/// or parameter-heavy and must bypass stateless 1-tool System-1 fast-path execution.
+///
+/// Inspects only the instruction prefix before the first non-URL `:` when that prefix is
+/// `<= 60` chars so payloads like `"đếm từ trong: <long paragraph>"` or
+/// `"tạo qr: https://example.com/very/long/path"` stay on the fast path.
+#[must_use]
+pub fn is_complex_for_system1_fast_path(prompt: &str) -> bool {
+    let trimmed = prompt.trim();
+    if trimmed.is_empty() {
+        return false;
+    }
+
+    let inspect_slice = match crate::find_instruction_colon(trimmed) {
+        Some(idx) if trimmed[..idx].chars().count() <= 60 => trimmed[..idx].trim(),
+        _ => {
+            if trimmed.chars().count() > 140 {
+                return true;
+            }
+            if trimmed.contains('\n') || trimmed.contains("; ") {
+                return true;
+            }
+            trimmed
+        }
+    };
+
+    // Multiple sentences (ignoring decimal points like `0.5` and ellipses `...`).
+    let chars: Vec<char> = inspect_slice.chars().collect();
+    for i in 0..chars.len() {
+        let ch = chars[i];
+        if !matches!(ch, '.' | '!' | '?') {
+            continue;
+        }
+        let prev = if i > 0 { Some(chars[i - 1]) } else { None };
+        let next = chars.get(i + 1).copied();
+        let next2 = chars.get(i + 2).copied();
+        if ch == '.' && (prev.is_some_and(|c| c.is_ascii_digit() || c == '.') || next == Some('.'))
+        {
+            continue;
+        }
+        if next.is_some_and(char::is_whitespace) && next2.is_some() {
+            return true;
+        }
+    }
+
+    let folded = crate::normalize(inspect_slice);
+    const COMPLEX_PHRASES: &[&str] = &[
+        "and then",
+        "sau do",
+        "roi ",
+        "if ",
+        " then ",
+        "neu ",
+        " thi ",
+        "first ",
+        "dau tien",
+        "step 1",
+        "buoc 1",
+        "pipeline",
+        "batch",
+        "workflow",
+        "compare ",
+        "so sanh",
+        "instead of",
+        "thay vi",
+        "unless",
+        "ngoai tru",
+        // Conversational anaphora / back-references
+        "previous result",
+        "that output",
+        "same file",
+        "ket qua tren",
+        "file do",
+        "cai do",
+        "nhu tren",
+        "vua roi",
+    ];
+    COMPLEX_PHRASES.iter().any(|p| folded.contains(p))
+}
+
+/// Verify that a direct fast-path invocation is not obviously missing structured required
+/// inputs (such as binary files, credentials, or arrays), avoiding wasted `INVALID_ARGUMENT` calls.
+#[must_use]
+pub fn can_execute_direct_fast_path(slug: &str, input: &Value) -> bool {
+    const STRUCTURED_REQUIRED_KEYS: &[&str] = &[
+        "files",
+        "file_base64",
+        "left",
+        "right",
+        "password",
+        "new_password",
+        "bank_bin",
+        "account",
+        "items",
+        "steps",
+        "calls",
+        "token",
+        "secret",
+        "key",
+        "grid",
+        "frames",
+    ];
+    let spec = omni_utility_tools::schemas::input_spec(slug);
+    let Some(required) = spec.schema.get("required").and_then(Value::as_array) else {
+        return true;
+    };
+    let obj = input.as_object();
+    for req_key in required.iter().filter_map(Value::as_str) {
+        if STRUCTURED_REQUIRED_KEYS.contains(&req_key) {
+            let present = obj
+                .and_then(|m| m.get(req_key))
+                .is_some_and(|v| !v.is_null());
+            if !present {
+                return false;
+            }
+        }
+    }
+    true
+}
+
+/// Pre-routed `[OMNI_RELEVANT_TOOLS]` block injected ahead of Turn 1 for escalated LLM calls.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PreRoutedDiscovery {
+    /// Formatted prompt block (empty when no matching candidates were found).
+    pub prompt_block: String,
+    /// Retrieval/ranking label (`hybrid+s1_choice`, `hybrid+s1_rerank`, `hybrid`, `lexical`).
+    pub router: String,
+    /// Selected top-K tool slugs in priority order.
+    pub slugs: Vec<String>,
+    /// True when System-1 (`gap-s1`) reranked or chose among the candidates.
+    pub reranked_by_s1: bool,
+    /// Time spent producing the pre-routed discovery block in milliseconds.
+    pub latency_ms: u64,
 }
 
 /// Detailed routing report including candidate shortlist and optional Laya decision metadata.
@@ -180,8 +358,14 @@ pub struct System1RouteReport {
     pub laya: Option<laya::LayaRouteOutcome>,
     /// True when System-1 determined the query should escalate to an LLM agent.
     pub escalate_to_llm: bool,
+    /// True when the complexity pre-gate bypassed stateless 1-tool routing.
+    #[serde(default)]
+    pub complexity_pre_gate: bool,
     /// Shortlisted hybrid candidates presented to System-1 (when consulted).
     pub candidates: Vec<laya::LayaCandidate>,
+    /// Cached semantic hits from `route_detailed` so `pre_route_tools` never double-embeds.
+    #[serde(skip)]
+    pub semantic_hits: Vec<(String, f64)>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -275,7 +459,139 @@ impl System1 {
         out
     }
 
-    /// Detailed routing pipeline: SEC-H2 injection gate -> lexical -> embeddings -> optional Laya.
+    /// Build a compact `[OMNI_RELEVANT_TOOLS]` pre-routed discovery block for escalated LLM calls.
+    ///
+    /// Reuses `report.candidates` and `report.semantic_hits` without re-embedding, and filters out
+    /// network tools (`omni_utility_tools::is_network_slug`) when `allow_network_tools == false` (`INV-05`).
+    pub async fn pre_route_tools(
+        &self,
+        query: &str,
+        report: Option<&System1RouteReport>,
+        allow_network_tools: bool,
+        top_k: usize,
+    ) -> PreRoutedDiscovery {
+        let started = Instant::now();
+        let limit = top_k.clamp(1, 5);
+        let semantic_hits = report.map_or(&[][..], |r| r.semantic_hits.as_slice());
+        let base_candidates = if let Some(rep) = report.filter(|r| !r.candidates.is_empty()) {
+            rep.candidates.clone()
+        } else {
+            self.merge_hybrid_candidates(query, semantic_hits, 12)
+        };
+        let mut candidates: Vec<laya::LayaCandidate> = base_candidates
+            .into_iter()
+            .filter(|c| allow_network_tools || !omni_utility_tools::is_network_slug(&c.slug))
+            .collect();
+
+        if candidates.is_empty() {
+            return PreRoutedDiscovery {
+                prompt_block: String::new(),
+                router: if semantic_hits.is_empty() {
+                    "lexical".to_owned()
+                } else {
+                    "hybrid".to_owned()
+                },
+                slugs: Vec::new(),
+                reranked_by_s1: false,
+                latency_ms: started.elapsed().as_millis() as u64,
+            };
+        }
+
+        let base_label = if semantic_hits.is_empty() {
+            "lexical"
+        } else {
+            "hybrid"
+        };
+        let mut router_label = base_label.to_owned();
+        let mut reranked_by_s1 = false;
+
+        let chosen_indices: Vec<usize> = if let Some(laya_out) = report
+            .and_then(|r| r.laya.as_ref())
+            .filter(|l| !l.probabilities.is_empty())
+        {
+            // Reuse Laya's single-pass probabilities without making a second S1 call.
+            let mut scored: Vec<(usize, f32)> = candidates
+                .iter()
+                .enumerate()
+                .map(|(idx, c)| {
+                    let p = laya_out
+                        .probabilities
+                        .iter()
+                        .find(|(k, _)| k == &c.slug)
+                        .map_or(0.0, |(_, p)| *p);
+                    (idx, p)
+                })
+                .collect();
+            scored.sort_by(|a, b| b.1.total_cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+            router_label = format!("{base_label}+s1_choice");
+            reranked_by_s1 = true;
+            scored.into_iter().take(limit).map(|(i, _)| i).collect()
+        } else if self.config.decision.provider != laya::LayaDecisionProvider::Disabled {
+            let s1_router = laya::LayaDecisionRouter::new(self.config.decision.clone());
+            match s1_router.rerank_candidates(query, &candidates, limit).await {
+                Ok(ranked) if !ranked.is_empty() => {
+                    router_label = format!("{base_label}+s1_rerank");
+                    reranked_by_s1 = true;
+                    ranked.into_iter().map(|(i, _)| i).collect()
+                }
+                _ => (0..candidates.len().min(limit)).collect(),
+            }
+        } else {
+            (0..candidates.len().min(limit)).collect()
+        };
+
+        let mut block = String::from(
+            "\n\n[OMNI_RELEVANT_TOOLS — Pre-Routed Top Matching Tools (call `omni_utility_call`, `omni_utility_batch`, or `omni_utility_task` directly on Turn 1 when a tool below fits; avoid redundant search/describe turns)]\n",
+        );
+        let mut slugs = Vec::with_capacity(chosen_indices.len());
+        for (rank, idx) in chosen_indices.into_iter().enumerate() {
+            let Some(c) = candidates.get_mut(idx) else {
+                continue;
+            };
+            let is_net = omni_utility_tools::is_network_slug(&c.slug);
+            let module = omni_utility_tools::module_for_slug(&c.slug).unwrap_or("unknown");
+            let branch = if is_net {
+                "omni_utility_net".to_owned()
+            } else {
+                format!("omni_utility_{module}")
+            };
+            let field = c.slug.replace('-', "_");
+            let spec = omni_utility_tools::schemas::input_spec(&c.slug);
+            let example_raw = spec.example_input.to_string();
+            let example = match example_raw.char_indices().nth(220) {
+                Some((cut, _)) => format!("{}…", &example_raw[..cut]),
+                None => example_raw,
+            };
+            let net_tag = if is_net {
+                " [REQUIRES_T1_APPROVAL]"
+            } else {
+                ""
+            };
+            block.push_str(&format!(
+                "{}. slug=`{}` field=`{}` module=`{}` branch=`{}` ({}){net_tag}\n   params: {}\n   example: {}\n",
+                rank + 1,
+                c.slug,
+                field,
+                module,
+                branch,
+                c.label,
+                spec.key_summary,
+                example,
+            ));
+            slugs.push(c.slug.clone());
+        }
+        block.push_str("[/OMNI_RELEVANT_TOOLS]");
+
+        PreRoutedDiscovery {
+            prompt_block: block,
+            router: router_label,
+            slugs,
+            reranked_by_s1,
+            latency_ms: started.elapsed().as_millis() as u64,
+        }
+    }
+
+    /// Detailed routing pipeline: SEC-H2 injection gate -> complexity pre-gate -> lexical -> embeddings -> optional Laya.
     pub async fn route_detailed(&self, query: &str) -> System1RouteReport {
         let lexical = crate::route(query);
         // SEC-H2: Never bypass a prompt-injection refusal with embeddings or Laya.
@@ -289,15 +605,45 @@ impl System1 {
                 },
                 laya: None,
                 escalate_to_llm: false,
+                complexity_pre_gate: false,
                 candidates: Vec::new(),
+                semantic_hits: Vec::new(),
             };
         }
-        if query.trim().is_empty() || lexical.confidence >= self.config.threshold {
+        if query.trim().is_empty() {
             return System1RouteReport {
                 decision: lexical,
                 laya: None,
                 escalate_to_llm: false,
+                complexity_pre_gate: false,
                 candidates: Vec::new(),
+                semantic_hits: Vec::new(),
+            };
+        }
+        // Complexity pre-gate: multi-step, conditional, or anaphoric queries bypass 1-tool fast path.
+        if is_complex_for_system1_fast_path(query) {
+            return System1RouteReport {
+                decision: RouteDecision {
+                    slug: None,
+                    input: lexical.input,
+                    confidence: 0.0,
+                    reason: "complexity pre-gate escalated to LLM".to_owned(),
+                },
+                laya: None,
+                escalate_to_llm: true,
+                complexity_pre_gate: true,
+                candidates: self.hybrid_candidates(query, 12),
+                semantic_hits: Vec::new(),
+            };
+        }
+        if lexical.confidence >= self.config.threshold {
+            return System1RouteReport {
+                decision: lexical,
+                laya: None,
+                escalate_to_llm: false,
+                complexity_pre_gate: false,
+                candidates: Vec::new(),
+                semantic_hits: Vec::new(),
             };
         }
 
@@ -339,7 +685,9 @@ impl System1 {
                 decision: best_decision,
                 laya: None,
                 escalate_to_llm: false,
+                complexity_pre_gate: false,
                 candidates: Vec::new(),
+                semantic_hits,
             };
         }
 
@@ -359,7 +707,9 @@ impl System1 {
                         decision,
                         laya: Some(outcome),
                         escalate_to_llm: true,
+                        complexity_pre_gate: false,
                         candidates,
+                        semantic_hits,
                     }
                 } else if let Some(slug) = outcome.selected_slug.clone() {
                     let decision = RouteDecision {
@@ -372,7 +722,9 @@ impl System1 {
                         decision,
                         laya: Some(outcome),
                         escalate_to_llm: false,
+                        complexity_pre_gate: false,
                         candidates,
+                        semantic_hits,
                     }
                 } else {
                     let cap_conf = (self.config.threshold - 0.01).max(0.0);
@@ -386,7 +738,9 @@ impl System1 {
                         decision,
                         laya: Some(outcome),
                         escalate_to_llm: true,
+                        complexity_pre_gate: false,
                         candidates,
+                        semantic_hits,
                     }
                 }
             }
@@ -397,7 +751,9 @@ impl System1 {
                 },
                 laya: None,
                 escalate_to_llm: false,
+                complexity_pre_gate: false,
                 candidates,
+                semantic_hits,
             },
         }
     }
@@ -1102,5 +1458,110 @@ mod tests {
         assert_eq!(capped.len(), 3);
 
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[tokio::test]
+    async fn complexity_pre_gate_required_input_guard_and_pre_route_inv05() {
+        assert!(is_complex_for_system1_fast_path(
+            "first convert json to yaml and then hash sha256"
+        ));
+        assert!(is_complex_for_system1_fast_path(
+            "do something with the previous result"
+        ));
+        assert!(is_complex_for_system1_fast_path(
+            "count words. Also uppercase it."
+        ));
+        // Short colon prefix with long payload stays on the fast path.
+        let long_payload = format!("đếm từ trong: {}", "xin chào ".repeat(40));
+        assert!(!is_complex_for_system1_fast_path(&long_payload));
+        assert!(!is_complex_for_system1_fast_path(
+            "tạo qr: https://example.com/very/long/path?a=1&b=2"
+        ));
+
+        // Required-input guard avoids predictable INVALID_ARGUMENT calls.
+        assert!(!can_execute_direct_fast_path(
+            "merge-pdf",
+            &json!({"text": "merge pdf"})
+        ));
+        assert!(can_execute_direct_fast_path(
+            "word-counter",
+            &json!({"text": "hello world"})
+        ));
+        assert!(can_execute_direct_fast_path(
+            "qr-generator",
+            &json!({"text": "https://example.com"})
+        ));
+
+        let s1 = System1::new(System1Config {
+            enabled: false,
+            ..System1Config::default()
+        });
+        let report = s1
+            .route_detailed("first convert json to yaml and then hash sha256")
+            .await;
+        assert!(report.complexity_pre_gate);
+        assert!(report.escalate_to_llm);
+        assert!(report.decision.slug.is_none());
+
+        // INV-05: allow_network_tools=false excludes http-request from [OMNI_RELEVANT_TOOLS].
+        let pre_no_net = s1
+            .pre_route_tools("send http request", None, false, 5)
+            .await;
+        assert!(
+            !pre_no_net.slugs.iter().any(|s| s == "http-request"),
+            "INV-05 must exclude http-request: {:?}",
+            pre_no_net.slugs
+        );
+        assert!(pre_no_net.prompt_block.contains("[OMNI_RELEVANT_TOOLS"));
+
+        // Reusing Laya probabilities skips extra S1 HTTP calls (`hybrid+s1_choice`).
+        let reused_report = System1RouteReport {
+            decision: RouteDecision {
+                slug: None,
+                input: json!({}),
+                confidence: 0.4,
+                reason: "escalated".to_owned(),
+            },
+            laya: Some(laya::LayaRouteOutcome {
+                backend: "laya_serve".to_owned(),
+                model: "vega".to_owned(),
+                selected_slug: None,
+                confidence: 0.4,
+                escalate_to_llm: true,
+                needs_llm_prob: 0.8,
+                top2_margin: Some(0.1),
+                conformal_abstained: false,
+                abstained: false,
+                route_hint: Some("auto".to_owned()),
+                reason: "needs_llm".to_owned(),
+                probabilities: vec![
+                    ("word-counter".to_owned(), 0.2),
+                    ("merge-pdf".to_owned(), 0.7),
+                ],
+            }),
+            escalate_to_llm: true,
+            complexity_pre_gate: false,
+            candidates: vec![
+                laya::LayaCandidate {
+                    slug: "word-counter".to_owned(),
+                    label: "Word Counter".to_owned(),
+                    description: "Count words".to_owned(),
+                    score_hint: 1.0,
+                },
+                laya::LayaCandidate {
+                    slug: "merge-pdf".to_owned(),
+                    label: "Merge PDF".to_owned(),
+                    description: "Merge PDFs".to_owned(),
+                    score_hint: 0.8,
+                },
+            ],
+            semantic_hits: vec![("word-counter".to_owned(), 0.5)],
+        };
+        let reused = s1
+            .pre_route_tools("merge pdf", Some(&reused_report), true, 5)
+            .await;
+        assert_eq!(reused.router, "hybrid+s1_choice");
+        assert!(reused.reranked_by_s1);
+        assert_eq!(reused.slugs.first().map(String::as_str), Some("merge-pdf"));
     }
 }

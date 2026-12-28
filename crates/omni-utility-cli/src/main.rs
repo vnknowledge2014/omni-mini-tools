@@ -64,9 +64,9 @@ fn print_usage() {
          omni-utility describe <slug>\n  \
          omni-utility run <slug> [--input JSON | --in FILE | --stdin] [--out DIR]\n  \
          omni-utility batch --file JSON [--out DIR]\n  \
-         omni-utility system1 [status|build|route ...|decide --state TEXT --question TEXT --option KEY=DESC --option KEY=DESC [--provider P] [--endpoint URL] [--model M]]\n  \
+         omni-utility system1 [status|build|discover [--url URL]|probe [--provider P] [--endpoint URL] [--model M]|route ...|decide --state TEXT --question TEXT --option KEY=DESC --option KEY=DESC [--provider P] [--endpoint URL] [--model M]]\n  \
          omni-utility providers [list|check] [--json]\n  \
-         omni-utility ask [--provider PRESET|PROVIDER/MODEL] [--model M] [--base-url URL] [--fallback SPEC1,SPEC2] [--laya-provider P] [--laya-url URL] [--laya-model M] [--max-turns N] [--out DIR] [--via-gap] [--socket PATH] [--framing auto|json|binary] [--config PATH] [--no-daemon] <question>\n  \
+         omni-utility ask [--provider PRESET|PROVIDER/MODEL] [--model M] [--base-url URL] [--fast-provider SPEC] [--fast-model M] [--fallback SPEC1,SPEC2] [--laya-provider P] [--laya-url URL] [--laya-model M] [--max-turns N] [--out DIR] [--via-gap] [--socket PATH] [--framing auto|json|binary] [--config PATH] [--no-daemon] <question>\n  \
          omni-utility doctor [--config PATH] [--json]\n  \
          omni-utility search <query> [--first N] [--socket PATH] [--framing auto|json|binary] [--config PATH] [--no-daemon]\n  \
          omni-utility decide --state <JSON|@FILE> --questions <JSON|@FILE> [--socket PATH] [--framing auto|json|binary] [--config PATH] [--no-daemon]\n  \
@@ -365,16 +365,12 @@ fn parse_laya_provider_strict(
     raw: &str,
 ) -> Result<omni_utility_agent::LayaDecisionProvider, String> {
     let trimmed = raw.trim();
-    let lower = trimmed.to_ascii_lowercase();
-    let parsed = omni_utility_agent::LayaDecisionProvider::parse(&lower);
-    if parsed == omni_utility_agent::LayaDecisionProvider::Disabled
-        && !matches!(lower.as_str(), "disabled" | "none" | "off" | "")
-    {
+    if !omni_utility_agent::LayaDecisionProvider::is_known_str(trimmed) {
         return Err(format!(
-            "unsupported decision provider `{trimmed}` (expected disabled, laya_serve, vega, receptron_laya, jev, jev_lts, gemini_decisions, gemini_decision_1, or laya_candle)"
+            "unsupported decision provider `{trimmed}` (expected disabled, auto, ollama, laya_serve, vega, receptron_laya, jev, jev_lts, gemini_decisions, gemini_decision_1, or laya_candle)"
         ));
     }
-    Ok(parsed)
+    Ok(omni_utility_agent::LayaDecisionProvider::parse(trimmed))
 }
 
 fn env_is_set(name: &str) -> bool {
@@ -766,16 +762,158 @@ fn system1(args: &[String]) {
                 std::process::exit(1);
             }
         },
+        Some("discover") => {
+            let mut url = omni_utility_agent::DEFAULT_OLLAMA_DECISION_ENDPOINT.to_owned();
+            let mut i = 2;
+            while i < args.len() {
+                if let Some(v) = args[i].strip_prefix("--url=") {
+                    url = v.to_owned();
+                    i += 1;
+                } else if args[i] == "--url" {
+                    let Some(v) = args.get(i + 1) else {
+                        eprintln!("--url requires a value");
+                        std::process::exit(2);
+                    };
+                    url = v.clone();
+                    i += 2;
+                } else {
+                    eprintln!("unknown option for system1 discover: {}", args[i]);
+                    std::process::exit(2);
+                }
+            }
+            match omni_utility_agent::discover_ollama_decision_models(
+                &url,
+                std::time::Duration::from_millis(2_000),
+            ) {
+                Ok(models) => {
+                    println!(
+                        "{}",
+                        serde_json::to_string_pretty(&serde_json::json!({
+                            "base_url": omni_utility_agent::normalize_ollama_base_url(&url),
+                            "count": models.len(),
+                            "models": models,
+                        }))
+                        .unwrap_or_default()
+                    );
+                }
+                Err(e) => {
+                    eprintln!("system1 discover failed: {e}");
+                    std::process::exit(1);
+                }
+            }
+        }
+        Some("probe") => {
+            let mut provider_raw: Option<String> = None;
+            let mut endpoint_raw: Option<String> = None;
+            let mut model_raw: Option<String> = None;
+            let mut i = 2;
+            while i < args.len() {
+                let arg = &args[i];
+                let mut take_val = |flag: &str| -> String {
+                    let Some(v) = args.get(i + 1) else {
+                        eprintln!("{flag} requires a value");
+                        std::process::exit(2);
+                    };
+                    i += 2;
+                    v.clone()
+                };
+                if let Some(v) = arg.strip_prefix("--provider=") {
+                    provider_raw = Some(v.to_owned());
+                    i += 1;
+                } else if arg == "--provider" {
+                    provider_raw = Some(take_val("--provider"));
+                } else if let Some(v) = arg.strip_prefix("--endpoint=") {
+                    endpoint_raw = Some(v.to_owned());
+                    i += 1;
+                } else if arg == "--endpoint" {
+                    endpoint_raw = Some(take_val("--endpoint"));
+                } else if let Some(v) = arg.strip_prefix("--model=") {
+                    model_raw = Some(v.to_owned());
+                    i += 1;
+                } else if arg == "--model" {
+                    model_raw = Some(take_val("--model"));
+                } else {
+                    eprintln!("unknown option for system1 probe: {arg}");
+                    std::process::exit(2);
+                }
+            }
+            let mut decision_cfg = omni_utility_agent::LayaDecisionConfig::from_env();
+            if let Err(msg) = apply_laya_overrides(
+                &mut decision_cfg,
+                provider_raw.as_deref(),
+                endpoint_raw.as_deref(),
+                model_raw.as_deref(),
+            ) {
+                eprintln!("{msg}");
+                std::process::exit(2);
+            }
+            if decision_cfg.provider == omni_utility_agent::LayaDecisionProvider::Disabled {
+                eprintln!(
+                    "system1 probe requires a decision provider (pass --provider auto|ollama|laya_serve|vega|laya_candle|jev_lts|gemini_decisions or set OMNI_UTILITY_S1_DECISION_PROVIDER)"
+                );
+                std::process::exit(2);
+            }
+            let router = omni_utility_agent::LayaDecisionRouter::new(decision_cfg);
+            match rt.block_on(router.probe_live()) {
+                Ok((backend, model, latency_ms)) => {
+                    println!(
+                        "{}",
+                        serde_json::to_string_pretty(&serde_json::json!({
+                            "ok": true,
+                            "backend": backend,
+                            "model": model,
+                            "latency_ms": latency_ms,
+                        }))
+                        .unwrap_or_default()
+                    );
+                }
+                Err(e) => {
+                    eprintln!("system1 probe failed: {e}");
+                    std::process::exit(1);
+                }
+            }
+        }
         Some("route") => {
             let query = args.iter().skip(2).cloned().collect::<Vec<_>>().join(" ");
-            let d = rt.block_on(s1.route(&query));
-            println!("{}", serde_json::to_string_pretty(&d).unwrap_or_default());
+            let report = rt.block_on(s1.route_detailed(&query));
+            let pre = rt.block_on(s1.pre_route_tools(&query, Some(&report), true, 5));
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&serde_json::json!({
+                    "slug": report.decision.slug,
+                    "input": report.decision.input,
+                    "confidence": report.decision.confidence,
+                    "reason": report.decision.reason,
+                    "escalate_to_llm": report.escalate_to_llm,
+                    "complexity_pre_gate": report.complexity_pre_gate,
+                    "laya": report.laya,
+                    "pre_route": {
+                        "router": pre.router,
+                        "slugs": pre.slugs,
+                        "reranked_by_s1": pre.reranked_by_s1,
+                        "latency_ms": pre.latency_ms,
+                    },
+                }))
+                .unwrap_or_default()
+            );
         }
         Some("decide") => {
             system1_decide_cmd(args);
         }
         Some("status") | None => {
             let cache_ready = s1.cache_ready();
+            let providers_file_status = match omni_utility_agent::load_providers_file(None) {
+                Ok(Some(_)) => "loaded".to_owned(),
+                Ok(None) => "absent".to_owned(),
+                Err(e) => format!("error: {e}"),
+            };
+            let primary = omni_utility_agent::resolve_provider_chain(None, None, None, &[])
+                .ok()
+                .and_then(|c| c.into_iter().next());
+            let fast_tier = omni_utility_agent::resolve_fast_provider(None, None, primary.as_ref())
+                .ok()
+                .flatten();
+            let fast_timeout_secs = omni_utility_agent::resolve_fast_timeout_secs();
             println!(
                 "{}",
                 serde_json::to_string_pretty(&serde_json::json!({
@@ -789,6 +927,13 @@ fn system1(args: &[String]) {
                     "cache_ready": cache_ready,
                     "enabled": cfg.enabled,
                     "auto_build": cfg.auto_build,
+                    "providers_file": providers_file_status,
+                    "fast_tier": {
+                        "provider": fast_tier.as_ref().map(|f| f.kind.clone()),
+                        "model": fast_tier.as_ref().map(|f| f.model.clone()),
+                        "base_url": fast_tier.as_ref().map(|f| f.base_url.clone()),
+                        "timeout_secs": fast_timeout_secs,
+                    },
                     "embedding": {
                         "provider": cfg.provider,
                         "base_url": cfg.base_url,
@@ -851,6 +996,8 @@ fn ask(args: &[String]) {
     let mut provider: Option<String> = None;
     let mut model: Option<String> = None;
     let mut base_url: Option<String> = None;
+    let mut fast_provider_arg: Option<String> = None;
+    let mut fast_model_arg: Option<String> = None;
     let mut fallbacks: Vec<String> = Vec::new();
     let mut laya_provider: Option<String> = None;
     let mut laya_url: Option<String> = None;
@@ -897,6 +1044,16 @@ fn ask(args: &[String]) {
             i += 1;
         } else if arg == "--base-url" {
             base_url = Some(take_val("--base-url"));
+        } else if let Some(val) = arg.strip_prefix("--fast-provider=") {
+            fast_provider_arg = Some(val.to_owned());
+            i += 1;
+        } else if arg == "--fast-provider" {
+            fast_provider_arg = Some(take_val("--fast-provider"));
+        } else if let Some(val) = arg.strip_prefix("--fast-model=") {
+            fast_model_arg = Some(val.to_owned());
+            i += 1;
+        } else if arg == "--fast-model" {
+            fast_model_arg = Some(take_val("--fast-model"));
         } else if let Some(val) = arg.strip_prefix("--fallback=") {
             for item in val.split(',').map(str::trim).filter(|s| !s.is_empty()) {
                 fallbacks.push(item.to_owned());
@@ -980,6 +1137,20 @@ fn ask(args: &[String]) {
         }
     };
 
+    let fast_provider = match omni_utility_agent::resolve_fast_provider(
+        fast_provider_arg.as_deref(),
+        fast_model_arg.as_deref(),
+        chain.first(),
+    ) {
+        Ok(fp) => fp,
+        Err(e) => {
+            eprintln!("fast provider resolution failed: {e}");
+            std::process::exit(2);
+        }
+    };
+    let fast_timeout =
+        std::time::Duration::from_secs(omni_utility_agent::resolve_fast_timeout_secs());
+
     let mut s1_cfg = omni_utility_agent::System1Config::from_env();
     if let Err(e) = apply_laya_overrides(
         &mut s1_cfg.decision,
@@ -994,12 +1165,25 @@ fn ask(args: &[String]) {
     let rt = tokio::runtime::Runtime::new().expect("runtime");
 
     if via_gap {
-        ask_via_gap(&question, &system1, &chain, max_turns, &gap_conn, &rt);
+        ask_via_gap(
+            &question,
+            &system1,
+            &chain,
+            fast_provider.as_ref(),
+            fast_timeout,
+            max_turns,
+            &gap_conn,
+            &rt,
+        );
         return;
     }
 
     let agent = omni_utility_agent::EmbeddedAgent::new(omni_utility_agent::EmbeddedAgentConfig {
         providers: chain,
+        fast_provider,
+        fast_timeout,
+        enable_pre_routed_discovery: true,
+        max_tool_output_chars: omni_utility_agent::DEFAULT_MAX_TOOL_OUTPUT_CHARS,
         max_turns,
         system_prompt: None,
         allow_network_tools: true,
@@ -1027,6 +1211,10 @@ fn ask(args: &[String]) {
                 .collect();
             let mut out_json = serde_json::json!({
                 "mode": run_res.mode,
+                "tier": run_res.tier,
+                "pre_routed_slugs": run_res.pre_routed_slugs,
+                "s1_reranked": run_res.s1_reranked,
+                "latency_ms": run_res.latency_ms,
                 "route": run_res.route,
                 "answer": run_res.answer,
                 "provider": run_res.provider,
@@ -1054,24 +1242,32 @@ fn ask(args: &[String]) {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn ask_via_gap(
     question: &str,
     system1: &omni_utility_agent::System1,
     chain: &[omni_utility_agent::ProviderConfig],
+    fast_provider: Option<&omni_utility_agent::ProviderConfig>,
+    fast_timeout: std::time::Duration,
     max_turns: usize,
     gap_conn: &GapConnOpts,
     rt: &tokio::runtime::Runtime,
 ) {
+    let started = std::time::Instant::now();
     let threshold = system1.config().threshold;
     let report = rt.block_on(system1.route_detailed(question));
-    let decision = report.decision;
+    let decision = report.decision.clone();
     if decision.reason == "prompt injection suspected" {
         eprintln!("agent error: prompt injection suspected");
         std::process::exit(1);
     }
 
     if !report.escalate_to_llm && decision.confidence >= threshold {
-        if let Some(slug) = &decision.slug {
+        if let Some(slug) = decision
+            .slug
+            .as_ref()
+            .filter(|s| omni_utility_agent::can_execute_direct_fast_path(s, &decision.input))
+        {
             let field = slug.replace('-', "_");
             let req = if omni_utility_tools::is_network_slug(slug) {
                 let inner_doc = format!(
@@ -1116,6 +1312,10 @@ fn ask_via_gap(
                         serde_json::to_string_pretty(&serde_json::json!({
                             "via": "gap",
                             "mode": "direct",
+                            "tier": "direct",
+                            "pre_routed_slugs": [],
+                            "s1_reranked": false,
+                            "latency_ms": started.elapsed().as_millis() as u64,
                             "route": decision,
                             "response": resp_json,
                             "pendingApprovals": pending,
@@ -1135,13 +1335,24 @@ fn ask_via_gap(
         }
     }
 
-    let system_prompt = "You are the Omni Utility assistant running through the GAP gateway (allow_fs=false). Use only the 5 `omni_utility_*` meta-tools.";
+    let pre = rt.block_on(system1.pre_route_tools(question, Some(&report), true, 5));
+    let prefer_fast_tier =
+        omni_utility_agent::should_route_to_fast_llm(question, &report, fast_provider.is_some());
+    let loop_opts = omni_utility_agent::LlmLoopOptions {
+        pre_routed_block: (!pre.prompt_block.trim().is_empty()).then_some(pre.prompt_block),
+        fast_provider: fast_provider.cloned(),
+        fast_timeout,
+        prefer_fast_tier,
+        max_tool_output_chars: omni_utility_agent::DEFAULT_MAX_TOOL_OUTPUT_CHARS,
+    };
+    let system_prompt = "You are the Omni Utility assistant running through the GAP gateway (allow_fs=false). Use only the 5 `omni_utility_*` meta-tools. When `[OMNI_RELEVANT_TOOLS]` lists a matching tool and its parameters, call it directly on Turn 1.";
     let all_pending = Arc::new(std::sync::Mutex::new(Vec::new()));
-    let res = rt.block_on(omni_utility_agent::run_llm_with_meta_executor(
+    let res = rt.block_on(omni_utility_agent::run_llm_with_meta_executor_with_options(
         chain,
         system_prompt,
         question,
         max_turns,
+        &loop_opts,
         |name, args| {
             let pending_sink = Arc::clone(&all_pending);
             async move {
@@ -1185,6 +1396,10 @@ fn ask_via_gap(
                 serde_json::to_string_pretty(&serde_json::json!({
                     "via": "gap",
                     "mode": "llm",
+                    "tier": loop_res.tier,
+                    "pre_routed_slugs": pre.slugs,
+                    "s1_reranked": pre.reranked_by_s1,
+                    "latency_ms": started.elapsed().as_millis() as u64,
                     "answer": loop_res.answer,
                     "route": decision,
                     "provider": loop_res.provider,

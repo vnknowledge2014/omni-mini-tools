@@ -1,6 +1,7 @@
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, BinaryHeap, HashMap, HashSet};
 use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
 use gap_core::context::RequestContext;
 use gap_core::error::{clamp_error_message, ErrorCode, GapError, GapResult};
@@ -12,8 +13,10 @@ use gap_server::{
     A2aTextAgentHandler, InboundSendRequest, Uuid,
 };
 use omni_utility_agent::{
-    describe as describe_tool, execute_meta_with_options, is_prompt_injection,
-    resolve_provider_chain, run_llm_with_meta_executor, ProviderConfig, System1,
+    can_execute_direct_fast_path, describe as describe_tool, execute_meta_with_options,
+    is_prompt_injection, resolve_fast_provider, resolve_fast_timeout_secs, resolve_provider_chain,
+    run_llm_with_meta_executor_with_options, should_route_to_fast_llm, LlmLoopOptions,
+    ProviderConfig, System1, DEFAULT_FAST_TIER_TIMEOUT_SECS, DEFAULT_MAX_TOOL_OUTPUT_CHARS,
 };
 use omni_utility_core::{
     get as get_tool_meta, search_tools, Artifact, ErrorCode as ToolErrorCode, ExecuteOptions,
@@ -47,23 +50,36 @@ pub struct OmniUtilityA2aTextAgent {
     threshold: f64,
     system1: System1,
     llm_providers: Vec<ProviderConfig>,
+    fast_provider: Option<ProviderConfig>,
+    fast_timeout: Duration,
     max_turns: usize,
 }
 
 impl OmniUtilityA2aTextAgent {
     /// Creates a new A2A text handler backed by `artifact_store`.
     pub fn new(artifact_store: Arc<OmniUtilityArtifactStore>) -> Self {
-        let llm_providers = if std::env::var("OMNI_UTILITY_A2A_LLM").is_ok_and(|v| v.trim() == "1")
-        {
-            resolve_provider_chain(None, None, None, &[]).unwrap_or_default()
-        } else {
-            Vec::new()
-        };
+        let (llm_providers, fast_provider, fast_timeout) =
+            if std::env::var("OMNI_UTILITY_A2A_LLM").is_ok_and(|v| v.trim() == "1") {
+                let chain = resolve_provider_chain(None, None, None, &[]).unwrap_or_default();
+                let fast = resolve_fast_provider(None, None, chain.first())
+                    .ok()
+                    .flatten();
+                let timeout = Duration::from_secs(resolve_fast_timeout_secs());
+                (chain, fast, timeout)
+            } else {
+                (
+                    Vec::new(),
+                    None,
+                    Duration::from_secs(DEFAULT_FAST_TIER_TIMEOUT_SECS),
+                )
+            };
         Self {
             artifact_store,
             threshold: DEFAULT_A2A_CONFIDENCE_THRESHOLD,
             system1: System1::from_env(),
             llm_providers,
+            fast_provider,
+            fast_timeout,
             max_turns: DEFAULT_A2A_MAX_TURNS,
         }
     }
@@ -86,6 +102,20 @@ impl OmniUtilityA2aTextAgent {
     #[must_use]
     pub fn with_llm_providers(mut self, providers: Vec<ProviderConfig>) -> Self {
         self.llm_providers = providers;
+        self
+    }
+
+    /// Configures an optional fast-tier LLM provider tried before the strong fallback chain.
+    #[must_use]
+    pub fn with_fast_provider(mut self, fast_provider: Option<ProviderConfig>) -> Self {
+        self.fast_provider = fast_provider;
+        self
+    }
+
+    /// Overrides the timeout applied to the optional fast-tier LLM attempt.
+    #[must_use]
+    pub fn with_fast_timeout(mut self, fast_timeout: Duration) -> Self {
+        self.fast_timeout = fast_timeout;
         self
     }
 
@@ -237,6 +267,7 @@ impl A2aTextAgentHandler for OmniUtilityA2aTextAgent {
             }
 
             // 3. Hybrid System-1 fast path (lexical + optional embeddings + optional Laya S1).
+            let started = Instant::now();
             let report = self.system1.route_detailed(intent).await;
             if report.decision.reason == "prompt injection suspected" {
                 return Ok(Some(build_status_task(
@@ -249,13 +280,19 @@ impl A2aTextAgentHandler for OmniUtilityA2aTextAgent {
             }
 
             if !report.escalate_to_llm && report.decision.confidence >= self.threshold {
-                if let Some(slug) = report.decision.slug {
+                if let Some(slug) = report
+                    .decision
+                    .slug
+                    .as_ref()
+                    .filter(|s| can_execute_direct_fast_path(s, &report.decision.input))
+                    .cloned()
+                {
                     // Never bypass T1 Cedar + 4-eyes approval for external HTTP network requests.
                     if is_network_slug(&slug) {
                         return Ok(None);
                     }
 
-                    let input = report.decision.input;
+                    let input = report.decision.input.clone();
                     let confidence = report.decision.confidence;
                     let store = Arc::clone(&self.artifact_store);
                     let slug_exec = slug.clone();
@@ -275,6 +312,7 @@ impl A2aTextAgentHandler for OmniUtilityA2aTextAgent {
                         Ok::<_, ToolError>(json!({
                             "ok": true,
                             "slug": slug_exec,
+                            "tier": "direct",
                             "confidence": confidence,
                             "result": out.result,
                             "artifacts": projected,
@@ -287,15 +325,23 @@ impl A2aTextAgentHandler for OmniUtilityA2aTextAgent {
                     })?;
 
                     return match exec_res {
-                        Ok(payload) => build_json_task(
-                            &task_id,
-                            &context_id,
-                            &req.message.message_id,
-                            &slug,
-                            &format!("Executed `{slug}` (confidence {:.2})", confidence),
-                            &payload,
-                        )
-                        .map(Some),
+                        Ok(mut payload) => {
+                            if let Some(obj) = payload.as_object_mut() {
+                                obj.insert(
+                                    "latency_ms".to_owned(),
+                                    json!(started.elapsed().as_millis() as u64),
+                                );
+                            }
+                            build_json_task(
+                                &task_id,
+                                &context_id,
+                                &req.message.message_id,
+                                &slug,
+                                &format!("Executed `{slug}` (confidence {:.2})", confidence),
+                                &payload,
+                            )
+                            .map(Some)
+                        }
                         Err(tool_err) => {
                             let msg =
                                 clamp_error_message(format!("{}: {}", slug, tool_err.message));
@@ -312,17 +358,35 @@ impl A2aTextAgentHandler for OmniUtilityA2aTextAgent {
             }
 
             // 4. Optional multi-turn LLM loop without re-running System-1/Laya.
+            // `allow_network_tools = false` enforces INV-05 (no T1 network tools in pre-routed block).
             if !self.llm_providers.is_empty() {
+                let pre = self
+                    .system1
+                    .pre_route_tools(intent, Some(&report), false, 5)
+                    .await;
+                let prefer_fast_tier =
+                    should_route_to_fast_llm(intent, &report, self.fast_provider.is_some());
+                let loop_opts = LlmLoopOptions {
+                    pre_routed_block: (!pre.prompt_block.trim().is_empty())
+                        .then_some(pre.prompt_block),
+                    fast_provider: self.fast_provider.clone(),
+                    fast_timeout: self.fast_timeout,
+                    prefer_fast_tier,
+                    max_tool_output_chars: DEFAULT_MAX_TOOL_OUTPUT_CHARS,
+                };
+                let pre_routed_slugs = pre.slugs;
+                let s1_reranked = pre.reranked_by_s1;
                 let collected_artifacts: Arc<Mutex<Vec<Artifact>>> =
                     Arc::new(Mutex::new(Vec::new()));
                 let artifact_bytes: Arc<Mutex<usize>> = Arc::new(Mutex::new(0));
                 let collected_warnings: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(Vec::new()));
 
-                let loop_res = run_llm_with_meta_executor(
+                let loop_res = run_llm_with_meta_executor_with_options(
                     &self.llm_providers,
                     DEFAULT_A2A_SYSTEM_PROMPT,
                     intent,
                     self.max_turns,
+                    &loop_opts,
                     |name, args| {
                         let arts = Arc::clone(&collected_artifacts);
                         let bytes = Arc::clone(&artifact_bytes);
@@ -409,6 +473,10 @@ impl A2aTextAgentHandler for OmniUtilityA2aTextAgent {
                         let payload = json!({
                             "ok": true,
                             "mode": "llm",
+                            "tier": res.tier,
+                            "pre_routed_slugs": pre_routed_slugs,
+                            "s1_reranked": s1_reranked,
+                            "latency_ms": started.elapsed().as_millis() as u64,
                             "provider": res.provider,
                             "model": res.model,
                             "turns": res.turns,

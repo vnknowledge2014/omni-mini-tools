@@ -4,6 +4,10 @@
 # rejects plaintext `api_key` entries and reads credentials strictly from `api_key_env`.
 
 default_provider = "ollama"
+# Optional dual-tier fast LLM tried before the primary (with 18s timeout & 5m cooldown circuit breaker).
+# Credential isolation: local Ollama fast models never receive cloud API keys.
+# fast_provider = "ollama/qwen3:1.7b"
+# fast_timeout_secs = 18
 fallbacks = [
   "ollama-cloud/gemma4:31b-cloud",
   "openrouter/google/gemini-2.5-flash",
@@ -11,8 +15,9 @@ fallbacks = [
 ]
 
 # ---------------------------------------------------------------------------
-# System-1 Embedding & Decision Router Reference
-# (Environment variables govern `System1Config::from_env()` directly; see below.)
+# System-1 Embedding & Decision Router Defaults
+# Environment variables (`OMNI_UTILITY_SYSTEM1_*`, `OMNI_UTILITY_S1_DECISION_*`,
+# `OMNI_UTILITY_LAYA_*`) override these values. Never put plaintext `api_key` here.
 # ---------------------------------------------------------------------------
 [system1]
 # Embedding router (`OMNI_UTILITY_SYSTEM1_*`)
@@ -23,10 +28,16 @@ embedding_threshold = 0.75
 embedding_batch_size = 1
 
 # Decision router via `gap-s1` (`OMNI_UTILITY_S1_DECISION_PROVIDER`, `OMNI_UTILITY_LAYA_*`)
-# Options: "disabled" | "laya_serve" (alias "vega") | "receptron_laya" | "jev" | "jev_lts" | "gemini_decisions" | "gemini_decision_1" | "laya_candle"
-decision_provider = "laya_serve"
-decision_endpoint = "http://127.0.0.1:8000"
-decision_model = "vega"
+# Options: "disabled" | "auto" | "ollama" | "laya_serve" (alias "vega") | "receptron_laya" | "jev" | "jev_lts" | "gemini_decisions" | "gemini_decision_1" | "laya_candle"
+decision_provider = "auto"               # auto-discovers local Ollama `capabilities: ["decision"]` models (`laya:*` > `kev:*` > `d3:*` > `tev1:*`)
+decision_endpoint = "http://127.0.0.1:11434"
+# Explicit native Ollama decision model example:
+# decision_provider = "ollama"
+# decision_model = "laya:322m-multilingual-bf16"
+# Explicit laya-serve / Vega-U example:
+# decision_provider = "laya_serve"
+# decision_endpoint = "http://127.0.0.1:8000"
+# decision_model = "vega"
 decision_min_confidence = 0.70
 decision_max_len = 73728
 decision_timeout_ms = 2500

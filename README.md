@@ -12,9 +12,9 @@ Bộ **522 công cụ tiện ích Rust native** do **Infinite Agent Labs** thi�
 | GAP connector | 12 sharded branches (`omni_utility_text..omni_utility_business`, `omni_utility_meta` `T0` + `omni_utility_net` `T1`) + `OmniUtilityConnector` (`13/13` `gap-conformance`) |
 | Gateway | `omni-utility-server` đa chế độ (`EmbeddedGateway`, `TransportModeController`, `/graphql`, `/mcp`, `/a2a`, `/ag-ui`, `/artifacts/{id}/{filename}`, `--stdio`; mặc định bật `ipc`, `cua`, `federation-peer`, `s1`) |
 | Bảo mật & Policy | Cedar (`configs/policies/`), `allow_fs` gating (SEC-C1), `EgressGuard` + `gap-net` SSRF block (SEC-C2), SEC-C3 path traversal guard, SEC-C4 redaction nội dung PDF |
-| Agent | 5 meta-tool (có `omni_utility_task` DAG thật) + `EmbeddedAgent` + **20 AI provider/gateway presets** (Ollama Local/Cloud `gemma4:31b-cloud`, OpenAI, Anthropic, Google Gemini native, OpenRouter, LiteLLM, 9Router, Cloudflare AI Gateway, Vercel AI Gateway, Azure OpenAI, Groq, DeepSeek, Mistral, xAI, Together, Fireworks, vLLM, LM Studio, llama.cpp; fallback chain `providers.toml`) + router VI/EN + System-1 `MEM_CACHE` & `gap-models` + **Laya / Vega-U / `LayaCandle` / Jev / Gemini Decisions** (`gap-s1`) + `A2aTextAgentHandler` (tùy chọn `OMNI_UTILITY_A2A_LLM=1`, `allow_fs = false`) + `Query.gap.decide` |
+| Agent | 5 meta-tool (có `omni_utility_task` DAG thật) + `EmbeddedAgent` + **20 AI provider/gateway presets** (Ollama Local/Cloud `gemma4:31b-cloud`, OpenAI, Anthropic, Google Gemini native, OpenRouter, LiteLLM, 9Router, Cloudflare/Vercel AI Gateway, Azure OpenAI, Groq, DeepSeek, Mistral, xAI, Together, Fireworks, vLLM, LM Studio, llama.cpp; fallback chain `providers.toml`) + **dual-tier `fast_provider`** (timeout 18s + 5m circuit breaker, cách ly API key cloud) + router VI/EN + complexity pre-gate + required-input guard + **`[OMNI_RELEVANT_TOOLS]` pre-routed discovery** (`INV-05`, tái sử dụng Laya/semantic hits) + tool-output compaction + duplicate-failure guard + System-1 `MEM_CACHE` & `gap-models` + **Ollama native `/api/tags` discovery (`auto`/`ollama`) & Laya / Vega-U / `LayaCandle` / Jev / Gemini Decisions** (`gap-s1`, `top2_margin`, `prediction_set`, `needs_llm >= 0.50`) + `A2aTextAgentHandler` (tùy chọn `OMNI_UTILITY_A2A_LLM=1`, `allow_fs = false`) + `Query.gap.decide` |
 | Selftest | **522/522 PASS**, 0 FAIL, 254 artifact, 44.1s measured (`http-request` chặn SSRF `NETWORK_DENIED`, `154` OK / `368` expected error / `0` internal/panic; 2026-12-26) — [báo cáo 2026-12-26](docs/reports/522-tool-selftest.md) |
-| Kiểm thử workspace | **196 passed, 0 failed, 0 ignored** (`cargo test --workspace`) |
+| Kiểm thử workspace | **203 passed, 0 failed, 0 ignored** (`cargo test --workspace`) |
 | AI Providers & System-1 | `omni-utility providers [list\|check] [--json]`; mẫu [`configs/providers.example.toml`](configs/providers.example.toml) (`api_key_env` only, cấm plaintext secret); Ollama local & cloud `gemma4:31b-cloud`; embeddings `embeddinggemma-2:740m` / `openai_compatible`; Laya S1 `laya_serve`/`vega`, `laya_candle` offline, `jev_lts`, `gemini_decisions` |
 | GAP | v2.0.1 commit `d39280a` (trên tag `v2.0.1` `21f113f`; latest `origin/main`, `M21` + `M20 r7–r12` + `fips204 0.5.2` + declarative `unix`/`stdio`/`ssh` local peers) |
 | Kế hoạch | master + 12 category + 522 tool |
@@ -59,13 +59,15 @@ Yêu cầu:
 # Agent: EmbeddedAgent + System-1 (lexical + embeddings + tùy chọn Laya/Vega-U/LayaCandle), tự fallback nhiều provider; thêm --via-gap để chạy qua GAP GraphQL/ApprovalGate
 ./target/release/omni-utility ask 'đếm từ trong: xin chào thế giới'
 ./target/release/omni-utility ask --via-gap --no-daemon 'đếm từ trong: xin chào thế giới'
-./target/release/omni-utility ask --provider ollama-cloud --model gemma4:31b-cloud --fallback openrouter/google/gemini-2.5-flash --out /tmp/out 'tạo qr: https://example.com'
+./target/release/omni-utility ask --provider ollama-cloud --model gemma4:31b-cloud --fast-provider ollama/qwen3:1.7b --fallback openrouter/google/gemini-2.5-flash --out /tmp/out 'tạo qr: https://example.com'
 ./target/release/omni-utility ask --provider openai --base-url https://api.openai.com/v1 --laya-provider laya_serve --laya-url http://127.0.0.1:8000 --laya-model vega --max-turns 6 'lập kế hoạch xử lý pdf'
 
-# System-1 embeddings (embeddinggemma-2:740m / openai_compatible) & Laya decision router (laya_serve/vega, laya_candle offline, jev_lts, gemini_decisions)
+# System-1 embeddings (embeddinggemma-2:740m / openai_compatible) & Laya/Ollama decision router (auto, ollama, laya_serve/vega, laya_candle offline, jev_lts, gemini_decisions)
 ./target/release/omni-utility system1 status
 ./target/release/omni-utility system1 build
-./target/release/omni-utility system1 route 'làm sao chuyển ảnh sang màu xám'
+./target/release/omni-utility system1 discover [--url http://127.0.0.1:11434]
+./target/release/omni-utility system1 probe --provider laya_candle
+./target/release/omni-utility system1 route 'first convert json to yaml and then hash sha256'
 ./target/release/omni-utility system1 decide --provider laya_candle --state 'merge three pdf files' --question 'Pick category' --option pdf='PDF tools' --option text='Text tools'
 
 # GAP v2.0.1: Diagnostics (10 mục), Discovery, Decision, Schema, Approvals, Local Hub UDS (NDJSON + GAPB v1), và MCP stdio

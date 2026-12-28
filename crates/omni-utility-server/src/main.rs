@@ -400,9 +400,11 @@ fn main() -> ExitCode {
 struct AgentStartupTelemetry {
     s1_compiled: bool,
     s1_router: String,
+    s1_decision_provider: String,
     a2a_llm_enabled: bool,
     primary_provider: String,
     primary_model: String,
+    fast_provider: String,
 }
 
 fn non_empty_env(name: &str) -> Option<String> {
@@ -414,37 +416,47 @@ fn non_empty_env(name: &str) -> Option<String> {
 
 fn read_agent_startup_telemetry() -> AgentStartupTelemetry {
     let s1_compiled = cfg!(feature = "s1");
-    let s1_router =
-        non_empty_env("OMNI_UTILITY_S1_DECISION_PROVIDER").unwrap_or_else(|| "disabled".to_owned());
+    let s1_decision_provider = omni_utility_agent::LayaDecisionConfig::from_env()
+        .provider
+        .canonical_name()
+        .to_owned();
+    let s1_router = s1_decision_provider.clone();
     let a2a_llm_enabled = non_empty_env("OMNI_UTILITY_A2A_LLM").is_some_and(|v| v == "1");
-    let (primary_provider, primary_model) =
+    let (primary_provider, primary_model, primary_cfg) =
         match omni_utility_agent::resolve_provider_chain(None, None, None, &[]) {
             Ok(chain) => match chain.into_iter().next() {
                 Some(primary) => {
                     let kind = primary
                         .provider_kind()
-                        .map_or(primary.kind, |k| k.canonical_name().to_owned());
+                        .map_or_else(|_| primary.kind.clone(), |k| k.canonical_name().to_owned());
                     let model = if primary.model.trim().is_empty() {
                         "default".to_owned()
                     } else {
-                        primary.model
+                        primary.model.clone()
                     };
-                    (kind, model)
+                    (kind, model, Some(primary))
                 }
-                None => ("ollama".to_owned(), "gemma4:31b-cloud".to_owned()),
+                None => ("ollama".to_owned(), "gemma4:31b-cloud".to_owned(), None),
             },
             Err(_) => {
                 let fallback_provider = non_empty_env("OMNI_UTILITY_LLM_PROVIDER")
                     .unwrap_or_else(|| "invalid".to_owned());
-                (fallback_provider, "unresolved".to_owned())
+                (fallback_provider, "unresolved".to_owned(), None)
             }
+        };
+    let fast_provider =
+        match omni_utility_agent::resolve_fast_provider(None, None, primary_cfg.as_ref()) {
+            Ok(Some(fp)) => format!("{}/{}", fp.kind, fp.model),
+            _ => "none".to_owned(),
         };
     AgentStartupTelemetry {
         s1_compiled,
         s1_router,
+        s1_decision_provider,
         a2a_llm_enabled,
         primary_provider,
         primary_model,
+        fast_provider,
     }
 }
 
@@ -682,9 +694,11 @@ async fn run_gateway(cli: CliArgs) -> ExitCode {
                     router_provider = ?gw.assembled().config.router.provider,
                     s1_compiled = agent_telemetry.s1_compiled,
                     s1_router = %agent_telemetry.s1_router,
+                    s1_decision_provider = %agent_telemetry.s1_decision_provider,
                     a2a_llm_enabled = agent_telemetry.a2a_llm_enabled,
                     primary_provider = %agent_telemetry.primary_provider,
                     primary_model = %agent_telemetry.primary_model,
+                    fast_provider = %agent_telemetry.fast_provider,
                     local_ipc = ?controller_modes.local_ipc.unix_socket.as_deref().filter(|_| controller_modes.local_ipc.enabled),
                     offline_lan = controller_modes.offline_lan.enabled,
                     simd_tier = ?hw.simd_tier,
@@ -773,9 +787,11 @@ async fn run_gateway(cli: CliArgs) -> ExitCode {
                     router_provider = ?gw.assembled().config.router.provider,
                     s1_compiled = agent_telemetry.s1_compiled,
                     s1_router = %agent_telemetry.s1_router,
+                    s1_decision_provider = %agent_telemetry.s1_decision_provider,
                     a2a_llm_enabled = agent_telemetry.a2a_llm_enabled,
                     primary_provider = %agent_telemetry.primary_provider,
                     primary_model = %agent_telemetry.primary_model,
+                    fast_provider = %agent_telemetry.fast_provider,
                     local_ipc = ?controller_modes.local_ipc.unix_socket.as_deref().filter(|_| controller_modes.local_ipc.enabled),
                     offline_lan = controller_modes.offline_lan.enabled,
                     simd_tier = ?hw.simd_tier,

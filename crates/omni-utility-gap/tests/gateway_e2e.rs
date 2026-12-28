@@ -3437,3 +3437,172 @@ max_len = 73728
 
     server.abort();
 }
+
+#[tokio::test]
+async fn gap_a2a_pre_routed_discovery_filters_net_and_fails_over_fast_tier() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::Mutex;
+
+    use axum::routing::post;
+    use axum::Json;
+    use gap_server::EmbeddedGatewayBuilder;
+    use omni_utility_agent::{clear_fast_tier_cooldown, ProviderConfig, System1, System1Config};
+    use omni_utility_gap::{branch_specs, OmniUtilityA2aTextAgent};
+    use tokio::net::TcpListener;
+
+    clear_fast_tier_cooldown();
+
+    let fast_hits = Arc::new(AtomicUsize::new(0));
+    let fast_app = {
+        let hits = Arc::clone(&fast_hits);
+        axum::Router::new().route(
+            "/api/chat",
+            post(move || {
+                hits.fetch_add(1, Ordering::SeqCst);
+                async {
+                    (
+                        StatusCode::SERVICE_UNAVAILABLE,
+                        Json(json!({ "error": "fast tier temporarily unavailable" })),
+                    )
+                }
+            }),
+        )
+    };
+    let fast_listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let fast_addr = fast_listener.local_addr().unwrap();
+    let fast_srv = tokio::spawn(async move {
+        let _ = axum::serve(fast_listener, fast_app).await;
+    });
+
+    let seen_sys = Arc::new(Mutex::new(String::new()));
+    let strong_app = {
+        let sys_slot = Arc::clone(&seen_sys);
+        axum::Router::new().route(
+            "/api/chat",
+            post(move |Json(body): Json<Value>| {
+                let sys_slot = Arc::clone(&sys_slot);
+                async move {
+                    if let Some(s) = body["messages"][0]["content"].as_str() {
+                        *sys_slot.lock().unwrap() = s.to_owned();
+                    }
+                    Json(json!({
+                        "message": {
+                            "role": "assistant",
+                            "content": "Strong failover handled request"
+                        }
+                    }))
+                }
+            }),
+        )
+    };
+    let strong_listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let strong_addr = strong_listener.local_addr().unwrap();
+    let strong_srv = tokio::spawn(async move {
+        let _ = axum::serve(strong_listener, strong_app).await;
+    });
+
+    let tmp = tempfile::tempdir().unwrap();
+    let cfg_dir = repo_configs_dir();
+    copy_policies_dir(&cfg_dir.join("policies"), &tmp.path().join("policies"));
+    let raw_toml = fs::read_to_string(cfg_dir.join("gap.toml")).unwrap();
+    let state_db = tmp.path().join("state/gap.db");
+    let blob_dir = tmp.path().join("blobs");
+    fs::create_dir_all(state_db.parent().unwrap()).unwrap();
+    let patched = raw_toml
+        .replace(
+            "sqlite_path = \".gap/state.db\"",
+            &format!("sqlite_path = \"{}\"", state_db.display()),
+        )
+        .replace(
+            "blob_dir = \".gap/blobs\"",
+            &format!("blob_dir = \"{}\"", blob_dir.display()),
+        );
+    let toml_path = tmp.path().join("gap.toml");
+    fs::write(&toml_path, patched).unwrap();
+
+    let server_file = ServerFile::load(&toml_path).unwrap();
+    let store = Arc::new(OmniUtilityArtifactStore::new(&blob_dir).unwrap());
+    let redactor = Arc::clone(server_file.secret_redactor());
+    let mut builder = EmbeddedGatewayBuilder::from_server_file(server_file);
+    for spec in branch_specs() {
+        let connector = OmniUtilityBranchConnector::for_module(
+            spec.module,
+            Arc::clone(&store),
+            Arc::clone(&redactor),
+        )
+        .unwrap();
+        builder = builder
+            .with_branch(spec.branch_id, spec.trust, connector)
+            .unwrap();
+    }
+    let a2a_agent = OmniUtilityA2aTextAgent::new(Arc::clone(&store))
+        .with_system1(System1::new(System1Config {
+            enabled: false,
+            ..System1Config::default()
+        }))
+        .with_fast_provider(Some(ProviderConfig::new(
+            "ollama",
+            format!("http://{fast_addr}"),
+            "qwen3:1.7b",
+            None,
+        )))
+        .with_fast_timeout(std::time::Duration::from_secs(2))
+        .with_llm_providers(vec![ProviderConfig::new(
+            "ollama",
+            format!("http://{strong_addr}"),
+            "gemma4:31b-cloud",
+            None,
+        )]);
+    let gw = builder
+        .with_a2a_text_agent(Arc::new(a2a_agent))
+        .build()
+        .await
+        .unwrap();
+    let app = build_omni_utility_http_router(&gw, Arc::clone(&store));
+
+    let req = axum::http::Request::builder()
+        .method("POST")
+        .uri("/a2a")
+        .header("content-type", "application/json")
+        .header("a2a-version", "1.0")
+        .header("x-gap-principal", "test-a2a")
+        .body(axum::body::Body::from(
+            serde_json::to_vec(&json!({
+                "jsonrpc": "2.0",
+                "id": "a2a-fast-failover",
+                "method": "SendMessage",
+                "params": {
+                    "message": {
+                        "messageId": "m-ff-1",
+                        "role": "ROLE_USER",
+                        "parts": [{ "text": "help send http request" }]
+                    }
+                }
+            }))
+            .unwrap(),
+        ))
+        .unwrap();
+    let resp = app.oneshot(req).await.unwrap();
+    assert_eq!(resp.status(), StatusCode::OK);
+    let bytes = axum::body::to_bytes(resp.into_body(), 1024 * 1024)
+        .await
+        .unwrap();
+    let payload: Value = serde_json::from_slice(&bytes).unwrap();
+    let art_data = &payload["result"]["task"]["artifacts"][0]["parts"][0]["data"];
+    assert_eq!(art_data["mode"], "llm", "{payload}");
+    assert_eq!(art_data["tier"], "strong", "{payload}");
+    assert_eq!(fast_hits.load(Ordering::SeqCst), 1);
+    let pre_slugs = art_data["pre_routed_slugs"].as_array().unwrap();
+    assert!(
+        !pre_slugs.iter().any(|s| s == "http-request"),
+        "INV-05 must filter http-request from A2A pre-routed slugs: {pre_slugs:?}"
+    );
+    let sys_prompt = seen_sys.lock().unwrap().clone();
+    assert!(
+        !sys_prompt.contains("slug=`http-request`"),
+        "INV-05 must exclude http-request from A2A system prompt: {sys_prompt}"
+    );
+
+    fast_srv.abort();
+    strong_srv.abort();
+}

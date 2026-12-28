@@ -606,40 +606,7 @@ fn is_loopback_http(endpoint: &str) -> bool {
 }
 
 fn is_valid_s1_decision_provider(raw: &str) -> bool {
-    matches!(
-        raw.trim().to_ascii_lowercase().as_str(),
-        "" | "disabled"
-            | "none"
-            | "off"
-            | "laya_serve"
-            | "laya-serve"
-            | "laya"
-            | "laya_v06"
-            | "laya-v06"
-            | "laya_vega"
-            | "laya-vega"
-            | "vega"
-            | "receptron_laya"
-            | "receptron-laya"
-            | "jev"
-            | "jev_lts"
-            | "jev-lts"
-            | "jev_1_16"
-            | "jev-1-16"
-            | "jev_ltsafe"
-            | "jev-ltsafe"
-            | "gemini_decisions"
-            | "gemini-decisions"
-            | "gemini_decision_2"
-            | "gemini-decision-2"
-            | "gemini_decision_1"
-            | "gemini-decision-1"
-            | "laya_candle"
-            | "laya-candle"
-            | "candle"
-            | "in_process"
-            | "in-process"
-    )
+    LayaDecisionProvider::is_known_str(raw)
 }
 
 fn check_agent_providers() -> DoctorCheck {
@@ -820,7 +787,15 @@ fn check_agent_providers_with(
     let file_fallbacks = providers_file.map_or(0, |f| f.fallbacks.len());
     let fallback_count = env_fallbacks + file_fallbacks;
 
+    let file_s1 = providers_file.and_then(|f| f.system1.as_ref());
     let embed_provider = match non_empty("OMNI_UTILITY_SYSTEM1_PROVIDER")
+        .or_else(|| {
+            file_s1
+                .and_then(|s| s.embedding_provider.as_deref())
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .map(str::to_owned)
+        })
         .map(|v| System1Provider::from_env_str(&v))
         .unwrap_or_default()
     {
@@ -828,9 +803,24 @@ fn check_agent_providers_with(
         System1Provider::OpenAiCompatible => "openai_compatible",
     };
     let embed_model = non_empty("OMNI_UTILITY_SYSTEM1_EMBED_MODEL")
+        .or_else(|| {
+            file_s1
+                .and_then(|s| s.embedding_model.as_deref())
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .map(str::to_owned)
+        })
         .unwrap_or_else(|| "embeddinggemma-2:740m".to_owned());
 
-    let raw_s1_decision = non_empty("OMNI_UTILITY_S1_DECISION_PROVIDER").unwrap_or_default();
+    let raw_s1_decision = non_empty("OMNI_UTILITY_S1_DECISION_PROVIDER")
+        .or_else(|| {
+            file_s1
+                .and_then(|s| s.decision_provider.as_deref())
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .map(str::to_owned)
+        })
+        .unwrap_or_default();
     let s1_provider =
         if !raw_s1_decision.is_empty() && !is_valid_s1_decision_provider(&raw_s1_decision) {
             errors.push(format!(
@@ -842,6 +832,13 @@ fn check_agent_providers_with(
         };
     let s1_model = non_empty("OMNI_UTILITY_LAYA_MODEL")
         .or_else(|| non_empty("OMNI_UTILITY_S1_DECISION_MODEL"))
+        .or_else(|| {
+            file_s1
+                .and_then(|s| s.decision_model.as_deref())
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .map(str::to_owned)
+        })
         .unwrap_or_else(|| {
             let lower = raw_s1_decision.to_ascii_lowercase();
             if matches!(lower.as_str(), "vega" | "laya_vega" | "laya-vega") {
@@ -851,6 +848,17 @@ fn check_agent_providers_with(
             }
         });
 
+    let fast_tier_label = non_empty("OMNI_UTILITY_FAST_PROVIDER")
+        .or_else(|| non_empty("OMNI_UTILITY_FAST_MODEL"))
+        .or_else(|| {
+            providers_file
+                .and_then(|f| f.fast_provider.as_deref())
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .map(str::to_owned)
+        })
+        .unwrap_or_else(|| "none".to_owned());
+
     let a2a_llm_enabled = non_empty("OMNI_UTILITY_A2A_LLM").is_some_and(|v| v == "1");
     let shown_model = if primary_model.is_empty() {
         "unset"
@@ -858,7 +866,7 @@ fn check_agent_providers_with(
         primary_model.as_str()
     };
     let detail = format!(
-        "presets={}, llm={primary_kind_id}/{shown_model}, fallbacks={fallback_count}, embed={embed_provider}/{embed_model}, s1_decision={s1_provider}/{s1_model}, a2a_llm_enabled={a2a_llm_enabled}",
+        "presets={}, llm={primary_kind_id}/{shown_model}, fast_tier={fast_tier_label}, fallbacks={fallback_count}, embed={embed_provider}/{embed_model}, s1_decision={s1_provider}/{s1_model}, a2a_llm_enabled={a2a_llm_enabled}",
         presets.len()
     );
 
@@ -1865,5 +1873,35 @@ api_key_env = "CUSTOM_OPENAI_TOKEN"
             .find(|c| c.id == "router.s1")
             .expect("router.s1 check");
         assert_eq!(spoof_check.status, CheckStatus::Warn, "{spoof_check:?}");
+
+        // `ollama` and `auto` decision providers and `fast_provider` validate cleanly.
+        let file_with_s1_and_fast = omni_utility_agent::providers::parse_providers_file(
+            r#"
+default_provider = "ollama"
+fast_provider = "ollama/qwen3:1.7b"
+[system1]
+decision_provider = "auto"
+"#,
+            "toml",
+        )
+        .expect("parse providers TOML with [system1] + fast_provider");
+        let check_auto = check_agent_providers_with(|_| None, Some(&file_with_s1_and_fast), None);
+        assert_eq!(check_auto.status, CheckStatus::Pass, "{check_auto:?}");
+        assert!(check_auto.detail.contains("s1_decision=auto/default"));
+        assert!(check_auto.detail.contains("fast_tier=ollama/qwen3:1.7b"));
+
+        let check_ollama_s1 = check_agent_providers_with(
+            |k| (k == "OMNI_UTILITY_S1_DECISION_PROVIDER").then(|| "ollama".to_owned()),
+            None,
+            None,
+        );
+        assert_eq!(
+            check_ollama_s1.status,
+            CheckStatus::Pass,
+            "{check_ollama_s1:?}"
+        );
+        assert!(check_ollama_s1
+            .detail
+            .contains("s1_decision=ollama/default"));
     }
 }

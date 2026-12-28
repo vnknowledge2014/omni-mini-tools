@@ -1943,3 +1943,121 @@ fn cli_system1_decide_laya_candle_offline_roundtrip() {
         "confidence out of range: {conf}"
     );
 }
+
+#[test]
+fn cli_system1_discover_probe_and_ask_fast_provider_failover() {
+    let home = TempDir::new("s1-discover-probe-fast");
+
+    // 1. `system1 discover` against mock Ollama `/api/tags`.
+    let mock_ollama_tags = spawn_mock_cli_http(|_, path, _| {
+        assert_eq!(path, "/api/tags");
+        (
+            200,
+            serde_json::json!({
+                "models": [
+                    {"name": "gemma4:31b-cloud", "size": 320, "capabilities": ["completion"]},
+                    {"name": "kev:0.8b-q8_0", "size": 800, "capabilities": ["decision"]},
+                    {"name": "laya:322m-multilingual-bf16", "size": 600, "capabilities": ["decision"]}
+                ]
+            }),
+        )
+    });
+    let disc = Command::new(omni_utility_bin())
+        .args(["system1", "discover", "--url", &mock_ollama_tags.base_url])
+        .env("HOME", home.path())
+        .output()
+        .expect("run system1 discover");
+    assert!(
+        disc.status.success(),
+        "system1 discover failed: stderr={}",
+        String::from_utf8_lossy(&disc.stderr)
+    );
+    let disc_json: serde_json::Value =
+        serde_json::from_slice(&disc.stdout).expect("valid discover JSON");
+    assert_eq!(disc_json["count"], 2, "{disc_json}");
+    assert_eq!(
+        disc_json["models"][0]["name"],
+        "laya:322m-multilingual-bf16"
+    );
+
+    // 2. `system1 probe --provider laya_candle`.
+    let probe = Command::new(omni_utility_bin())
+        .args(["system1", "probe", "--provider", "laya_candle"])
+        .env("HOME", home.path())
+        .output()
+        .expect("run system1 probe");
+    assert!(
+        probe.status.success(),
+        "system1 probe failed: stderr={}",
+        String::from_utf8_lossy(&probe.stderr)
+    );
+    let probe_json: serde_json::Value =
+        serde_json::from_slice(&probe.stdout).expect("valid probe JSON");
+    assert_eq!(probe_json["ok"], true, "{probe_json}");
+    assert_eq!(probe_json["backend"], "laya_candle", "{probe_json}");
+
+    // 3. `ask --fast-provider` failover to strong primary when fast tier returns 503.
+    let failing_fast = spawn_mock_cli_http(|_, path, _| {
+        assert_eq!(path, "/api/chat");
+        (503, serde_json::json!({"error": "fast unavailable"}))
+    });
+    let strong_primary = spawn_mock_cli_http(|_, path, body| {
+        assert_eq!(path, "/api/chat");
+        let sys = body["messages"][0]["content"].as_str().unwrap_or("");
+        assert!(
+            sys.contains("[OMNI_RELEVANT_TOOLS"),
+            "expected pre-routed discovery block in system prompt, got: {sys}"
+        );
+        (
+            200,
+            serde_json::json!({
+                "message": {
+                    "role": "assistant",
+                    "content": "Strong primary answered after fast failover"
+                }
+            }),
+        )
+    });
+    let ask_out = Command::new(omni_utility_bin())
+        .args([
+            "ask",
+            "--provider",
+            "ollama/gemma4:31b-cloud",
+            "--base-url",
+            &strong_primary.base_url,
+            "--fast-provider",
+            "ollama/qwen3:1.7b",
+            "help me pick a tool to merge two documents",
+        ])
+        .env("HOME", home.path())
+        .env_remove("OMNI_UTILITY_PROVIDERS_FILE")
+        .env("OMNI_UTILITY_SYSTEM1_EMBED", "0")
+        .env("OMNI_UTILITY_OLLAMA_URL", &failing_fast.base_url)
+        .output()
+        .expect("run ask --fast-provider");
+    assert!(
+        ask_out.status.success(),
+        "ask --fast-provider failed: stdout={} stderr={}",
+        String::from_utf8_lossy(&ask_out.stdout),
+        String::from_utf8_lossy(&ask_out.stderr)
+    );
+    let ask_json: serde_json::Value =
+        serde_json::from_slice(&ask_out.stdout).expect("valid ask JSON");
+    assert_eq!(ask_json["tier"], "strong", "{ask_json}");
+    assert_eq!(
+        ask_json["answer"], "Strong primary answered after fast failover",
+        "{ask_json}"
+    );
+    assert!(
+        ask_json["fallback_errors"]
+            .as_array()
+            .is_some_and(|a| !a.is_empty()),
+        "{ask_json}"
+    );
+    assert!(
+        ask_json["pre_routed_slugs"]
+            .as_array()
+            .is_some_and(|a| !a.is_empty()),
+        "{ask_json}"
+    );
+}

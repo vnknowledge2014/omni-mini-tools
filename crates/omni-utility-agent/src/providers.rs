@@ -782,12 +782,66 @@ pub struct ProviderEntry {
     pub api_version: Option<String>,
 }
 
+/// Default timeout (in seconds) for an optional fast-tier LLM attempt before failing over.
+pub const DEFAULT_FAST_TIER_TIMEOUT_SECS: u64 = 18;
+
+/// Optional `[system1]` section in `providers.toml` / `providers.yaml`.
+///
+/// Environment variables (`OMNI_UTILITY_SYSTEM1_*`, `OMNI_UTILITY_S1_DECISION_*`,
+/// `OMNI_UTILITY_LAYA_*`) always take precedence over file values.
+/// Plaintext `api_key` entries inside `[system1]` are rejected.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct System1FileConfig {
+    /// Embedding wire provider (`"ollama"` | `"openai_compatible"`).
+    #[serde(default)]
+    pub embedding_provider: Option<String>,
+    /// Embedding base URL.
+    #[serde(default)]
+    pub embedding_base_url: Option<String>,
+    /// Embedding model name.
+    #[serde(default)]
+    pub embedding_model: Option<String>,
+    /// Lexical confidence threshold below which embeddings/S1 run.
+    #[serde(default)]
+    pub embedding_threshold: Option<f64>,
+    /// Batch size for building the tool embedding cache.
+    #[serde(default)]
+    pub embedding_batch_size: Option<usize>,
+    /// Decision router provider (`"disabled"`, `"auto"`, `"ollama"`, `"laya_serve"`, `"receptron_laya"`, `"jev"`, `"jev_lts"`, `"gemini_decisions"`, `"gemini_decision_1"`, `"laya_candle"`).
+    #[serde(default)]
+    pub decision_provider: Option<String>,
+    /// Decision router endpoint URL.
+    #[serde(default)]
+    pub decision_endpoint: Option<String>,
+    /// Decision router model override.
+    #[serde(default)]
+    pub decision_model: Option<String>,
+    /// Optional server-side conformal abstention threshold in `[0.0, 1.0]`.
+    #[serde(default)]
+    pub decision_min_confidence: Option<f64>,
+    /// Optional server-side token budget override (`64..=131_072`).
+    #[serde(default)]
+    pub decision_max_len: Option<usize>,
+    /// Decision request timeout in milliseconds.
+    #[serde(default)]
+    pub decision_timeout_ms: Option<u64>,
+}
+
 /// Parsed `providers.toml` / `providers.yaml` file.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct AgentProvidersFile {
     /// Default provider name or spec (e.g. `"litellm"` or `"openrouter/google/gemini-2.5-flash"`).
     #[serde(default)]
     pub default_provider: Option<String>,
+    /// Optional fast-tier provider spec (e.g. `"ollama/qwen3:1.7b"`) tried before the strong primary.
+    #[serde(default)]
+    pub fast_provider: Option<String>,
+    /// Timeout in seconds for fast-tier LLM attempts before failing over (default `18`, clamped `2..=120`).
+    #[serde(default)]
+    pub fast_timeout_secs: Option<u64>,
+    /// Optional `[system1]` embedding and decision router defaults.
+    #[serde(default)]
+    pub system1: Option<System1FileConfig>,
     /// Ordered fallback provider specs tried when the primary fails.
     #[serde(default)]
     pub fallbacks: Vec<String>,
@@ -818,6 +872,17 @@ fn reject_plaintext_secret_toml(value: &toml::Value) -> Result<(), String> {
             }
         }
     }
+    if let Some(s1) = value.get("system1").and_then(toml::Value::as_table) {
+        if s1.contains_key("api_key")
+            || s1.contains_key("decision_api_key")
+            || s1.contains_key("embedding_api_key")
+        {
+            return Err(
+                "section `[system1]` must not contain a plaintext `api_key`; use `OMNI_UTILITY_LAYA_API_KEY` or `OMNI_UTILITY_SYSTEM1_API_KEY` instead"
+                    .to_owned(),
+            );
+        }
+    }
     Ok(())
 }
 
@@ -834,6 +899,16 @@ fn reject_plaintext_secret_yaml(value: &serde_yaml::Value) -> Result<(), String>
                         "provider `{label}` must not contain a plaintext `api_key`; use `api_key_env` instead"
                     ));
                 }
+            }
+        }
+    }
+    if let Some(s1) = value.get("system1").and_then(serde_yaml::Value::as_mapping) {
+        for key in ["api_key", "decision_api_key", "embedding_api_key"] {
+            if s1.contains_key(serde_yaml::Value::String(key.to_owned())) {
+                return Err(
+                    "section `[system1]` must not contain a plaintext `api_key`; use `OMNI_UTILITY_LAYA_API_KEY` or `OMNI_UTILITY_SYSTEM1_API_KEY` instead"
+                        .to_owned(),
+                );
             }
         }
     }
@@ -1081,6 +1156,128 @@ pub fn resolve_provider_chain(
     }
 
     Ok(chain)
+}
+
+/// Resolve the fast-tier LLM timeout in seconds (`OMNI_UTILITY_FAST_TIMEOUT_SECS` ->
+/// `providers.toml` `fast_timeout_secs` -> [`DEFAULT_FAST_TIER_TIMEOUT_SECS`]), clamped to `2..=120`.
+#[must_use]
+pub fn resolve_fast_timeout_secs() -> u64 {
+    if let Some(secs) = non_empty_env("OMNI_UTILITY_FAST_TIMEOUT_SECS")
+        .and_then(|v| v.parse::<u64>().ok())
+        .filter(|&v| v > 0)
+    {
+        return secs.clamp(2, 120);
+    }
+    if let Ok(Some(file)) = load_providers_file(None) {
+        if let Some(secs) = file.fast_timeout_secs.filter(|&v| v > 0) {
+            return secs.clamp(2, 120);
+        }
+    }
+    DEFAULT_FAST_TIER_TIMEOUT_SECS
+}
+
+fn canonical_provider_key(c: &ProviderConfig) -> (String, String, String) {
+    let canon = c
+        .provider_kind()
+        .map_or_else(|_| c.kind.clone(), |k| k.canonical_name().to_owned());
+    (
+        canon,
+        c.base_url.trim_end_matches('/').to_owned(),
+        c.model.clone(),
+    )
+}
+
+fn looks_like_local_ollama_model(model: &str) -> bool {
+    let lower = model.trim().to_ascii_lowercase();
+    if lower.is_empty() || lower.contains(":cloud") || lower.contains("-cloud") {
+        return false;
+    }
+    if let Some((prefix, _)) = lower.split_once('/') {
+        matches!(prefix, "ollama" | "ollama-local" | "ollama_local")
+    } else {
+        true
+    }
+}
+
+/// Resolve an optional fast-tier LLM provider with credential isolation.
+///
+/// Precedence:
+/// 1. CLI `--fast-provider` / `--fast-model`
+/// 2. Env `OMNI_UTILITY_FAST_PROVIDER` / `OMNI_UTILITY_FAST_MODEL`
+/// 3. `providers.toml` `fast_provider`
+///
+/// When only a local Ollama fast model is specified (no explicit provider), routes strictly to
+/// `http://127.0.0.1:11434` with `api_key: None` so cloud credentials are never forwarded locally.
+pub fn resolve_fast_provider(
+    cli_fast_provider: Option<&str>,
+    cli_fast_model: Option<&str>,
+    primary: Option<&ProviderConfig>,
+) -> Result<Option<ProviderConfig>, String> {
+    let file = load_providers_file(None)?;
+    let explicit_spec = cli_fast_provider
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_owned)
+        .or_else(|| non_empty_env("OMNI_UTILITY_FAST_PROVIDER"))
+        .or_else(|| {
+            file.as_ref()
+                .and_then(|f| f.fast_provider.as_deref())
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .map(str::to_owned)
+        });
+    let model_override = cli_fast_model
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_owned)
+        .or_else(|| non_empty_env("OMNI_UTILITY_FAST_MODEL"));
+    let base_url_override = non_empty_env("OMNI_UTILITY_FAST_BASE_URL");
+
+    let mut cfg = if let Some(spec) = explicit_spec {
+        let mut c = resolve_single_spec(&spec, file.as_ref())?;
+        if let Some(m) = model_override {
+            c.model = m;
+        }
+        c
+    } else if let Some(raw_model) = model_override {
+        if looks_like_local_ollama_model(&raw_model) {
+            let trimmed_model = raw_model
+                .strip_prefix("ollama/")
+                .or_else(|| raw_model.strip_prefix("ollama-local/"))
+                .or_else(|| raw_model.strip_prefix("ollama_local/"))
+                .unwrap_or(&raw_model)
+                .to_owned();
+            // Credential isolation: never forward a cloud primary API key to local Ollama.
+            ProviderConfig::new(
+                ProviderKind::OllamaLocal.canonical_name(),
+                "http://127.0.0.1:11434",
+                trimmed_model,
+                None,
+            )
+        } else if let Some(p) = primary {
+            let mut c = p.clone();
+            c.model = raw_model;
+            c
+        } else {
+            let mut c = resolve_single_spec("ollama", file.as_ref())?;
+            c.model = raw_model;
+            c
+        }
+    } else {
+        return Ok(None);
+    };
+
+    if let Some(u) = base_url_override {
+        cfg.base_url = u;
+    }
+
+    if let Some(p) = primary {
+        if canonical_provider_key(&cfg) == canonical_provider_key(p) {
+            return Ok(None);
+        }
+    }
+
+    Ok(Some(cfg))
 }
 
 /// One assistant turn.
@@ -2450,5 +2647,80 @@ cf-aig-authorization = "Bearer ${OMNI_TEST_UNSET_CF_AIG_TOKEN_999}"
             "header referencing unset env var must be omitted, got {:?}",
             chain[0].extra_headers
         );
+    }
+
+    #[test]
+    fn system1_file_config_rejects_plaintext_and_fast_tier_isolates_cloud_key() {
+        let bad = r#"
+default_provider = "ollama"
+[system1]
+decision_provider = "ollama"
+api_key = "sk-should-be-rejected"
+"#;
+        assert!(
+            parse_providers_file(bad, "toml").is_err(),
+            "plaintext api_key inside [system1] must be rejected"
+        );
+        let bad_yaml = "system1:\n  decision_api_key: secret\n";
+        assert!(
+            parse_providers_file(bad_yaml, "yaml").is_err(),
+            "plaintext decision_api_key inside YAML system1 must be rejected"
+        );
+
+        let good = r#"
+default_provider = "openai"
+fast_provider = "ollama/qwen3:1.7b"
+fast_timeout_secs = 12
+[system1]
+embedding_provider = "ollama"
+embedding_model = "embeddinggemma-2:740m"
+decision_provider = "auto"
+decision_endpoint = "http://127.0.0.1:11434"
+decision_min_confidence = 0.72
+decision_timeout_ms = 1800
+"#;
+        let parsed = parse_providers_file(good, "toml").expect("valid providers TOML");
+        assert_eq!(parsed.fast_provider.as_deref(), Some("ollama/qwen3:1.7b"));
+        assert_eq!(parsed.fast_timeout_secs, Some(12));
+        let s1 = parsed.system1.expect("[system1] parsed");
+        assert_eq!(s1.decision_provider.as_deref(), Some("auto"));
+        assert_eq!(s1.decision_timeout_ms, Some(1800));
+
+        // Credential isolation: local fast model specified without provider never inherits cloud key.
+        let _guard = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let prev_file = std::env::var_os("OMNI_UTILITY_PROVIDERS_FILE");
+        let prev_fp = std::env::var_os("OMNI_UTILITY_FAST_PROVIDER");
+        let prev_fm = std::env::var_os("OMNI_UTILITY_FAST_MODEL");
+        std::env::remove_var("OMNI_UTILITY_PROVIDERS_FILE");
+        std::env::remove_var("OMNI_UTILITY_FAST_PROVIDER");
+        std::env::remove_var("OMNI_UTILITY_FAST_MODEL");
+        let primary = ProviderConfig::new(
+            "openai",
+            "https://api.openai.com/v1",
+            "gpt-4.1-mini",
+            Some("sk-cloud-secret-never-send-local".to_owned()),
+        );
+        let fast = resolve_fast_provider(None, Some("qwen3:1.7b"), Some(&primary))
+            .expect("resolve fast")
+            .expect("fast config present");
+        assert_eq!(fast.kind, "ollama");
+        assert_eq!(fast.base_url, "http://127.0.0.1:11434");
+        assert_eq!(fast.model, "qwen3:1.7b");
+        assert!(fast.api_key.is_none());
+
+        // Same config as primary returns None.
+        let same = resolve_fast_provider(Some("openai"), Some("gpt-4.1-mini"), Some(&primary))
+            .expect("resolve same");
+        assert!(same.is_none());
+
+        if let Some(v) = prev_file {
+            std::env::set_var("OMNI_UTILITY_PROVIDERS_FILE", v);
+        }
+        if let Some(v) = prev_fp {
+            std::env::set_var("OMNI_UTILITY_FAST_PROVIDER", v);
+        }
+        if let Some(v) = prev_fm {
+            std::env::set_var("OMNI_UTILITY_FAST_MODEL", v);
+        }
     }
 }

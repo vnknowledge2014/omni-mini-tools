@@ -1,6 +1,6 @@
 # Ollama local/cloud + System-1
 
-Cập nhật: 2026-12-15.
+Cập nhật: 2026-12-27 (tham khảo kiến trúc System-1 + LLM Agent của Omni Music: thêm `auto`/`ollama` `/api/tags` discovery, dual-tier `fast_provider` + circuit breaker 5m, complexity pre-gate, required-input guard, `[OMNI_RELEVANT_TOOLS]` pre-routed discovery `INV-05`, `compact_tool_output`, duplicate-failure guard, `system1 discover`/`probe`, và siết conformal abstention).
 
 ## Model
 
@@ -60,9 +60,20 @@ omni-utility ask --out /tmp/out 'tạo qr: https://example.com'
 
 ```bash
 omni-utility system1 status
-omni-utility system1 build      # 521 tool, batch theo OMNI_UTILITY_SYSTEM1_BATCH_SIZE (mặc định 1)
+omni-utility system1 build      # 522 tool, batch theo OMNI_UTILITY_SYSTEM1_BATCH_SIZE (mặc định 1)
+omni-utility system1 discover [--url http://127.0.0.1:11434]
+omni-utility system1 probe --provider laya_candle
 omni-utility system1 route '...'
+omni-utility ask --provider ollama-cloud --fast-provider ollama/qwen3:1.7b '...'
 ```
+
+## Tích hợp tăng tốc System-1 + LLM Agent (tham khảo Omni Music, 2026-12-27)
+
+- **Native Ollama decision discovery (`laya.rs`)**: `LayaDecisionProvider::{Ollama, Auto}` + `discover_ollama_decision_models()` dò `/api/tags` (chỉ HTTPS hoặc loopback HTTP `no_proxy()`, cache 30s), lọc `capabilities: ["decision"]`, ưu tiên `laya:* < kev:* < d3:* < tev1:* < :cloud`.
+- **Selective routing & conformal guards (`laya.rs`)**: `NEEDS_LLM_ESCALATION_THRESHOLD = 0.50`, `S1_MIN_TOP2_MARGIN = 0.25`, từ chối trực tiếp khi `abstain`, `low_confidence`, `route=review`, hoặc `prediction_set.len() > 1` (bỏ qua `unbound` theo `ADR-054`). Bổ sung `rerank_candidates()` (`Score` batch `c0..c11`) và `probe_live()`.
+- **Complexity pre-gate & required-input guard (`system1.rs`)**: `is_complex_for_system1_fast_path()` tách prefix lệnh ngắn trước `:` không phải URL (nên `"đếm từ trong: <đoạn dài>"` vẫn đi fast path), đẩy ngay query nhiều bước/điều kiện/anaphora sang LLM; `can_execute_direct_fast_path()` tránh gọi tool thiếu tham số cấu trúc bắt buộc (`files`, `file_base64`, `password`, ...).
+- **Pre-Routed Discovery `[OMNI_RELEVANT_TOOLS]` (`system1.rs` + `runner.rs` + `a2a.rs` + `cli`)**: chèn top-5 tool (lọc `http-request` khi `allow_network_tools = false` theo `INV-05`, tái sử dụng xác suất Laya hoặc `semantic_hits` không gọi trùng) **sau** system prompt tĩnh để tối ưu KV/prompt cache và giảm turn `search`/`describe`.
+- **Dual-tier fast LLM + circuit breaker & compaction (`providers.rs` + `runner.rs`)**: đọc `[system1]`, `fast_provider`, `fast_timeout_secs` từ `providers.toml` (từ chối plaintext `api_key`, cách ly API key cloud khi fast model là Ollama local); timeout mặc định `18s` -> cooldown `300s` rồi failover sang model mạnh; `compact_tool_output()` (giới hạn `12_000` ký tự) và guard `DUPLICATE_FAILED_CALL`.
 
 Env:
 

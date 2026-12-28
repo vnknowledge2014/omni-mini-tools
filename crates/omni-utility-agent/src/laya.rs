@@ -10,8 +10,8 @@
 use std::collections::{BTreeMap, HashSet};
 use std::fmt;
 use std::net::{IpAddr, ToSocketAddrs};
-use std::sync::{Arc, LazyLock};
-use std::time::Duration;
+use std::sync::{Arc, LazyLock, Mutex};
+use std::time::{Duration, Instant};
 
 use gap_core::error::{ErrorCode, GapError, GapResult};
 use gap_core::secret::SecretString;
@@ -30,6 +30,12 @@ use crate::is_loopback_url;
 /// Special option key injected into `"tool_select"` so the decision model can escalate directly.
 pub const ESCALATE_LLM_KEY: &str = "__escalate_llm__";
 
+/// Default base URL for native Ollama decision models and `auto` discovery.
+pub const DEFAULT_OLLAMA_DECISION_ENDPOINT: &str = "http://127.0.0.1:11434";
+
+/// Default native Ollama decision model identifier when none is specified.
+pub const DEFAULT_OLLAMA_DECISION_MODEL: &str = "laya:322m-multilingual-bf16";
+
 /// Default base URL for `laya-serve` and `@receptron/laya`.
 pub const DEFAULT_LAYA_SERVE_ENDPOINT: &str = "http://127.0.0.1:8000";
 
@@ -43,13 +49,267 @@ pub const DEFAULT_GEMINI_ENDPOINT: &str = "https://generativelanguage.googleapis
 pub const DEFAULT_LAYA_TIMEOUT_MS: u64 = 2_500;
 
 /// Probability threshold on `"needs_llm"` at or above which routing escalates to the LLM.
-pub const NEEDS_LLM_ESCALATION_THRESHOLD: f64 = 0.65;
+pub const NEEDS_LLM_ESCALATION_THRESHOLD: f64 = 0.50;
+
+/// Minimum probability gap `p1 - p2` required to trust a System-1 `Choice` head.
+pub const S1_MIN_TOP2_MARGIN: f64 = 0.25;
 
 const MAX_HTTPS_RESPONSE_BYTES: usize = 2 * 1024 * 1024;
 const MAX_OPTION_DESC_CHARS: usize = 200;
+const OLLAMA_DISCOVERY_CACHE_TTL: Duration = Duration::from_secs(30);
+
+type OllamaDiscoveryCacheEntry = (String, Instant, Vec<OllamaDecisionModelInfo>);
+static OLLAMA_DISCOVERY_CACHE: LazyLock<Mutex<Option<OllamaDiscoveryCacheEntry>>> =
+    LazyLock::new(|| Mutex::new(None));
 
 static CANDLE_DEFAULT: LazyLock<LayaCandle> =
     LazyLock::new(|| LayaCandle::calibrated_default(Precision::F32));
+
+/// Metadata for a `capabilities: ["decision"]` model installed on Ollama (`/api/tags`).
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct OllamaDecisionModelInfo {
+    /// Full Ollama model tag (e.g. `"laya:322m-multilingual-bf16"`).
+    pub name: String,
+    /// Optional model family reported under `details.family`.
+    pub family: Option<String>,
+    /// Optional model size in bytes.
+    pub size_bytes: Option<u64>,
+    /// Model capabilities reported by Ollama.
+    pub capabilities: Vec<String>,
+}
+
+/// Normalize an Ollama base URL by stripping trailing `/api/tags`, `/v1/systemone`,
+/// `/systemone`, `/systemOne`, or `/v1`.
+#[must_use]
+pub fn normalize_ollama_base_url(raw: &str) -> String {
+    let mut trimmed = raw.trim().trim_end_matches('/').to_owned();
+    for suffix in [
+        "/api/tags",
+        "/v1/systemone",
+        "/systemone",
+        "/systemOne",
+        "/v1",
+    ] {
+        if let Some(stripped) = trimmed.strip_suffix(suffix) {
+            trimmed = stripped.trim_end_matches('/').to_owned();
+            break;
+        }
+    }
+    trimmed
+}
+
+fn ollama_decision_priority(info: &OllamaDecisionModelInfo) -> (u8, u64, &str) {
+    let lower = info.name.to_ascii_lowercase();
+    let is_cloud = lower.ends_with(":cloud");
+    let family_rank = if is_cloud {
+        5
+    } else if lower.starts_with("laya:") || lower == "laya" {
+        0
+    } else if lower.starts_with("kev:") || lower == "kev" {
+        1
+    } else if lower.starts_with("d3:") || lower == "d3" {
+        2
+    } else if lower.starts_with("tev1:") || lower == "tev1" {
+        3
+    } else {
+        4
+    };
+    (
+        family_rank,
+        info.size_bytes.unwrap_or(u64::MAX),
+        info.name.as_str(),
+    )
+}
+
+/// Parse Ollama `/api/tags` JSON and extract installed `capabilities: ["decision"]` models
+/// sorted by readiness priority (`laya:*` < `kev:*` < `d3:*` < `tev1:*` < other local < `:cloud`).
+pub fn parse_ollama_tags_decision_models(
+    raw_json: &str,
+) -> Result<Vec<OllamaDecisionModelInfo>, String> {
+    let parsed: Value = serde_json::from_str(raw_json)
+        .map_err(|e| format!("invalid Ollama /api/tags JSON: {e}"))?;
+    let models = parsed
+        .get("models")
+        .and_then(Value::as_array)
+        .ok_or_else(|| "Ollama /api/tags response missing `models` array".to_owned())?;
+
+    let mut out = Vec::new();
+    for entry in models {
+        let Some(name) = entry
+            .get("name")
+            .or_else(|| entry.get("model"))
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+        else {
+            continue;
+        };
+        let caps: Vec<String> = entry
+            .get("capabilities")
+            .and_then(Value::as_array)
+            .map(|arr| {
+                arr.iter()
+                    .filter_map(Value::as_str)
+                    .map(str::to_owned)
+                    .collect()
+            })
+            .unwrap_or_default();
+
+        let lower_name = name.to_ascii_lowercase();
+        let has_decision_cap = if !caps.is_empty() {
+            caps.iter().any(|c| c.eq_ignore_ascii_case("decision"))
+        } else {
+            lower_name.starts_with("laya:")
+                || lower_name.starts_with("kev:")
+                || lower_name.starts_with("d3:")
+                || lower_name.starts_with("tev1:")
+                || lower_name.starts_with("jev:")
+        };
+        if !has_decision_cap {
+            continue;
+        }
+
+        let family = entry
+            .get("details")
+            .and_then(|d| d.get("family"))
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(str::to_owned);
+        let size_bytes = entry.get("size").and_then(Value::as_u64);
+        out.push(OllamaDecisionModelInfo {
+            name: name.to_owned(),
+            family,
+            size_bytes,
+            capabilities: caps,
+        });
+    }
+
+    out.sort_by(|a, b| ollama_decision_priority(a).cmp(&ollama_decision_priority(b)));
+    Ok(out)
+}
+
+/// Probe an Ollama endpoint (`/api/tags`) and return installed `decision` models sorted by priority.
+///
+/// Uses a dedicated `current_thread` Tokio runtime on a helper thread so it works cleanly both
+/// inside and outside an active Tokio runtime without adding `reqwest/blocking`.
+/// Non-HTTPS non-loopback endpoints are rejected fail-closed.
+pub fn discover_ollama_decision_models(
+    base_url: &str,
+    timeout: Duration,
+) -> Result<Vec<OllamaDecisionModelInfo>, String> {
+    let base = normalize_ollama_base_url(base_url);
+    if base.is_empty() {
+        return Err("Ollama base URL is empty".to_owned());
+    }
+    let parsed_url =
+        reqwest::Url::parse(&base).map_err(|e| format!("invalid Ollama base URL `{base}`: {e}"))?;
+    let is_loopback = is_loopback_url(&base);
+    match parsed_url.scheme() {
+        "https" => {}
+        "http" if is_loopback => {}
+        other => {
+            return Err(format!(
+                "refusing Ollama discovery over insecure scheme `{other}` for non-loopback host"
+            ));
+        }
+    }
+    let tags_url = format!("{base}/api/tags");
+    let timeout = timeout.max(Duration::from_millis(200));
+
+    let body = std::thread::spawn(move || -> Result<String, String> {
+        let rt = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .map_err(|e| format!("failed to build discovery runtime: {e}"))?;
+        rt.block_on(async move {
+            let mut builder = reqwest::Client::builder().timeout(timeout);
+            if is_loopback {
+                builder = builder.no_proxy();
+            }
+            let client = builder
+                .build()
+                .map_err(|e| format!("failed to build HTTP client: {e}"))?;
+            let resp = client
+                .get(&tags_url)
+                .send()
+                .await
+                .map_err(|e| format!("Ollama /api/tags request failed: {e}"))?;
+            if !resp.status().is_success() {
+                return Err(format!("Ollama /api/tags returned HTTP {}", resp.status()));
+            }
+            resp.text()
+                .await
+                .map_err(|e| format!("failed to read Ollama /api/tags body: {e}"))
+        })
+    })
+    .join()
+    .map_err(|_| "Ollama discovery worker panicked".to_owned())??;
+
+    parse_ollama_tags_decision_models(&body)
+}
+
+fn resolve_auto_ollama_model(endpoint: &str, timeout: Duration) -> Result<String, String> {
+    let base = normalize_ollama_base_url(endpoint);
+    if base.is_empty() {
+        return Err("Ollama auto-discovery endpoint is empty".to_owned());
+    }
+    {
+        let guard = OLLAMA_DISCOVERY_CACHE
+            .lock()
+            .unwrap_or_else(|p| p.into_inner());
+        if let Some((cached_base, cached_at, models)) = guard.as_ref() {
+            if cached_base == &base && cached_at.elapsed() < OLLAMA_DISCOVERY_CACHE_TTL {
+                return models
+                    .first()
+                    .map(|m| m.name.clone())
+                    .ok_or_else(|| "no local Ollama decision model discovered".to_owned());
+            }
+        }
+    }
+    let models = discover_ollama_decision_models(&base, timeout)?;
+    let chosen = models.first().map(|m| m.name.clone());
+    {
+        let mut guard = OLLAMA_DISCOVERY_CACHE
+            .lock()
+            .unwrap_or_else(|p| p.into_inner());
+        *guard = Some((base, Instant::now(), models));
+    }
+    chosen.ok_or_else(|| "no local Ollama decision model discovered".to_owned())
+}
+
+/// Compute the probability margin `p1 - p2` between the top two finite probabilities in a `Choice` head.
+#[must_use]
+pub fn compute_top2_margin(probabilities: &[(String, f32)]) -> Option<f64> {
+    let mut vals: Vec<f32> = probabilities
+        .iter()
+        .map(|(_, p)| *p)
+        .filter(|p| p.is_finite())
+        .collect();
+    if vals.len() < 2 {
+        return None;
+    }
+    vals.sort_by(|a, b| b.total_cmp(a));
+    Some(f64::from((vals[0] - vals[1]).clamp(0.0, 1.0)))
+}
+
+fn is_conformal_abstained(meta: Option<&AnswerCalibratedMeta>, is_primary_choice: bool) -> bool {
+    let Some(m) = meta else {
+        return false;
+    };
+    if m.abstain == Some(true)
+        || m.low_confidence == Some(true)
+        || m.route.as_deref() == Some("review")
+        || m.abstention.as_deref() == Some("abstained")
+    {
+        return true;
+    }
+    // Intentionally ignore `m.unbound` per ADR-054.
+    if is_primary_choice && m.prediction_set.len() > 1 {
+        return true;
+    }
+    false
+}
 
 /// Supported System-1 decision backends backed by `gap-s1`.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -58,6 +318,10 @@ pub enum LayaDecisionProvider {
     /// Disable System-1 decision model calls (default).
     #[default]
     Disabled,
+    /// Auto-discover local Ollama `capabilities: ["decision"]` models (`POST /v1/systemone`).
+    Auto,
+    /// Native Ollama decision model (`POST /v1/systemone`, e.g. `laya:322m-multilingual-bf16`).
+    Ollama,
     /// Official `laya-serve` (`v0.6.0` / `Vega-U`, `POST /v1/systemone`).
     LayaServe,
     /// `@receptron/laya` ONNX HTTP bridge (`POST /systemOne`).
@@ -75,10 +339,55 @@ pub enum LayaDecisionProvider {
 }
 
 impl LayaDecisionProvider {
+    /// Return `true` when `raw` is a recognized provider name or alias (including empty/disabled).
+    #[must_use]
+    pub fn is_known_str(raw: &str) -> bool {
+        matches!(
+            raw.trim().to_ascii_lowercase().as_str(),
+            "" | "disabled"
+                | "none"
+                | "off"
+                | "auto"
+                | "ollama"
+                | "ollama_decision"
+                | "ollama-decision"
+                | "laya_serve"
+                | "laya-serve"
+                | "laya"
+                | "laya_v06"
+                | "laya-v06"
+                | "laya_vega"
+                | "laya-vega"
+                | "vega"
+                | "receptron_laya"
+                | "receptron-laya"
+                | "jev"
+                | "jev_lts"
+                | "jev-lts"
+                | "jev_1_16"
+                | "jev-1-16"
+                | "jev_ltsafe"
+                | "jev-ltsafe"
+                | "gemini_decisions"
+                | "gemini-decisions"
+                | "gemini_decision_2"
+                | "gemini-decision-2"
+                | "gemini_decision_1"
+                | "gemini-decision-1"
+                | "laya_candle"
+                | "laya-candle"
+                | "candle"
+                | "in_process"
+                | "in-process"
+        )
+    }
+
     /// Parse a provider name or alias from configuration or environment.
     #[must_use]
     pub fn parse(raw: &str) -> Self {
         match raw.trim().to_ascii_lowercase().as_str() {
+            "auto" => Self::Auto,
+            "ollama" | "ollama_decision" | "ollama-decision" => Self::Ollama,
             "laya_serve" | "laya-serve" | "laya" | "laya_v06" | "laya-v06" | "laya_vega"
             | "laya-vega" | "vega" => Self::LayaServe,
             "receptron_laya" | "receptron-laya" => Self::ReceptronLaya,
@@ -103,6 +412,8 @@ impl LayaDecisionProvider {
     pub const fn canonical_name(self) -> &'static str {
         match self {
             Self::Disabled => "disabled",
+            Self::Auto => "auto",
+            Self::Ollama => "ollama",
             Self::LayaServe => "laya_serve",
             Self::ReceptronLaya => "receptron_laya",
             Self::Jev => "jev",
@@ -117,6 +428,7 @@ impl LayaDecisionProvider {
     #[must_use]
     pub const fn default_endpoint(self) -> &'static str {
         match self {
+            Self::Auto | Self::Ollama => DEFAULT_OLLAMA_DECISION_ENDPOINT,
             Self::LayaServe | Self::ReceptronLaya => DEFAULT_LAYA_SERVE_ENDPOINT,
             Self::Jev | Self::JevLts => DEFAULT_JEV_ENDPOINT,
             Self::GeminiDecisions | Self::GeminiDecision1 => DEFAULT_GEMINI_ENDPOINT,
@@ -184,19 +496,50 @@ fn non_empty_env(name: &str) -> Option<String> {
 }
 
 impl LayaDecisionConfig {
-    /// Load decision configuration from `OMNI_UTILITY_*` environment variables.
+    /// Load decision configuration from `OMNI_UTILITY_*` environment variables,
+    /// falling back to `providers.toml` / `providers.yaml` `[system1]` defaults when unset.
     #[must_use]
     pub fn from_env() -> Self {
-        let raw_provider = non_empty_env("OMNI_UTILITY_S1_DECISION_PROVIDER").unwrap_or_default();
+        let file_s1 = crate::providers::load_providers_file(None)
+            .ok()
+            .flatten()
+            .and_then(|f| f.system1);
+
+        let raw_provider = non_empty_env("OMNI_UTILITY_S1_DECISION_PROVIDER")
+            .or_else(|| {
+                file_s1
+                    .as_ref()
+                    .and_then(|s| s.decision_provider.as_deref())
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .map(str::to_owned)
+            })
+            .unwrap_or_default();
         let raw_alias = raw_provider.to_ascii_lowercase();
         let provider = LayaDecisionProvider::parse(&raw_alias);
 
         let endpoint = non_empty_env("OMNI_UTILITY_LAYA_ENDPOINT")
             .or_else(|| non_empty_env("OMNI_UTILITY_S1_DECISION_ENDPOINT"))
+            .or_else(|| {
+                file_s1
+                    .as_ref()
+                    .and_then(|s| s.decision_endpoint.as_deref())
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .map(str::to_owned)
+            })
             .unwrap_or_else(|| provider.default_endpoint().to_owned());
 
         let model = non_empty_env("OMNI_UTILITY_LAYA_MODEL")
             .or_else(|| non_empty_env("OMNI_UTILITY_S1_DECISION_MODEL"))
+            .or_else(|| {
+                file_s1
+                    .as_ref()
+                    .and_then(|s| s.decision_model.as_deref())
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .map(str::to_owned)
+            })
             .or_else(|| {
                 if matches!(raw_alias.as_str(), "vega" | "laya_vega" | "laya-vega") {
                     Some(LAYA_SERVE_VEGA_MODEL.to_owned())
@@ -221,14 +564,17 @@ impl LayaDecisionConfig {
 
         let min_confidence = non_empty_env("OMNI_UTILITY_LAYA_MIN_CONFIDENCE")
             .and_then(|v| v.parse::<f64>().ok())
+            .or_else(|| file_s1.as_ref().and_then(|s| s.decision_min_confidence))
             .filter(|v| v.is_finite() && (0.0..=1.0).contains(v));
 
         let max_len = non_empty_env("OMNI_UTILITY_LAYA_MAX_LEN")
             .and_then(|v| v.parse::<usize>().ok())
+            .or_else(|| file_s1.as_ref().and_then(|s| s.decision_max_len))
             .filter(|v| (64..=131_072).contains(v));
 
         let timeout_ms = non_empty_env("OMNI_UTILITY_LAYA_TIMEOUT_MS")
             .and_then(|v| v.parse::<u64>().ok())
+            .or_else(|| file_s1.as_ref().and_then(|s| s.decision_timeout_ms))
             .filter(|&v| v > 0)
             .unwrap_or(DEFAULT_LAYA_TIMEOUT_MS);
 
@@ -276,6 +622,12 @@ pub struct LayaRouteOutcome {
     pub escalate_to_llm: bool,
     /// Probability from the `"needs_llm"` Noul head in `[0, 1]`.
     pub needs_llm_prob: f64,
+    /// Probability margin `p1 - p2` between the top two options of `"tool_select"`.
+    #[serde(default)]
+    pub top2_margin: Option<f64>,
+    /// True when upstream conformal abstention fired on `"tool_select"` or `"needs_llm"`.
+    #[serde(default)]
+    pub conformal_abstained: bool,
     /// True when upstream conformal abstention fired.
     pub abstained: bool,
     /// Optional upstream routing hint (e.g. `"auto"` or `"review"`).
@@ -333,6 +685,8 @@ impl LayaDecisionRouter {
                 escalate_to_llm: true,
                 needs_llm_prob: 1.0,
                 abstained: true,
+                conformal_abstained: true,
+                top2_margin: None,
                 route_hint: Some("review".to_owned()),
                 reason: "no candidate tools available".to_owned(),
                 probabilities: Vec::new(),
@@ -378,6 +732,8 @@ impl LayaDecisionRouter {
                 escalate_to_llm: true,
                 needs_llm_prob: 1.0,
                 abstained: true,
+                conformal_abstained: true,
+                top2_margin: None,
                 route_hint: Some("review".to_owned()),
                 reason: "no valid candidate tools available".to_owned(),
                 probabilities: Vec::new(),
@@ -428,27 +784,43 @@ impl LayaDecisionRouter {
         };
 
         let meta = resp.answer_meta.get("tool_select");
-        let abstained = meta.is_some_and(|m| {
-            m.abstain == Some(true) || m.abstention.as_deref() == Some("abstained")
-        });
+        let noul_meta = resp.answer_meta.get("needs_llm");
+        let conformal_abstained =
+            is_conformal_abstained(meta, true) || is_conformal_abstained(noul_meta, false);
         let route_hint = meta.and_then(|m| m.route.clone());
-        let route_review = route_hint.as_deref() == Some("review");
+        let top2_margin = compute_top2_margin(probabilities);
+        let low_margin = top2_margin.is_some_and(|m| m < S1_MIN_TOP2_MARGIN);
         let picked_escalate = choice == ESCALATE_LLM_KEY;
         let unknown_choice = !picked_escalate && !valid_slugs.contains(choice);
         let high_needs_llm = needs_llm_prob >= NEEDS_LLM_ESCALATION_THRESHOLD;
 
-        let escalate_to_llm =
-            abstained || route_review || picked_escalate || unknown_choice || high_needs_llm;
+        let escalate_to_llm = conformal_abstained
+            || picked_escalate
+            || unknown_choice
+            || high_needs_llm
+            || low_margin;
         let conf_f64 = f64::from(confidence.clamp(0.0, 1.0));
         let model = resp.routing_model.unwrap_or(resp.model);
 
         let reason = if escalate_to_llm {
             let mut triggers = Vec::new();
-            if abstained {
-                triggers.push("conformal abstention".to_owned());
+            if conformal_abstained {
+                if meta.is_some_and(|m| m.prediction_set.len() > 1) {
+                    triggers.push("prediction_set>1".to_owned());
+                } else if meta.is_some_and(|m| m.low_confidence == Some(true))
+                    || noul_meta.is_some_and(|m| m.low_confidence == Some(true))
+                {
+                    triggers.push("low_confidence".to_owned());
+                } else if route_hint.as_deref() == Some("review") {
+                    triggers.push("route=review".to_owned());
+                } else {
+                    triggers.push("conformal abstention".to_owned());
+                }
             }
-            if route_review {
-                triggers.push("route=review".to_owned());
+            if low_margin {
+                if let Some(m) = top2_margin {
+                    triggers.push(format!("top2_margin={m:.3}<{S1_MIN_TOP2_MARGIN:.2}"));
+                }
             }
             if picked_escalate {
                 triggers.push(format!("selected {ESCALATE_LLM_KEY}"));
@@ -473,11 +845,108 @@ impl LayaDecisionRouter {
             confidence: conf_f64,
             escalate_to_llm,
             needs_llm_prob,
-            abstained,
+            top2_margin,
+            conformal_abstained,
+            abstained: conformal_abstained,
             route_hint,
             reason,
             probabilities: probabilities.clone(),
         })
+    }
+
+    /// Rerank up to 12 hybrid candidate tools in a single `Score` batch (`c0..c11`)
+    /// and return the top `top_k` `(orig_idx, expected_score)` pairs sorted descending.
+    pub async fn rerank_candidates(
+        &self,
+        query: &str,
+        candidates: &[LayaCandidate],
+        top_k: usize,
+    ) -> Result<Vec<(usize, f64)>, String> {
+        if self.config.provider == LayaDecisionProvider::Disabled {
+            return Err("Laya decision provider is disabled".to_owned());
+        }
+        if candidates.is_empty() {
+            return Ok(Vec::new());
+        }
+        let mut questions = BTreeMap::new();
+        let count = candidates.len().min(12);
+        for (idx, c) in candidates.iter().take(count).enumerate() {
+            let desc = clip_chars(c.description.trim(), MAX_OPTION_DESC_CHARS);
+            questions.insert(
+                format!("c{idx}"),
+                DecisionQuestion::Score {
+                    instructions: format!(
+                        "Relevance of Omni Utility tool `{}` ({}: {}) for the user request.",
+                        c.slug,
+                        c.label.trim(),
+                        desc
+                    ),
+                    criteria: vec![
+                        "Irrelevant".to_owned(),
+                        "Weak".to_owned(),
+                        "Possible".to_owned(),
+                        "Relevant".to_owned(),
+                        "Exact Match".to_owned(),
+                    ],
+                },
+            );
+        }
+
+        let state = json!({ "query": query }).to_string();
+        let config = self.config.clone();
+        let resp =
+            tokio::task::spawn_blocking(move || evaluate_batch_sync(&config, &state, &questions))
+                .await
+                .map_err(|e| format!("decision rerank join error: {e}"))??;
+
+        let mut scored = Vec::with_capacity(count);
+        for idx in 0..count {
+            if let Some(DecisionAnswer::Score { score, .. }) = resp.answers.get(&format!("c{idx}"))
+            {
+                scored.push((idx, f64::from(*score)));
+            }
+        }
+        if scored.is_empty() {
+            return Err("decision rerank response contained no score answers".to_owned());
+        }
+        scored.sort_by(|a, b| b.1.total_cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+        scored.truncate(top_k.clamp(1, 5));
+        Ok(scored)
+    }
+
+    /// Execute a minimal live 2-option `Choice` ping and return `(backend, model, latency_ms)`.
+    pub async fn probe_live(&self) -> Result<(String, String, u64), String> {
+        if self.config.provider == LayaDecisionProvider::Disabled {
+            return Err("Laya decision provider is disabled".to_owned());
+        }
+        let mut questions = BTreeMap::new();
+        questions.insert(
+            "ping".to_owned(),
+            DecisionQuestion::Choice {
+                instructions: "Select the matching utility tool.".to_owned(),
+                criteria: vec![
+                    (
+                        "word-counter".to_owned(),
+                        "Count words and characters in text".to_owned(),
+                    ),
+                    (
+                        "merge-pdf".to_owned(),
+                        "Merge multiple PDF files together".to_owned(),
+                    ),
+                ],
+            },
+        );
+        let config = self.config.clone();
+        let backend_name = config.provider.canonical_name().to_owned();
+        let started = Instant::now();
+        let resp = tokio::task::spawn_blocking(move || {
+            evaluate_batch_sync(&config, r#"{"query":"count words"}"#, &questions)
+        })
+        .await
+        .map_err(|e| format!("decision probe join error: {e}"))??;
+        let latency_ms = started.elapsed().as_millis() as u64;
+        let model = resp.routing_model.unwrap_or(resp.model);
+        Ok((backend_name, model, latency_ms))
     }
 
     /// Evaluate a custom `Choice` question via the configured HTTP provider or offline `LayaCandle`.
@@ -592,6 +1061,40 @@ fn evaluate_batch_sync(
     let res = match config.provider {
         LayaDecisionProvider::Disabled => {
             return Err("Laya decision provider is disabled".to_owned());
+        }
+        LayaDecisionProvider::Ollama => {
+            let base = normalize_ollama_base_url(endpoint);
+            let mut cfg = if config.allow_loopback {
+                JevConfig::loopback(base, secret_key)
+            } else {
+                JevConfig::strict(base, secret_key)
+            };
+            cfg.io_timeout = timeout;
+            cfg.model = model_override
+                .unwrap_or(DEFAULT_OLLAMA_DECISION_MODEL)
+                .to_owned();
+            if is_https {
+                cfg.transport = Arc::new(ReqwestDecisionTransport::new(config.allow_loopback));
+            }
+            JevBackend::new(cfg).evaluate_batch(state, questions, timeout)
+        }
+        LayaDecisionProvider::Auto => {
+            let base = normalize_ollama_base_url(endpoint);
+            let chosen_model = match model_override {
+                Some(m) => m.to_owned(),
+                None => resolve_auto_ollama_model(&base, timeout)?,
+            };
+            let mut cfg = if config.allow_loopback {
+                JevConfig::loopback(base, secret_key)
+            } else {
+                JevConfig::strict(base, secret_key)
+            };
+            cfg.io_timeout = timeout;
+            cfg.model = chosen_model;
+            if is_https {
+                cfg.transport = Arc::new(ReqwestDecisionTransport::new(config.allow_loopback));
+            }
+            JevBackend::new(cfg).evaluate_batch(state, questions, timeout)
         }
         LayaDecisionProvider::LayaServe => {
             let mut cfg = if config.allow_loopback {
@@ -1323,5 +1826,182 @@ mod tests {
             .route_candidates("count words", &sample_candidates())
             .await
             .is_err());
+    }
+
+    #[test]
+    fn ollama_tags_discovery_filters_decision_and_sorts_priority() {
+        let payload = r#"{
+          "models": [
+            {"name": "llama3:latest", "size": 4000000000, "details": {"family": "llama"}, "capabilities": ["completion", "tools"]},
+            {"name": "clef:27b-cloud", "size": 320, "details": {"family": ""}, "capabilities": ["decision", "vision"]},
+            {"name": "d3:2b-q8_0", "size": 3223742935, "details": {"family": "qwen35"}, "capabilities": ["decision", "vision"]},
+            {"name": "kev:0.8b-q8_0", "size": 812429182, "details": {"family": "qwen35"}, "capabilities": ["decision"]},
+            {"name": "laya:322m-multilingual-bf16", "size": 658415141, "details": {"family": "modern-bert"}, "capabilities": ["decision"]}
+          ]
+        }"#;
+        let found = parse_ollama_tags_decision_models(payload).expect("valid tags JSON");
+        let names: Vec<&str> = found.iter().map(|m| m.name.as_str()).collect();
+        assert_eq!(
+            names,
+            vec![
+                "laya:322m-multilingual-bf16",
+                "kev:0.8b-q8_0",
+                "d3:2b-q8_0",
+                "clef:27b-cloud",
+            ]
+        );
+        assert!(LayaDecisionProvider::is_known_str("ollama"));
+        assert!(LayaDecisionProvider::is_known_str("auto"));
+        assert!(!LayaDecisionProvider::is_known_str("bogus_backend"));
+    }
+
+    #[tokio::test]
+    async fn ollama_auto_discovery_rerank_probe_and_selective_guards() {
+        let server = spawn_mock_laya_server(|path, body| {
+            if path == "/api/tags" {
+                return json!({
+                    "models": [
+                        {"name": "kev:0.8b-q8_0", "size": 800, "capabilities": ["decision"]},
+                        {"name": "laya:322m-multilingual-bf16", "size": 600, "capabilities": ["decision"]}
+                    ]
+                });
+            }
+            assert_eq!(path, "/v1/systemone");
+            if body["questions"].get("ping").is_some() {
+                return json!({
+                    "model": body["model"],
+                    "answers": {
+                        "ping": {
+                            "type": "choice",
+                            "choice": "word-counter",
+                            "answer_confidence": 0.95,
+                            "probabilities": {"word-counter": 0.95, "merge-pdf": 0.05}
+                        }
+                    }
+                });
+            }
+            if body["questions"].get("c0").is_some() {
+                return json!({
+                    "model": body["model"],
+                    "answers": {
+                        "c0": {"type": "score", "score": 1.2},
+                        "c1": {"type": "score", "score": 4.6}
+                    }
+                });
+            }
+            json!({
+                "model": body["model"],
+                "answers": {
+                    "tool_select": {
+                        "type": "choice",
+                        "choice": "word-counter",
+                        "answer_confidence": 0.91,
+                        "probabilities": {
+                            "word-counter": 0.91,
+                            "merge-pdf": 0.05,
+                            "__escalate_llm__": 0.04
+                        },
+                        "abstain": false,
+                        "route": "auto"
+                    },
+                    "needs_llm": {"type": "noul", "noul": 0.15}
+                }
+            })
+        });
+
+        let auto_router = LayaDecisionRouter::new(LayaDecisionConfig {
+            provider: LayaDecisionProvider::Auto,
+            endpoint: server.base_url.clone(),
+            allow_loopback: true,
+            ..LayaDecisionConfig::default()
+        });
+        let routed = auto_router
+            .route_candidates("count words", &sample_candidates())
+            .await
+            .expect("auto route succeeds");
+        assert_eq!(routed.backend, "auto");
+        assert_eq!(routed.model, "laya:322m-multilingual-bf16");
+        assert!(!routed.escalate_to_llm);
+
+        let reranked = auto_router
+            .rerank_candidates("merge pdf files", &sample_candidates(), 2)
+            .await
+            .expect("rerank succeeds");
+        assert_eq!(reranked[0].0, 1);
+        assert!(reranked[0].1 > reranked[1].1);
+
+        let (backend, model, _ms) = auto_router.probe_live().await.expect("probe succeeds");
+        assert_eq!(backend, "auto");
+        assert_eq!(model, "laya:322m-multilingual-bf16");
+
+        // Tight margin (< 0.25) escalates.
+        let margin_server = spawn_mock_laya_server(|_, _| {
+            json!({
+                "model": "vega",
+                "answers": {
+                    "tool_select": {
+                        "type": "choice",
+                        "choice": "word-counter",
+                        "answer_confidence": 0.55,
+                        "probabilities": {
+                            "word-counter": 0.55,
+                            "merge-pdf": 0.40,
+                            "__escalate_llm__": 0.05
+                        },
+                        "abstain": false,
+                        "route": "auto"
+                    },
+                    "needs_llm": {"type": "noul", "noul": 0.10}
+                }
+            })
+        });
+        let m_out = LayaDecisionRouter::new(LayaDecisionConfig {
+            provider: LayaDecisionProvider::LayaServe,
+            endpoint: margin_server.base_url.clone(),
+            allow_loopback: true,
+            ..LayaDecisionConfig::default()
+        })
+        .route_candidates("ambiguous", &sample_candidates())
+        .await
+        .expect("margin ok");
+        assert!(m_out.escalate_to_llm);
+        assert!(m_out.reason.contains("top2_margin"));
+
+        // prediction_set.len() > 1 and needs_llm >= 0.50 escalate.
+        let pset_server = spawn_mock_laya_server(|_, _| {
+            json!({
+                "model": "vega",
+                "answers": {
+                    "tool_select": {
+                        "type": "choice",
+                        "choice": "word-counter",
+                        "answer_confidence": 0.90,
+                        "probabilities": {
+                            "word-counter": 0.90,
+                            "merge-pdf": 0.06,
+                            "__escalate_llm__": 0.04
+                        },
+                        "prediction_set": ["word-counter", "merge-pdf"],
+                        "low_confidence": true,
+                        "abstain": false,
+                        "route": "auto"
+                    },
+                    "needs_llm": {"type": "noul", "noul": 0.52}
+                }
+            })
+        });
+        let p_out = LayaDecisionRouter::new(LayaDecisionConfig {
+            provider: LayaDecisionProvider::LayaServe,
+            endpoint: pset_server.base_url.clone(),
+            allow_loopback: true,
+            ..LayaDecisionConfig::default()
+        })
+        .route_candidates("ambiguous set", &sample_candidates())
+        .await
+        .expect("pset ok");
+        assert!(p_out.escalate_to_llm);
+        assert!(p_out.conformal_abstained);
+        assert!(p_out.reason.contains("prediction_set>1"));
+        assert!(p_out.reason.contains("needs_llm=0.520>=0.50"));
     }
 }

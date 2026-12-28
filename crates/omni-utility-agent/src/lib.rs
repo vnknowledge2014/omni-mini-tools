@@ -13,18 +13,29 @@ pub mod providers;
 pub mod runner;
 pub mod system1;
 pub use laya::{
-    LayaCandidate, LayaDecisionConfig, LayaDecisionProvider, LayaDecisionRouter, LayaRouteOutcome,
+    compute_top2_margin, discover_ollama_decision_models, normalize_ollama_base_url,
+    parse_ollama_tags_decision_models, LayaCandidate, LayaDecisionConfig, LayaDecisionProvider,
+    LayaDecisionRouter, LayaRouteOutcome, OllamaDecisionModelInfo,
+    DEFAULT_OLLAMA_DECISION_ENDPOINT, DEFAULT_OLLAMA_DECISION_MODEL,
+    NEEDS_LLM_ESCALATION_THRESHOLD, S1_MIN_TOP2_MARGIN,
 };
 pub use providers::{
     build_anthropic_payload, build_gemini_payload, build_openai_payload, chat, chat_with_fallback,
-    list_provider_presets, load_providers_file, resolve_provider_chain, AgentProvidersFile,
-    AssistantTurn, ChatAttemptResult, ChatMessage, ProviderConfig, ProviderEntry, ProviderKind,
-    ProviderPreset, WireProtocol,
+    list_provider_presets, load_providers_file, resolve_fast_provider, resolve_fast_timeout_secs,
+    resolve_provider_chain, AgentProvidersFile, AssistantTurn, ChatAttemptResult, ChatMessage,
+    ProviderConfig, ProviderEntry, ProviderKind, ProviderPreset, System1FileConfig, WireProtocol,
+    DEFAULT_FAST_TIER_TIMEOUT_SECS,
 };
 pub use runner::{
-    run_llm_with_meta_executor, AgentRunResult, EmbeddedAgent, EmbeddedAgentConfig, LlmLoopResult,
+    clear_fast_tier_cooldown, compact_tool_output, is_fast_tier_in_cooldown,
+    run_llm_with_meta_executor, run_llm_with_meta_executor_with_options, should_route_to_fast_llm,
+    trip_fast_tier_cooldown, AgentRunResult, EmbeddedAgent, EmbeddedAgentConfig, LlmLoopOptions,
+    LlmLoopResult, DEFAULT_MAX_TOOL_OUTPUT_CHARS, FAST_TIER_COOLDOWN_SECS,
 };
-pub use system1::{System1, System1Config, System1Provider, System1RouteReport};
+pub use system1::{
+    can_execute_direct_fast_path, is_complex_for_system1_fast_path, PreRoutedDiscovery, System1,
+    System1Config, System1Provider, System1RouteReport,
+};
 
 pub(crate) fn is_loopback_url(url: &str) -> bool {
     let trimmed = url.trim();
@@ -1068,7 +1079,7 @@ pub fn route(query: &str) -> RouteDecision {
     }
 }
 
-fn find_instruction_colon(query: &str) -> Option<usize> {
+pub(crate) fn find_instruction_colon(query: &str) -> Option<usize> {
     for (idx, _) in query.match_indices(':') {
         let before = &query[..idx];
         let after = &query[idx + 1..];
