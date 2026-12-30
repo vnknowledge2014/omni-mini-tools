@@ -41,6 +41,66 @@ Requirements:
 - Local Ollama (`gemma4:31b-cloud` + `embeddinggemma-2:740m`) or `~/.omni-utility/env` for provider API keys.
 - GraphProtocol at `../GraphProtocol` (path dependency: `git clone https://github.com/vnknowledge2014/GraphProtocol.git ../GraphProtocol`) — do not modify that upstream repo.
 
+## NixOS & Nix Flakes
+
+> **Important (SHA-256 Git repository):** `omni-mini-tools` uses Git's `sha256` object format. Nix fetchers (`github:` and `git+https:`) currently expect SHA-1 hashes and fail with `mismatched algorithms: client sha1; server sha256`. Use the **`tarball+https://`** URL below. The sibling `GraphProtocol` input uses SHA-1 and is fetched automatically by `flake.nix`.
+
+Run directly or install into your user profile:
+
+```bash
+# Run CLI directly
+nix run "tarball+https://github.com/vnknowledge2014/omni-mini-tools/archive/refs/heads/main.tar.gz" -- doctor
+
+# Install both omni-utility and omni-utility-server into your profile
+nix profile install "tarball+https://github.com/vnknowledge2014/omni-mini-tools/archive/refs/heads/main.tar.gz"
+
+# Enter the development shell (Rust >= 1.98.1, pkg-config, cmake, perl, protobuf, dav1d on Linux)
+nix develop "tarball+https://github.com/vnknowledge2014/omni-mini-tools/archive/refs/heads/main.tar.gz"
+```
+
+Declarative NixOS service (`nixosModules.default` runs `omni-utility-server` under `DynamicUser`, `StateDirectory = "omni-utility"`, and strict systemd hardening with store Cedar policies):
+
+```nix
+{
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    omni-utility.url = "tarball+https://github.com/vnknowledge2014/omni-mini-tools/archive/refs/heads/main.tar.gz";
+  };
+
+  outputs = { nixpkgs, omni-utility, ... }: {
+    nixosConfigurations.my-host = nixpkgs.lib.nixosSystem {
+      system = "x86_64-linux";
+      modules = [
+        ./configuration.nix
+        omni-utility.nixosModules.default
+        {
+          services.omni-utility = {
+            enable = true;
+            listenAddress = "127.0.0.1:37712";
+            topology = "work_stealing"; # or "thread_per_core" with shards = 4;
+            localIpc = false;
+            openFirewall = false;
+            # environmentFile = "/run/secrets/omni-utility.env"; # GEMINI_API_KEY, OPENAI_API_KEY, etc.
+          };
+        }
+      ];
+    };
+  };
+}
+```
+
+If you prefer running the prebuilt Linux release tarball directly on NixOS instead of building from source, enable `nix-ld` with the runtime libraries needed by `avif-native` (`dav1d`):
+
+```nix
+programs.nix-ld = {
+  enable = true;
+  libraries = with pkgs; [
+    stdenv.cc.cc.lib
+    dav1d
+  ];
+};
+```
+
 ## CLI
 
 ```bash
@@ -155,6 +215,8 @@ crates/omni-utility-agent/     5 meta-tools (omni_utility_task DAG) + EmbeddedAg
 crates/omni-utility-cli/       binary `omni-utility` (list/describe/providers/run/batch/ask/system1/doctor/exec/mcp/ngc/hub)
 crates/omni-utility-server/    binary `omni-utility-server` (multi-mode GAP server; default ipc/cua/federation-peer/s1)
 configs/                gap.toml (dev), gap.prod.toml (prod), providers.example.toml, policies/ (Cedar schema + rules)
+flake.nix               Nix Flake (packages, apps, devShells, overlays, nixosModules) + flake.lock
+nix/                    package.nix (buildRustPackage) and module.nix (NixOS systemd service)
 site/                   static GitHub Pages site (522-tool explorer, DESIGN.md, llms.txt, 4 PNG assets)
 .github/                workflows/{ci,pages,release}.yml + release.yml categorized notes
 docs/plans/             master + category + tool + engine plans

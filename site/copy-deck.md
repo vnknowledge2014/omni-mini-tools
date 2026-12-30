@@ -57,6 +57,7 @@ Plaintext keys inside `providers.toml` fail validation before the agent makes an
 Which platforms get release binaries?
 The release workflow builds archives for Linux x86_64, macOS Apple Silicon, macOS Intel, and Windows x86_64.
 Every release publishes `SHA256SUMS.txt` alongside configs and Cedar policies.
+NixOS users can install directly through `flake.nix` and `nixosModules.default`.
 
 Are GAP v2.2.0 M22/M23 adapters on by default?
 No. Optional `docs`, `lsp`, `media`, and `code-wasm` adapters stay behind Cargo feature flags so default builds stay compact.
@@ -67,4 +68,4 @@ Infinite Agent Labs releases Omni Utility under Apache License 2.0.
 ## Install
 Install one binary.
 Download a prebuilt release archive, verify `SHA256SUMS.txt`, and run `omni-utility doctor`.
-Select your platform, then copy the command.
+Select your platform, including NixOS Flakes, then copy the command.

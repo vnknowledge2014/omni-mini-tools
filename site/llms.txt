@@ -10,5 +10,6 @@
 ## Documentation & Source
 - [GitHub Repository](https://github.com/vnknowledge2014/omni-mini-tools): Source code, Rust workspace (6 crates), Cedar policies, and Apache-2.0 license.
 - [GitHub Releases](https://github.com/vnknowledge2014/omni-mini-tools/releases): Cross-platform release archives for Linux x86_64, macOS ARM64, macOS Intel, and Windows x86_64 with `SHA256SUMS.txt`.
+- [NixOS & Nix Flake](https://github.com/vnknowledge2014/omni-mini-tools/blob/main/flake.nix): Build `omni-utility` and `omni-utility-server`, enter `devShells.default`, or deploy the hardened systemd service via `nixosModules.default` using `tarball+https://github.com/vnknowledge2014/omni-mini-tools/archive/refs/heads/main.tar.gz`.
 - [GAP v2.2.0 Integration Plan](https://github.com/vnknowledge2014/omni-mini-tools/blob/main/docs/plans/24-gap-v2.2.0.md): Pin `cf8fba4`, `[a2a]` dual-tier profiles, `OmniUtilityFleetRuntimeProvider`, opt-in `docs`/`lsp`/`media`/`code-wasm` features, and 12-check `doctor`.
 - [522-Tool Selftest Report](https://github.com/vnknowledge2014/omni-mini-tools/blob/main/docs/reports/522-tool-selftest.md): Verified 522/522 selftest results across 1,044 invocations.

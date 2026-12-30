@@ -41,6 +41,66 @@ Yêu cầu:
 - Ollama local (`gemma4:31b-cloud` + `embeddinggemma-2:740m`) hoặc `~/.omni-utility/env` cho key provider.
 - GraphProtocol ở `../GraphProtocol` (path dependency: `git clone https://github.com/vnknowledge2014/GraphProtocol.git ../GraphProtocol`) — không chỉnh sửa repo upstream này.
 
+## Cài đặt trên NixOS & Nix Flakes
+
+> **Lưu ý quan trọng (Git SHA-256):** repo `omni-mini-tools` dùng định dạng Git object `sha256`. Các fetcher `github:` và `git+https:` của Nix hiện vẫn giả định SHA-1 (lỗi `mismatched algorithms: client sha1; server sha256`), nên hãy dùng URL **`tarball+https://`** bên dưới. Sibling `GraphProtocol` dùng SHA-1 nên `flake.nix` tự tải trực tiếp được.
+
+Chạy ngay hoặc cài vào user profile:
+
+```bash
+# Chạy CLI trực tiếp
+nix run "tarball+https://github.com/vnknowledge2014/omni-mini-tools/archive/refs/heads/main.tar.gz" -- doctor
+
+# Cài cả omni-utility và omni-utility-server vào profile
+nix profile install "tarball+https://github.com/vnknowledge2014/omni-mini-tools/archive/refs/heads/main.tar.gz"
+
+# Mở môi trường phát triển (Rust >= 1.98.1, pkg-config, cmake, perl, protobuf, dav1d trên Linux)
+nix develop "tarball+https://github.com/vnknowledge2014/omni-mini-tools/archive/refs/heads/main.tar.gz"
+```
+
+Cấu hình dịch vụ NixOS khai báo (`nixosModules.default` chạy `omni-utility-server` với `DynamicUser`, `StateDirectory = "omni-utility"`, systemd hardening và Cedar policies từ Nix store):
+
+```nix
+{
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    omni-utility.url = "tarball+https://github.com/vnknowledge2014/omni-mini-tools/archive/refs/heads/main.tar.gz";
+  };
+
+  outputs = { nixpkgs, omni-utility, ... }: {
+    nixosConfigurations.my-host = nixpkgs.lib.nixosSystem {
+      system = "x86_64-linux";
+      modules = [
+        ./configuration.nix
+        omni-utility.nixosModules.default
+        {
+          services.omni-utility = {
+            enable = true;
+            listenAddress = "127.0.0.1:37712";
+            topology = "work_stealing"; # hoặc "thread_per_core" kèm shards = 4;
+            localIpc = false;
+            openFirewall = false;
+            # environmentFile = "/run/secrets/omni-utility.env"; # GEMINI_API_KEY, OPENAI_API_KEY, v.v.
+          };
+        }
+      ];
+    };
+  };
+}
+```
+
+Nếu muốn chạy trực tiếp binary Linux release dựng sẵn trên NixOS thay vì build từ nguồn, bật `nix-ld` kèm thư viện runtime cho `avif-native` (`dav1d`):
+
+```nix
+programs.nix-ld = {
+  enable = true;
+  libraries = with pkgs; [
+    stdenv.cc.cc.lib
+    dav1d
+  ];
+};
+```
+
 ## CLI
 
 ```bash
@@ -155,6 +215,8 @@ crates/omni-utility-agent/     5 meta-tools (omni_utility_task DAG) + EmbeddedAg
 crates/omni-utility-cli/       binary `omni-utility` (list/describe/providers/run/batch/ask/system1/doctor/exec/mcp/ngc/hub)
 crates/omni-utility-server/    binary `omni-utility-server` (multi-mode GAP server; default ipc/cua/federation-peer/s1)
 configs/                gap.toml (dev), gap.prod.toml (prod), providers.example.toml, policies/ (Cedar schema + rules)
+flake.nix               Nix Flake (packages, apps, devShells, overlays, nixosModules) + flake.lock
+nix/                    package.nix (buildRustPackage) và module.nix (NixOS systemd service)
 site/                   static GitHub Pages site (522-tool explorer, DESIGN.md, llms.txt, 4 PNG assets)
 .github/                workflows/{ci,pages,release}.yml + release.yml categorized notes
 docs/plans/             master + category + tool + engine plans

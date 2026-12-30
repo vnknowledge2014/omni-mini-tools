@@ -23,6 +23,14 @@ tar -xzf omni-utility.tar.gz
   -OutFile "omni-utility.zip"
 Expand-Archive -Path "omni-utility.zip" -DestinationPath ".\\omni-utility"
 .\\omni-utility\\omni-utility.exe doctor --config .\\omni-utility\\configs\\gap.toml`,
+  nixos: `# Run directly with Nix Flakes (tarball URL for SHA-256 Git repo)
+nix run "tarball+https://github.com/vnknowledge2014/omni-mini-tools/archive/refs/heads/main.tar.gz" \\
+  -- doctor
+
+# Or enable the NixOS service in flake.nix:
+# inputs.omni-utility.url = "tarball+https://github.com/vnknowledge2014/omni-mini-tools/archive/refs/heads/main.tar.gz";
+# imports = [ inputs.omni-utility.nixosModules.default ];
+# services.omni-utility.enable = true;`,
 };
 
 const HERO_SNIPPETS = {
@@ -353,7 +361,10 @@ function initInstallSelector() {
       setCopyButtonState(copyBtn, "Copied");
       const label = tabs.find((t) => t.dataset.platform === activePlatform)?.textContent || activePlatform;
       if (statusEl) {
-        statusEl.textContent = `Copied install command for ${label}. Verify SHA256SUMS.txt after download.`;
+        statusEl.textContent =
+          activePlatform === "nixos"
+            ? "Copied NixOS Flake command. Pin a release tag tarball for reproducible deploys."
+            : `Copied install command for ${label}. Verify SHA256SUMS.txt after download.`;
       }
       window.setTimeout(() => setCopyButtonState(copyBtn, "Copy"), 1800);
     } catch {

@@ -487,7 +487,7 @@ omni-utility run word-counter \
           </article>
           <article class="faq-card reveal">
             <h3 class="faq-q">Which platforms get release binaries?</h3>
-            <p class="faq-a">The release workflow builds archives for Linux x86_64, macOS Apple Silicon, macOS Intel, and Windows x86_64. Every release attaches <code>SHA256SUMS.txt</code> alongside configs and Cedar policies.</p>
+            <p class="faq-a">The release workflow builds archives for Linux x86_64, macOS Apple Silicon, macOS Intel, and Windows x86_64 with <code>SHA256SUMS.txt</code>. NixOS users can install directly via <code>flake.nix</code> and <code>nixosModules.default</code>.</p>
           </article>
           <article class="faq-card reveal">
             <h3 class="faq-q">Are M22/M23 adapters on by default?</h3>
@@ -518,6 +518,7 @@ omni-utility run word-counter \
               <button type="button" role="tab" aria-selected="false" data-platform="x86_64-apple-darwin">macOS Intel</button>
               <button type="button" role="tab" aria-selected="false" data-platform="x86_64-unknown-linux-gnu">Linux x86_64</button>
               <button type="button" role="tab" aria-selected="false" data-platform="x86_64-pc-windows-msvc">Windows x86_64</button>
+              <button type="button" role="tab" aria-selected="false" data-platform="nixos">NixOS / Nix</button>
             </div>
             <button type="button" class="copy-pill" id="copy-install-btn">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
