@@ -213,7 +213,7 @@ fn parse_args() -> Result<CliArgs, String> {
 
 fn print_usage() {
     eprintln!(
-        "Omni Utility GAP v2.0.1 Gateway Server (522 tools + 5 meta-ops across 12 branches + optional CUA T2)\n\
+        "Omni Utility GAP v2.2.0 Gateway Server (522 tools + 5 meta-ops across 12 branches + optional CUA T2 / M22-M23)\n\
          \n\
          USAGE:\n\
          \tomni-utility-server [OPTIONS] [CONFIG_PATH]\n\
@@ -692,6 +692,8 @@ async fn run_gateway(cli: CliArgs) -> ExitCode {
                     operation_cache = fp_cfg.operation_cache_enabled,
                     pre_parse_cache = fp_cfg.pre_parse_response_cache,
                     router_provider = ?gw.assembled().config.router.provider,
+                    a2a_profile = ?gw.assembled().config.a2a.runtime_profile,
+                    a2a_fleet_introspection = gw.assembled().config.a2a.effective_fleet_introspection_enabled(),
                     s1_compiled = agent_telemetry.s1_compiled,
                     s1_router = %agent_telemetry.s1_router,
                     s1_decision_provider = %agent_telemetry.s1_decision_provider,
@@ -709,7 +711,7 @@ async fn run_gateway(cli: CliArgs) -> ExitCode {
                     cedar_bitset_eval = eng.cedar_bitset_eval,
                     bloom_semi_join = eng.bloom_semi_join,
                     idempotency_shield = eng.idempotency_shield,
-                    "Omni Utility GAP v2.0.1 Thread-per-Core server listening"
+                    "Omni Utility GAP v2.2.0 Thread-per-Core server listening"
                 );
                 #[cfg(feature = "http3")]
                 let h3_state = Arc::clone(&gw.assembled().app_state);
@@ -785,6 +787,8 @@ async fn run_gateway(cli: CliArgs) -> ExitCode {
                     operation_cache = fp_cfg.operation_cache_enabled,
                     pre_parse_cache = fp_cfg.pre_parse_response_cache,
                     router_provider = ?gw.assembled().config.router.provider,
+                    a2a_profile = ?gw.assembled().config.a2a.runtime_profile,
+                    a2a_fleet_introspection = gw.assembled().config.a2a.effective_fleet_introspection_enabled(),
                     s1_compiled = agent_telemetry.s1_compiled,
                     s1_router = %agent_telemetry.s1_router,
                     s1_decision_provider = %agent_telemetry.s1_decision_provider,
@@ -802,7 +806,7 @@ async fn run_gateway(cli: CliArgs) -> ExitCode {
                     cedar_bitset_eval = eng.cedar_bitset_eval,
                     bloom_semi_join = eng.bloom_semi_join,
                     idempotency_shield = eng.idempotency_shield,
-                    "Omni Utility GAP v2.0.1 server listening"
+                    "Omni Utility GAP v2.2.0 server listening"
                 );
 
                 let app = build_omni_utility_http_router(&gw, Arc::clone(&artifact_store));
@@ -858,6 +862,8 @@ async fn run_gateway(cli: CliArgs) -> ExitCode {
             snapshot_cache = ?snapshot_cache,
             cua_adapters,
             router_provider = ?gw.assembled().config.router.provider,
+            a2a_profile = ?gw.assembled().config.a2a.runtime_profile,
+            a2a_fleet_introspection = gw.assembled().config.a2a.effective_fleet_introspection_enabled(),
             s1_compiled = agent_telemetry.s1_compiled,
             s1_router = %agent_telemetry.s1_router,
             a2a_llm_enabled = agent_telemetry.a2a_llm_enabled,
@@ -873,7 +879,7 @@ async fn run_gateway(cli: CliArgs) -> ExitCode {
             cedar_bitset_eval = eng.cedar_bitset_eval,
             bloom_semi_join = eng.bloom_semi_join,
             idempotency_shield = eng.idempotency_shield,
-            "Omni Utility GAP v2.0.1 server running in no-http mode"
+            "Omni Utility GAP v2.2.0 server running in no-http mode"
         );
         shutdown
             .drive(|trigger| async move {

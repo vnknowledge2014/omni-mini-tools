@@ -3606,3 +3606,276 @@ async fn gap_a2a_pre_routed_discovery_filters_net_and_fails_over_fast_tier() {
     fast_srv.abort();
     strong_srv.abort();
 }
+
+#[tokio::test]
+async fn gap_v220_a2a_runtime_profile_fleet_introspection_and_m22_m23_config_hardening() {
+    use gap_core::config::A2aRuntimeProfile;
+    use gap_core::snapshot::TrustTier;
+    use gap_sec::vault::SecretString;
+    use gap_server::FleetRuntimeProvider;
+    use omni_utility_gap::OmniUtilityFleetRuntimeProvider;
+
+    const RUNTIME_PROFILE_EXT_URI: &str = "https://gap-protocol.org/ext/runtime-profile/v1";
+    const FLEET_EXT_URI: &str = "https://gap-protocol.org/ext/fleet-introspection/v1";
+    const FLEET_PATH: &str = "/a2a/v1/fleet/runtime";
+    const FORBIDDEN_KEYS: &[&str] = &[
+        "model",
+        "modelid",
+        "modelname",
+        "modelfamily",
+        "checkpoint",
+        "weights",
+        "quantization",
+        "parameterclass",
+        "sampling",
+        "samplingbounds",
+        "provider",
+        "apikey",
+        "bearer",
+        "token",
+        "secret",
+    ];
+    fn find_forbidden_key(val: &Value) -> Option<String> {
+        match val {
+            Value::Object(map) => {
+                for (k, v) in map {
+                    let norm: String = k
+                        .chars()
+                        .filter(|c| c.is_ascii_alphanumeric())
+                        .map(|c| c.to_ascii_lowercase())
+                        .collect();
+                    if FORBIDDEN_KEYS.contains(&norm.as_str()) {
+                        return Some(k.clone());
+                    }
+                    if let Some(hit) = find_forbidden_key(v) {
+                        return Some(hit);
+                    }
+                }
+                None
+            }
+            Value::Array(arr) => arr.iter().find_map(find_forbidden_key),
+            _ => None,
+        }
+    }
+
+    // 1. Default dev config (`[a2a].runtime_profile = "lite"`, `enabled = false`).
+    let (_tmp_lite, _gw_lite, _store_lite, app_lite) = setup_test_gateway().await;
+    let card_resp = app_lite
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::GET)
+                .uri("/.well-known/agent-card.json")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(card_resp.status(), StatusCode::OK);
+    let card_bytes = to_bytes(card_resp.into_body(), 131_072).await.unwrap();
+    let card_text = String::from_utf8(card_bytes.to_vec()).unwrap();
+    let card_json: Value = serde_json::from_str(&card_text).unwrap();
+    assert!(
+        card_text.contains(RUNTIME_PROFILE_EXT_URI),
+        "missing runtime-profile extension URI: {card_text}"
+    );
+    assert!(
+        !card_text.contains(FLEET_EXT_URI),
+        "lite profile must omit fleet-introspection extension URI: {card_text}"
+    );
+    let runtime_ext = card_json["capabilities"]["extensions"]
+        .as_array()
+        .and_then(|arr| arr.iter().find(|e| e["uri"] == RUNTIME_PROFILE_EXT_URI))
+        .expect("runtime-profile extension entry");
+    assert_eq!(
+        runtime_ext["params"]["profile"].as_str(),
+        Some("lite"),
+        "expected lite profile in AgentCard: {card_text}"
+    );
+    assert_eq!(
+        find_forbidden_key(&runtime_ext["params"]),
+        None,
+        "AgentCard RuntimeProfile leaked forbidden key: {card_text}"
+    );
+
+    let lite_fleet_resp = app_lite
+        .oneshot(
+            Request::builder()
+                .method(Method::GET)
+                .uri(FLEET_PATH)
+                .header("a2a-version", "1.0")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(lite_fleet_resp.status(), StatusCode::NOT_FOUND);
+
+    // 2. Enterprise profile with `fleet_introspection.enabled = true`, `require_mtls_or_ipc = true`.
+    let tmp_ent = tempfile::tempdir().unwrap();
+    let cfg_dir = repo_configs_dir();
+    copy_policies_dir(&cfg_dir.join("policies"), &tmp_ent.path().join("policies"));
+    let raw_toml = fs::read_to_string(cfg_dir.join("gap.toml")).unwrap();
+    let state_db = tmp_ent.path().join("state/gap.db");
+    let blob_dir = tmp_ent.path().join("blobs");
+    fs::create_dir_all(state_db.parent().unwrap()).unwrap();
+    let bearer_secret = "omni_test_v220_fleet_inspect_bearer_key_012345";
+    let key_hash = blake3::hash(bearer_secret.as_bytes()).to_hex();
+    let ent_toml = format!(
+        "{}\n[[api_keys]]\nid = \"fleet-inspector\"\nkey_hash = \"{key_hash}\"\ntenant = \"omni-utility\"\nscopes = [\"fleet:inspect\"]\n",
+        raw_toml
+            .replace(
+                "sqlite_path = \".gap/state.db\"",
+                &format!("sqlite_path = \"{}\"", state_db.display()),
+            )
+            .replace(
+                "blob_dir = \".gap/blobs\"",
+                &format!("blob_dir = \"{}\"", blob_dir.display()),
+            )
+            .replace("allow_anonymous = true", "allow_anonymous = false")
+            .replace(
+                "runtime_profile = \"lite\"\n\n[a2a.fleet_introspection]\nenabled = false",
+                "runtime_profile = \"enterprise\"\n\n[a2a.fleet_introspection]\nenabled = true",
+            )
+    );
+    let toml_path = tmp_ent.path().join("gap.toml");
+    fs::write(&toml_path, ent_toml).unwrap();
+    let server_file = ServerFile::load(&toml_path).expect("enterprise config loads cleanly");
+    let store_ent = Arc::new(OmniUtilityArtifactStore::new(&blob_dir).unwrap());
+    let gw_ent = build_omni_utility_gateway(server_file, Arc::clone(&store_ent))
+        .await
+        .expect("enterprise gateway builds cleanly");
+    let app_ent = build_omni_utility_http_router(&gw_ent, Arc::clone(&store_ent));
+
+    let ent_card_resp = app_ent
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::GET)
+                .uri("/.well-known/agent-card.json")
+                .header("authorization", format!("Bearer {bearer_secret}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(ent_card_resp.status(), StatusCode::OK);
+    let ent_card_text = String::from_utf8(
+        to_bytes(ent_card_resp.into_body(), 131_072)
+            .await
+            .unwrap()
+            .to_vec(),
+    )
+    .unwrap();
+    assert!(
+        ent_card_text.contains(FLEET_EXT_URI),
+        "enterprise card must advertise fleet-introspection ext URI: {ent_card_text}"
+    );
+
+    // Plain HTTP request (no mTLS fingerprint / Unix IPC) must be denied with 403 (PROF-005).
+    let ent_http_fleet = app_ent
+        .oneshot(
+            Request::builder()
+                .method(Method::GET)
+                .uri(FLEET_PATH)
+                .header("a2a-version", "1.0")
+                .header("authorization", format!("Bearer {bearer_secret}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(ent_http_fleet.status(), StatusCode::FORBIDDEN);
+
+    // Direct provider invocation emits tenant-scoped T0 metadata and redacts registered secrets.
+    let secret_canary = "canary-v220-fleet-secret-998877";
+    let redactor = Arc::new(Redactor::new());
+    redactor.register_secret(&SecretString::from_slice(secret_canary));
+    let provider = OmniUtilityFleetRuntimeProvider::new(
+        format!("omni-node-{secret_canary}"),
+        A2aRuntimeProfile::Enterprise,
+        false,
+    )
+    .with_redactor(redactor);
+    let ctx = make_scoped_ctx(&gw_ent, "fleet-admin", &["fleet:inspect"]);
+    let entries = provider
+        .collect_fleet_runtimes(&ctx)
+        .await
+        .expect("fleet provider returns descriptor");
+    assert_eq!(entries.len(), 1);
+    let entry = &entries[0];
+    assert_eq!(entry.tenant_id.as_str(), "omni-utility");
+    assert_eq!(entry.trust_tier, TrustTier::T0);
+    assert_eq!(entry.provider, "omni-utility-gateway");
+    assert!(!entry.node_id.contains(secret_canary));
+    let desc = entry.description.as_deref().unwrap_or("");
+    assert!(desc.contains("branches=12"), "unexpected desc: {desc}");
+    assert!(desc.contains("tools=522"), "unexpected desc: {desc}");
+    assert!(desc.contains("meta_ops=5"), "unexpected desc: {desc}");
+
+    // 3. Fail-closed GapConfig::from_toml_str checks for M22/M23 security invariants.
+    let bad_configs = [
+        (
+            "PROF-005 prod fleet without mTLS/IPC",
+            r#"
+profile = "prod"
+[a2a]
+runtime_profile = "enterprise"
+[a2a.fleet_introspection]
+enabled = true
+require_mtls_or_ipc = false
+"#,
+        ),
+        (
+            "PROF-006 max_trust_tier = T2",
+            r#"
+[a2a.fleet_introspection]
+max_trust_tier = "T2"
+"#,
+        ),
+        (
+            "LSP-003 prod allow_unpinned_dev",
+            r#"
+profile = "prod"
+[[branches]]
+id = "lsp_bad"
+protocol = "lsp"
+[branches.lsp]
+root_dir = "workspace"
+allow_unpinned_dev = true
+"#,
+        ),
+        (
+            "DOC-005 prod libreoffice_sandbox = false",
+            r#"
+profile = "prod"
+[[branches]]
+id = "docs_bad"
+protocol = "docs"
+[branches.docs]
+kind = "office"
+root_dir = "vault"
+libreoffice_bin = "/usr/bin/soffice"
+libreoffice_sandbox = false
+"#,
+        ),
+        (
+            "MED-005 require_approval_above_micros > max_cost_micros",
+            r#"
+[[branches]]
+id = "media_bad"
+protocol = "media"
+[branches.media]
+workspace_dir = "media"
+max_cost_micros = 100
+require_approval_above_micros = 250
+"#,
+        ),
+    ];
+    for (label, raw) in bad_configs {
+        assert!(
+            GapConfig::from_toml_str(raw).is_err(),
+            "expected GapConfig::from_toml_str to reject {label}"
+        );
+    }
+}

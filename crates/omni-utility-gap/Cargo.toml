@@ -10,6 +10,10 @@ default = ["cua", "federation-peer", "s1"]
 cua = ["gap-server/adapter-browser", "gap-server/adapter-computer"]
 federation-peer = ["gap-server/adapter-peer"]
 s1 = ["gap-server/s1"]
+docs = ["gap-server/adapter-docs"]
+lsp = ["gap-server/adapter-lsp"]
+media = ["gap-server/adapter-media"]
+code-wasm = ["gap-server/code-wasm-grammars"]
 
 [dependencies]
 omni-utility-core = { path = "../omni-utility-core" }

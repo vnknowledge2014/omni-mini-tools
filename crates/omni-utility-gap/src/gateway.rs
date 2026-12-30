@@ -13,7 +13,7 @@ use gap_server::assemble::{
 };
 use gap_server::{EmbeddedGateway, EmbeddedGatewayBuilder};
 
-use crate::a2a::OmniUtilityA2aTextAgent;
+use crate::a2a::{OmniUtilityA2aTextAgent, OmniUtilityFleetRuntimeProvider};
 use crate::artifact_store::{serve_artifact, OmniUtilityArtifactStore};
 use crate::connector::{branch_specs, OmniUtilityBranchConnector, OmniUtilityConnector};
 use crate::decide::OmniUtilityDecisionService;
@@ -32,12 +32,18 @@ pub fn default_local_ipc_socket() -> PathBuf {
     PathBuf::from("/tmp/omni-utility-hub.sock")
 }
 
-/// Builds Omni Utility's 12-branch embedded GAP v2.0.1 gateway with A2A text routing and `Query.gap.decide`
-/// evaluation wired in-process.
+/// Builds Omni Utility's 12-branch embedded GAP v2.2.0 gateway with A2A dual-tier runtime profile,
+/// [`OmniUtilityFleetRuntimeProvider`], A2A text routing, and `Query.gap.decide` evaluation wired
+/// in-process.
 ///
-/// Any additional `[[branches]]` declared in `server_file` (including GAP v2.0.1 `protocol = "browser"`
-/// and `protocol = "computer"` CUA branches) are automatically assembled alongside Omni Utility's 12
-/// in-process branches via `EmbeddedGatewayBuilder`'s `CompositeBranchFactory`.
+/// Any additional `[[branches]]` declared in `server_file` (including `protocol = "browser"`,
+/// `protocol = "computer"` CUA branches, and opt-in M22/M23 `protocol = "docs"`, `"lsp"`, and
+/// `"media"` branches) are automatically assembled alongside Omni Utility's 12 in-process branches
+/// via `EmbeddedGatewayBuilder`'s `CompositeBranchFactory`.
+///
+/// When `[a2a].runtime_profile = "lite"` (the default) or `[a2a.fleet_introspection].enabled = false`,
+/// upstream `gap-server` keeps `/a2a/v1/fleet/runtime` disabled (`404`) and omits the
+/// fleet-introspection extension URI from the public `AgentCard` (`PROF-001`, `PROF-005`).
 ///
 /// When `[router].provider` is `"disabled"` (the default), installs the deterministic local
 /// [`OmniUtilityDecisionService`] so `Query.gap.decide` works offline with zero generative tokens.
@@ -50,6 +56,9 @@ pub async fn build_omni_utility_gateway(
     artifact_store: Arc<OmniUtilityArtifactStore>,
 ) -> Result<EmbeddedGateway, AssembleError> {
     let router_disabled = server_file.config().router.provider == RouterProviderConfig::Disabled;
+    let node_id = server_file.config().federation.node_id.clone();
+    let a2a_profile = server_file.config().a2a.runtime_profile;
+    let a2a_llm_enabled = std::env::var("OMNI_UTILITY_A2A_LLM").is_ok_and(|v| v.trim() == "1");
     let redactor = Arc::clone(server_file.secret_redactor());
     let mut builder = EmbeddedGatewayBuilder::from_server_file(server_file);
 
@@ -67,9 +76,14 @@ pub async fn build_omni_utility_gateway(
         builder = builder.with_branch(spec.branch_id, spec.trust, connector)?;
     }
 
-    builder = builder.with_a2a_text_agent(Arc::new(OmniUtilityA2aTextAgent::new(Arc::clone(
-        &artifact_store,
-    ))));
+    builder = builder
+        .with_a2a_text_agent(Arc::new(OmniUtilityA2aTextAgent::new(Arc::clone(
+            &artifact_store,
+        ))))
+        .with_a2a_fleet_provider(Arc::new(
+            OmniUtilityFleetRuntimeProvider::new(node_id, a2a_profile, a2a_llm_enabled)
+                .with_redactor(Arc::clone(&redactor)),
+        ));
     if router_disabled {
         builder = builder.with_decision_service(Arc::new(OmniUtilityDecisionService::new()));
     }

@@ -722,15 +722,27 @@ fn cli_doctor_validates_dev_prod_and_flags_bad_cua_config() {
         let report: serde_json::Value =
             serde_json::from_slice(&out.stdout).expect("valid doctor JSON");
         assert_eq!(report["ok"], true, "{report}");
-        assert_eq!(report["gap_version"], "2.0.1");
+        assert_eq!(report["gap_version"], "2.2.0");
         assert_eq!(report["failed"], 0);
         let checks = report["checks"].as_array().expect("doctor checks array");
-        assert_eq!(checks.len(), 10, "{report}");
+        assert_eq!(checks.len(), 12, "{report}");
         assert!(
             checks
                 .iter()
                 .any(|c| c["id"] == "branches.peers" && c["status"] == "pass"),
             "missing passing branches.peers check: {report}"
+        );
+        assert!(
+            checks
+                .iter()
+                .any(|c| c["id"] == "branches.m22_m23" && c["status"] == "pass"),
+            "missing passing branches.m22_m23 check: {report}"
+        );
+        assert!(
+            checks
+                .iter()
+                .any(|c| c["id"] == "a2a.profile" && c["status"] == "pass"),
+            "missing passing a2a.profile check: {report}"
         );
         assert!(
             checks

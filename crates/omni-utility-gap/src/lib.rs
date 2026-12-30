@@ -1,4 +1,4 @@
-//! Graph Agent Protocol (`GAP`) v2.0.1 integration for Omni Utility's 522 tools and 5 meta-ops.
+//! Graph Agent Protocol (`GAP`) v2.2.0 integration for Omni Utility's 522 tools and 5 meta-ops.
 #![forbid(unsafe_code)]
 
 pub mod a2a;
@@ -10,7 +10,7 @@ pub mod doctor;
 pub mod gateway;
 pub mod ngc_serve;
 
-pub use a2a::OmniUtilityA2aTextAgent;
+pub use a2a::{OmniUtilityA2aTextAgent, OmniUtilityFleetRuntimeProvider};
 pub use approvals::{
     decide_approval_mutation, drain_task_approvals, extract_pending_approvals,
     ApprovalDrainDecision, ApprovalDrainSummary, PendingApprovalItem, MAX_APPROVAL_ROUNDS,

@@ -1,17 +1,20 @@
-//! Read-only pre-flight diagnostics for Omni Utility's GAP v2.0.1 configuration
+//! Read-only pre-flight diagnostics for Omni Utility's GAP v2.2.0 configuration
 //! (`CUA-003`, `CUA-007`, `CUA-008`, `CUA-016`, M17 LMAX runtime profile, M18 S1 router,
-//! M20 `r7–r12` hardening / TLS & SQLite posture, M21 Adaptive Engine, and Cedar security posture).
+//! M20 `r7–r12` hardening / TLS & SQLite posture, M21 Adaptive Engine, M22/M23 `[a2a]` profiles &
+//! `docs`/`lsp`/`media`/`code-wasm` branches, and Cedar security posture).
 
 use std::io::ErrorKind;
 use std::path::Path;
 
 use gap_core::config::{
-    has_forbidden_cua_scheme, BranchProtocol, CuaIsolationMode, GapConfig, PeerTransportKind,
-    Profile, RouterProviderConfig, DEFAULT_CUA_DENIED_APPS, MAX_CUA_MAX_SCREENSHOT_BYTES,
+    has_forbidden_cua_scheme, A2aRuntimeProfile, BranchProtocol, CuaIsolationMode, GapConfig,
+    MediaProviderKind, PeerTransportKind, Profile, RouterProviderConfig, DEFAULT_CUA_DENIED_APPS,
+    MAX_CUA_MAX_SCREENSHOT_BYTES,
 };
 use gap_core::filters::SplitBlockBloomFilter;
 use gap_core::hw_profile::{HardwareProfile, SimdTier, VectorQuantMode};
 use gap_core::runtime_profile::RuntimeTopology;
+use gap_core::snapshot::TrustTier;
 use gap_core::transport_mode::{EndpointScheme, EndpointUri};
 use gap_sec::manifest::ExecAllowList;
 use omni_utility_agent::{
@@ -23,7 +26,7 @@ use serde::Serialize;
 use crate::connector::SHARDED_BRANCHES;
 
 /// GAP specification / upstream version targeted by this diagnostic report.
-pub const GAP_TARGET_VERSION: &str = "2.0.1";
+pub const GAP_TARGET_VERSION: &str = "2.2.0";
 
 /// Outcome status of a single diagnostic check.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -115,11 +118,15 @@ fn compiled_features_check() -> DoctorCheck {
     let cua = cfg!(feature = "cua");
     let federation_peer = cfg!(feature = "federation-peer");
     let s1 = cfg!(feature = "s1");
+    let docs = cfg!(feature = "docs");
+    let lsp = cfg!(feature = "lsp");
+    let media = cfg!(feature = "media");
+    let code_wasm = cfg!(feature = "code-wasm");
     let tool_count = omni_utility_core::registry().len();
     DoctorCheck::pass(
         "features.compiled",
         format!(
-            "cua={cua}, federation_peer={federation_peer}, s1={s1}, sharded_branches={}, tools={tool_count}, meta_ops={}",
+            "cua={cua}, federation_peer={federation_peer}, s1={s1}, docs={docs}, lsp={lsp}, media={media}, code_wasm={code_wasm}, sharded_branches={}, tools={tool_count}, meta_ops={}",
             SHARDED_BRANCHES.len(),
             crate::connector::META_OPS.len()
         ),
@@ -1200,7 +1207,429 @@ fn check_adaptive_engine(cfg: &GapConfig) -> DoctorCheck {
     )
 }
 
-/// Runs read-only GAP v2.0.1 diagnostics against `config_path`.
+fn check_a2a_profile(cfg: &GapConfig) -> DoctorCheck {
+    let a2a = &cfg.a2a;
+    let fi = &a2a.fleet_introspection;
+    let effective = a2a.effective_fleet_introspection_enabled();
+    let profile_label = match a2a.runtime_profile {
+        A2aRuntimeProfile::Lite => "lite",
+        A2aRuntimeProfile::Enterprise => "enterprise",
+    };
+    let tier_label = match fi.max_trust_tier {
+        TrustTier::T0 => "T0",
+        TrustTier::T1 => "T1",
+        TrustTier::T2 => "T2",
+    };
+    let summary = format!(
+        "runtime_profile={profile_label}, fleet_introspection={}, effective_fleet={effective}, require_mtls_or_ipc={}, max_trust_tier={tier_label}, max_entries={}",
+        fi.enabled, fi.require_mtls_or_ipc, fi.max_entries
+    );
+
+    if let Err(err) = a2a.validate() {
+        return DoctorCheck::fail(
+            "a2a.profile",
+            format!("{summary}; invalid [a2a]: {err}"),
+            "Set `a2a.fleet_introspection.max_trust_tier` to `T0` or `T1` and `max_entries` within `1..=4096` (`PROF-006`).",
+        );
+    }
+    if cfg.profile == Profile::Prod && fi.enabled && !fi.require_mtls_or_ipc {
+        return DoctorCheck::fail(
+            "a2a.profile",
+            format!("{summary}; `require_mtls_or_ipc = false` is forbidden in prod (`PROF-005`)"),
+            "Set `a2a.fleet_introspection.require_mtls_or_ipc = true` when enabling fleet introspection in prod.",
+        );
+    }
+
+    let mut warnings = Vec::new();
+    if a2a.runtime_profile == A2aRuntimeProfile::Lite && fi.enabled {
+        warnings.push(
+            "`fleet_introspection.enabled = true` is silently inactive under `runtime_profile = \"lite\"` (`PROF-001`)"
+                .to_owned(),
+        );
+    }
+    if effective && cfg.auth.allow_anonymous {
+        warnings.push(
+            "enterprise fleet introspection is enabled while `auth.allow_anonymous = true`"
+                .to_owned(),
+        );
+    }
+    if effective && !fi.require_mtls_or_ipc {
+        warnings.push(
+            "enterprise fleet introspection relaxes `require_mtls_or_ipc = false` in dev"
+                .to_owned(),
+        );
+    }
+
+    if warnings.is_empty() {
+        DoctorCheck::pass("a2a.profile", summary)
+    } else {
+        DoctorCheck::warn(
+            "a2a.profile",
+            format!("{summary}; warnings: {}", warnings.join("; ")),
+            "Use `runtime_profile = \"enterprise\"`, disable anonymous auth, and keep `require_mtls_or_ipc = true` for fleet introspection.",
+        )
+    }
+}
+
+fn check_m22_dir(label: &str, path: &Path, errors: &mut Vec<String>, warnings: &mut Vec<String>) {
+    match std::fs::symlink_metadata(path) {
+        Ok(meta) if meta.file_type().is_symlink() => {
+            errors.push(format!(
+                "{label}: refusing symlinked directory `{}`",
+                path.display()
+            ));
+        }
+        Ok(meta) if !meta.file_type().is_dir() => {
+            errors.push(format!("{label}: `{}` is not a directory", path.display()));
+        }
+        Ok(_) => {}
+        Err(err) if err.kind() == ErrorKind::NotFound => {
+            warnings.push(format!(
+                "{label}: directory `{}` does not exist",
+                path.display()
+            ));
+        }
+        Err(err) => {
+            errors.push(format!(
+                "{label}: unable to inspect directory `{}` ({:?})",
+                path.display(),
+                err.kind()
+            ));
+        }
+    }
+}
+
+fn check_m22_regular_file(
+    label: &str,
+    path_str: &str,
+    errors: &mut Vec<String>,
+    warnings: &mut Vec<String>,
+) {
+    let path = Path::new(path_str);
+    match std::fs::symlink_metadata(path) {
+        Ok(meta) if meta.file_type().is_symlink() => {
+            errors.push(format!("{label}: refusing symlink `{path_str}`"));
+        }
+        Ok(meta) if !meta.file_type().is_file() => {
+            errors.push(format!("{label}: `{path_str}` is not a regular file"));
+        }
+        Ok(_) => {}
+        Err(err) if err.kind() == ErrorKind::NotFound => {
+            warnings.push(format!("{label}: binary `{path_str}` not found on disk"));
+        }
+        Err(err) => {
+            errors.push(format!(
+                "{label}: unable to inspect `{path_str}` ({:?})",
+                err.kind()
+            ));
+        }
+    }
+}
+
+fn check_m22_m23_branches(config_path: &Path, cfg: &GapConfig) -> DoctorCheck {
+    let docs_feat = cfg!(feature = "docs");
+    let lsp_feat = cfg!(feature = "lsp");
+    let media_feat = cfg!(feature = "media");
+    let code_wasm_feat = cfg!(feature = "code-wasm");
+
+    let relevant: Vec<_> = cfg
+        .branches
+        .iter()
+        .filter(|b| match b.protocol {
+            BranchProtocol::Docs | BranchProtocol::Lsp | BranchProtocol::Media => true,
+            BranchProtocol::Code => b.code.as_ref().is_some_and(|c| {
+                !c.external_grammar_plugins.is_empty() || !c.wasm_grammar_plugins.is_empty()
+            }),
+            _ => false,
+        })
+        .collect();
+
+    if relevant.is_empty() {
+        return DoctorCheck::pass(
+            "branches.m22_m23",
+            format!(
+                "no docs/lsp/media/code-wasm branches configured; optional features compiled: docs={docs_feat}, lsp={lsp_feat}, media={media_feat}, code_wasm={code_wasm_feat}"
+            ),
+        );
+    }
+
+    let base_dir = config_path
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."));
+    let mut errors = Vec::new();
+    let mut warnings = Vec::new();
+    let mut allowlist = ExecAllowList::new();
+
+    for branch in &relevant {
+        match branch.protocol {
+            BranchProtocol::Docs => {
+                let label = format!("branches.{}", branch.id);
+                if !docs_feat {
+                    errors.push(format!(
+                        "{label}: docs branch configured but built without feature `docs`"
+                    ));
+                }
+                let Some(spec) = branch.docs.as_ref() else {
+                    errors.push(format!("{label}: missing `[branches.docs]` section"));
+                    continue;
+                };
+                check_m22_dir(
+                    &format!("{label}.root_dir"),
+                    &base_dir.join(&spec.root_dir),
+                    &mut errors,
+                    &mut warnings,
+                );
+                if let Some(bin) = spec.libreoffice_bin.as_deref() {
+                    if cfg.profile == Profile::Prod && !spec.libreoffice_sandbox {
+                        errors.push(format!(
+                            "{label}: `libreoffice_sandbox = false` is forbidden in prod (`DOC-005`)"
+                        ));
+                    }
+                    check_m22_regular_file(
+                        &format!("{label}.libreoffice_bin"),
+                        bin,
+                        &mut errors,
+                        &mut warnings,
+                    );
+                }
+                if let Some(uno) = spec.uno_bridge.as_ref() {
+                    if uno.allow_live_write && !spec.allow_office_write {
+                        errors.push(format!(
+                            "{label}: `uno_bridge.allow_live_write = true` requires `allow_office_write = true` (`DOC-014`)"
+                        ));
+                    }
+                    let ep = uno.endpoint.trim();
+                    if ep.starts_with("unix://") {
+                        match EndpointUri::parse(ep) {
+                            Ok(uri) if uri.scheme() == EndpointScheme::Unix => {
+                                if let Some(sock_str) = uri.path() {
+                                    match std::fs::symlink_metadata(Path::new(sock_str)) {
+                                        Ok(meta) if meta.file_type().is_symlink() => {
+                                            errors.push(format!(
+                                                "{label}.uno_bridge: refusing symlinked UDS socket `{sock_str}` (`DOC-013`)"
+                                            ));
+                                        }
+                                        Ok(meta) => {
+                                            #[cfg(unix)]
+                                            {
+                                                use std::os::unix::fs::FileTypeExt as _;
+                                                if !meta.file_type().is_socket() {
+                                                    errors.push(format!(
+                                                        "{label}.uno_bridge: `{sock_str}` is not a Unix domain socket (`DOC-013`)"
+                                                    ));
+                                                }
+                                            }
+                                            #[cfg(not(unix))]
+                                            let _ = meta;
+                                        }
+                                        Err(err) if err.kind() == ErrorKind::NotFound => {
+                                            warnings.push(format!(
+                                                "{label}.uno_bridge: socket `{sock_str}` not currently listening"
+                                            ));
+                                        }
+                                        Err(err) => {
+                                            errors.push(format!(
+                                                "{label}.uno_bridge: unable to inspect `{sock_str}` ({:?}) (`DOC-013`)",
+                                                err.kind()
+                                            ));
+                                        }
+                                    }
+                                } else {
+                                    errors.push(format!(
+                                        "{label}.uno_bridge: unix endpoint missing socket path (`DOC-013`)"
+                                    ));
+                                }
+                            }
+                            _ => errors.push(format!(
+                                "{label}.uno_bridge: invalid unix endpoint `{ep}` (`DOC-013`)"
+                            )),
+                        }
+                    } else if ep
+                        .get(..7)
+                        .is_some_and(|p| p.eq_ignore_ascii_case("http://"))
+                        && (!uno.allow_loopback_http || !is_loopback_http(ep))
+                    {
+                        errors.push(format!(
+                            "{label}.uno_bridge: HTTP endpoint must target loopback with `allow_loopback_http = true` (`DOC-013`)"
+                        ));
+                    }
+                }
+            }
+            BranchProtocol::Lsp => {
+                let label = format!("branches.{}", branch.id);
+                if !lsp_feat {
+                    errors.push(format!(
+                        "{label}: lsp branch configured but built without feature `lsp`"
+                    ));
+                }
+                let Some(spec) = branch.lsp.as_ref() else {
+                    errors.push(format!("{label}: missing `[branches.lsp]` section"));
+                    continue;
+                };
+                check_m22_dir(
+                    &format!("{label}.root_dir"),
+                    &base_dir.join(&spec.root_dir),
+                    &mut errors,
+                    &mut warnings,
+                );
+                if spec.allow_unpinned_dev {
+                    if cfg.profile == Profile::Prod {
+                        errors.push(format!(
+                            "{label}: `allow_unpinned_dev = true` is forbidden in prod (`LSP-003`)"
+                        ));
+                    } else {
+                        warnings.push(format!(
+                            "{label}: `allow_unpinned_dev = true` weakens binary pinning in dev (`LSP-003`)"
+                        ));
+                    }
+                }
+                for srv in &spec.servers {
+                    let srv_label = format!("{label}.servers.{}", srv.language);
+                    if let Some(sha) = srv.sha256.as_deref() {
+                        let bin_path = Path::new(&srv.command);
+                        if let Err(err) = allowlist
+                            .register(bin_path, Some(sha))
+                            .and_then(|_| allowlist.verify_before_launch(bin_path))
+                        {
+                            errors.push(format!(
+                                "{srv_label}: allow-list verification failed for `{}`: {err} (`LSP-003`, `SEC-061`)",
+                                srv.command
+                            ));
+                        }
+                    } else if spec.allow_unpinned_dev {
+                        warnings.push(format!(
+                            "{srv_label}: language server `{}` is unpinned (`LSP-003`)",
+                            srv.command
+                        ));
+                    } else {
+                        errors.push(format!(
+                            "{srv_label}: language server `{}` missing pinned `sha256` (`LSP-003`)",
+                            srv.command
+                        ));
+                    }
+                }
+            }
+            BranchProtocol::Media => {
+                let label = format!("branches.{}", branch.id);
+                if !media_feat {
+                    errors.push(format!(
+                        "{label}: media branch configured but built without feature `media`"
+                    ));
+                }
+                let Some(spec) = branch.media.as_ref() else {
+                    errors.push(format!("{label}: missing `[branches.media]` section"));
+                    continue;
+                };
+                check_m22_dir(
+                    &format!("{label}.workspace_dir"),
+                    &base_dir.join(&spec.workspace_dir),
+                    &mut errors,
+                    &mut warnings,
+                );
+                if spec.require_approval_above_micros > spec.max_cost_micros {
+                    errors.push(format!(
+                        "{label}: `require_approval_above_micros` exceeds `max_cost_micros` (`MED-005`)"
+                    ));
+                }
+                for (field, bin_opt) in [
+                    ("ffmpeg_bin", spec.ffmpeg_bin.as_deref()),
+                    ("ffprobe_bin", spec.ffprobe_bin.as_deref()),
+                    ("remotion_bin", spec.remotion_bin.as_deref()),
+                ] {
+                    if let Some(bin) = bin_opt {
+                        check_m22_regular_file(
+                            &format!("{label}.{field}"),
+                            bin,
+                            &mut errors,
+                            &mut warnings,
+                        );
+                    }
+                }
+                for prov in &spec.providers {
+                    let p_label = format!("{label}.providers.{}", prov.id);
+                    if prov
+                        .endpoint
+                        .trim()
+                        .get(..7)
+                        .is_some_and(|p| p.eq_ignore_ascii_case("http://"))
+                        && (!prov.allow_loopback || !is_loopback_http(&prov.endpoint))
+                    {
+                        errors.push(format!(
+                            "{p_label}: cleartext `http://` endpoint requires loopback with `allow_loopback = true` (`MED-010`)"
+                        ));
+                    }
+                    if prov.cost_per_second_micros == 0 && prov.kind != MediaProviderKind::Comfyui {
+                        warnings.push(format!(
+                            "{p_label}: cloud video provider configured with `cost_per_second_micros = 0` (`MED-011`)"
+                        ));
+                    }
+                }
+            }
+            BranchProtocol::Code => {
+                let label = format!("branches.{}", branch.id);
+                let Some(spec) = branch.code.as_ref() else {
+                    continue;
+                };
+                if !spec.wasm_grammar_plugins.is_empty() && !code_wasm_feat {
+                    errors.push(format!(
+                        "{label}: wasm_grammar_plugins configured but built without feature `code-wasm`"
+                    ));
+                }
+                for plugin in &spec.external_grammar_plugins {
+                    let p = Path::new(&plugin.command);
+                    if let Err(err) = allowlist
+                        .register(p, Some(&plugin.sha256))
+                        .and_then(|_| allowlist.verify_before_launch(p))
+                    {
+                        errors.push(format!(
+                            "{label}.external_grammar_plugins.{}: verification failed for `{}`: {err} (`KGR-010`)",
+                            plugin.language, plugin.command
+                        ));
+                    }
+                }
+                for plugin in &spec.wasm_grammar_plugins {
+                    let p = Path::new(&plugin.module_path);
+                    if let Err(err) = allowlist
+                        .register(p, Some(&plugin.sha256))
+                        .and_then(|_| allowlist.verify_before_launch(p))
+                    {
+                        errors.push(format!(
+                            "{label}.wasm_grammar_plugins.{}: verification failed for `{}`: {err} (`KGR-015`)",
+                            plugin.language, plugin.module_path
+                        ));
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+
+    if !errors.is_empty() {
+        DoctorCheck::fail(
+            "branches.m22_m23",
+            format!("{} M22/M23 branch(es) checked: {}", relevant.len(), errors.join("; ")),
+            "Enable matching optional features (`docs`, `lsp`, `media`, `code-wasm`) and fix pinning, sandboxing, UNO bridge, or cost-cap violations.",
+        )
+    } else if !warnings.is_empty() {
+        DoctorCheck::warn(
+            "branches.m22_m23",
+            format!(
+                "{} M22/M23 branch(es) valid with warnings: {}",
+                relevant.len(),
+                warnings.join("; ")
+            ),
+            "Ensure configured root/workspace directories, helper binaries, and UNO sockets exist, and set non-zero `cost_per_second_micros` for cloud video providers.",
+        )
+    } else {
+        DoctorCheck::pass(
+            "branches.m22_m23",
+            format!("{} M22/M23 branch(es) verified cleanly", relevant.len()),
+        )
+    }
+}
+
+/// Runs read-only GAP v2.2.0 diagnostics against `config_path`.
 pub fn run_doctor(config_path: &Path) -> DoctorReport {
     let mut checks = Vec::new();
     let cfg = match GapConfig::load_from_path_with_process_env(config_path) {
@@ -1220,7 +1649,7 @@ pub fn run_doctor(config_path: &Path) -> DoctorReport {
             checks.push(DoctorCheck::fail(
                 "config.parse",
                 err.to_string(),
-                "Fix TOML syntax or GAP v2.0.1 config validation error before starting the gateway.",
+                "Fix TOML syntax or GAP v2.2.0 config validation error before starting the gateway.",
             ));
             checks.push(compiled_features_check());
             return DoctorReport::from_checks(config_path, checks);
@@ -1229,6 +1658,8 @@ pub fn run_doctor(config_path: &Path) -> DoctorReport {
 
     checks.push(check_cua_branches(&cfg));
     checks.push(check_peer_branches(&cfg));
+    checks.push(check_m22_m23_branches(config_path, &cfg));
+    checks.push(check_a2a_profile(&cfg));
     checks.push(check_runtime_profile(&cfg));
     checks.push(check_adaptive_engine(&cfg));
     checks.push(check_router_s1(&cfg));
@@ -1257,9 +1688,9 @@ mod tests {
     fn doctor_passes_repo_dev_and_prod_configs() {
         let dev = run_doctor(&repo_configs_dir().join("gap.toml"));
         assert!(dev.ok, "dev doctor failed: {dev:?}");
-        assert_eq!(dev.gap_version, "2.0.1");
+        assert_eq!(dev.gap_version, "2.2.0");
         assert_eq!(dev.failed, 0);
-        assert_eq!(dev.checks.len(), 10);
+        assert_eq!(dev.checks.len(), 12);
         assert!(dev
             .checks
             .iter()
@@ -1271,11 +1702,26 @@ mod tests {
         assert!(dev
             .checks
             .iter()
+            .any(|c| c.id == "branches.m22_m23" && c.status == CheckStatus::Pass));
+        assert!(dev
+            .checks
+            .iter()
+            .any(|c| c.id == "a2a.profile" && c.status == CheckStatus::Pass));
+        assert!(dev
+            .checks
+            .iter()
             .any(|c| c.id == "agent.providers" && c.detail.contains("presets=20")));
         assert!(dev.checks.iter().any(|c| {
             c.id == "features.compiled"
                 && c.status == CheckStatus::Pass
                 && c.detail.contains(&format!("s1={}", cfg!(feature = "s1")))
+                && c.detail
+                    .contains(&format!("docs={}", cfg!(feature = "docs")))
+                && c.detail.contains(&format!("lsp={}", cfg!(feature = "lsp")))
+                && c.detail
+                    .contains(&format!("media={}", cfg!(feature = "media")))
+                && c.detail
+                    .contains(&format!("code_wasm={}", cfg!(feature = "code-wasm")))
         }));
         assert!(dev.checks.iter().any(|c| {
             c.id == "engine.adaptive"
@@ -1285,13 +1731,21 @@ mod tests {
 
         let prod = run_doctor(&repo_configs_dir().join("gap.prod.toml"));
         assert!(prod.ok, "prod doctor failed: {prod:?}");
-        assert_eq!(prod.gap_version, "2.0.1");
+        assert_eq!(prod.gap_version, "2.2.0");
         assert_eq!(prod.failed, 0);
-        assert_eq!(prod.checks.len(), 10);
+        assert_eq!(prod.checks.len(), 12);
         assert!(prod
             .checks
             .iter()
             .any(|c| c.id == "branches.peers" && c.status == CheckStatus::Pass));
+        assert!(prod
+            .checks
+            .iter()
+            .any(|c| c.id == "branches.m22_m23" && c.status == CheckStatus::Pass));
+        assert!(prod
+            .checks
+            .iter()
+            .any(|c| c.id == "a2a.profile" && c.status == CheckStatus::Pass));
         assert!(prod.checks.iter().any(|c| {
             c.id == "engine.adaptive"
                 && c.status == CheckStatus::Pass
@@ -1523,7 +1977,7 @@ mask_sensitive_fields = true\n"
             custom_rep.ok,
             "valid customized [engine] must pass doctor: {custom_rep:?}"
         );
-        assert_eq!(custom_rep.checks.len(), 10);
+        assert_eq!(custom_rep.checks.len(), 12);
         let engine_check = custom_rep
             .checks
             .iter()
@@ -1573,7 +2027,7 @@ mask_sensitive_fields = true\n"
         .unwrap();
         let ok_rep = run_doctor(&ok_stdio);
         assert!(ok_rep.ok, "valid stdio peer must pass doctor: {ok_rep:?}");
-        assert_eq!(ok_rep.checks.len(), 10);
+        assert_eq!(ok_rep.checks.len(), 12);
         assert!(ok_rep
             .checks
             .iter()
@@ -1903,5 +2357,164 @@ decision_provider = "auto"
         assert!(check_ollama_s1
             .detail
             .contains("s1_decision=ollama/default"));
+    }
+
+    #[test]
+    fn doctor_v220_validates_a2a_profile_and_fleet_introspection() {
+        // Default lite passes cleanly.
+        let mut lite_cfg = GapConfig::default();
+        let lite_check = check_a2a_profile(&lite_cfg);
+        assert_eq!(lite_check.id, "a2a.profile");
+        assert_eq!(lite_check.status, CheckStatus::Pass, "{lite_check:?}");
+        assert!(lite_check.detail.contains("runtime_profile=lite"));
+
+        // lite + fleet_introspection.enabled = true warns (inactive under lite, PROF-001).
+        lite_cfg.a2a.fleet_introspection.enabled = true;
+        let lite_warn = check_a2a_profile(&lite_cfg);
+        assert_eq!(lite_warn.status, CheckStatus::Warn, "{lite_warn:?}");
+        assert!(lite_warn.detail.contains("PROF-001"));
+
+        // prod + fleet_introspection.enabled = true + require_mtls_or_ipc = false fails (PROF-005).
+        let mut prod_bad = GapConfig {
+            profile: Profile::Prod,
+            ..GapConfig::default()
+        };
+        prod_bad.a2a.runtime_profile = A2aRuntimeProfile::Enterprise;
+        prod_bad.a2a.fleet_introspection.enabled = true;
+        prod_bad.a2a.fleet_introspection.require_mtls_or_ipc = false;
+        let prod_fail = check_a2a_profile(&prod_bad);
+        assert_eq!(prod_fail.status, CheckStatus::Fail, "{prod_fail:?}");
+        assert!(prod_fail.detail.contains("PROF-005"));
+
+        // max_trust_tier = T2 fails (PROF-006).
+        let mut tier_bad = GapConfig::default();
+        tier_bad.a2a.fleet_introspection.max_trust_tier = TrustTier::T2;
+        let tier_fail = check_a2a_profile(&tier_bad);
+        assert_eq!(tier_fail.status, CheckStatus::Fail, "{tier_fail:?}");
+        assert!(tier_fail.detail.contains("PROF-006"));
+
+        // enterprise + enabled = true + allow_anonymous = false + require_mtls_or_ipc = true passes.
+        let mut ent_ok = GapConfig {
+            profile: Profile::Prod,
+            ..GapConfig::default()
+        };
+        ent_ok.auth.allow_anonymous = false;
+        ent_ok.a2a.runtime_profile = A2aRuntimeProfile::Enterprise;
+        ent_ok.a2a.fleet_introspection.enabled = true;
+        ent_ok.a2a.fleet_introspection.require_mtls_or_ipc = true;
+        ent_ok.a2a.fleet_introspection.max_trust_tier = TrustTier::T1;
+        let ent_pass = check_a2a_profile(&ent_ok);
+        assert_eq!(ent_pass.status, CheckStatus::Pass, "{ent_pass:?}");
+        assert!(ent_pass.detail.contains("effective_fleet=true"));
+    }
+
+    #[test]
+    fn doctor_v220_validates_m22_m23_branches_and_flags_violations() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let policies_dst = tmp.path().join("policies");
+        std::fs::create_dir_all(&policies_dst).unwrap();
+        for fname in ["omni-utility.cedar", "schema.cedarschema"] {
+            std::fs::copy(
+                repo_configs_dir().join("policies").join(fname),
+                policies_dst.join(fname),
+            )
+            .unwrap();
+        }
+        let base_dev = std::fs::read_to_string(repo_configs_dir().join("gap.toml")).unwrap();
+        let base_prod = std::fs::read_to_string(repo_configs_dir().join("gap.prod.toml")).unwrap();
+
+        // 1. docs branch with uno_bridge.allow_live_write = true without allow_office_write fails.
+        let docs_dir = tmp.path().join("vault");
+        std::fs::create_dir_all(&docs_dir).unwrap();
+        let docs_toml = format!(
+            "{base_dev}\n\
+[[branches]]\n\
+id = \"vault_docs\"\n\
+protocol = \"docs\"\n\
+[branches.docs]\n\
+kind = \"office\"\n\
+root_dir = \"vault\"\n\
+allow_office_write = false\n\
+[branches.docs.uno_bridge]\n\
+endpoint = \"unix:///tmp/nonexistent-gap-uno.sock\"\n\
+auth_secret = \"env://GAP_UNO_TOKEN\"\n\
+allow_live_write = true\n"
+        );
+        let docs_cfg = GapConfig::from_toml_str(&docs_toml).expect("parse docs config");
+        let docs_check = check_m22_m23_branches(&tmp.path().join("gap.toml"), &docs_cfg);
+        assert_eq!(docs_check.status, CheckStatus::Fail, "{docs_check:?}");
+        assert!(
+            docs_check.detail.contains("DOC-014"),
+            "expected DOC-014 error: {docs_check:?}"
+        );
+        if !cfg!(feature = "docs") {
+            assert!(docs_check.detail.contains("without feature `docs`"));
+        }
+
+        // 2. prod docs with libreoffice_sandbox = false fails run_doctor.
+        let bad_lo = tmp.path().join("bad_lo.toml");
+        std::fs::write(
+            &bad_lo,
+            format!(
+                "{base_prod}\n\
+[[branches]]\n\
+id = \"lo_docs\"\n\
+protocol = \"docs\"\n\
+[branches.docs]\n\
+kind = \"office\"\n\
+root_dir = \"vault\"\n\
+libreoffice_bin = \"/usr/bin/soffice\"\n\
+libreoffice_sandbox = false\n"
+            ),
+        )
+        .unwrap();
+        let lo_rep = run_doctor(&bad_lo);
+        assert!(
+            !lo_rep.ok,
+            "prod libreoffice_sandbox=false must fail: {lo_rep:?}"
+        );
+
+        // 3. prod lsp with allow_unpinned_dev = true fails run_doctor.
+        let bad_lsp = tmp.path().join("bad_lsp.toml");
+        std::fs::write(
+            &bad_lsp,
+            format!(
+                "{base_prod}\n\
+[[branches]]\n\
+id = \"lsp_dev\"\n\
+protocol = \"lsp\"\n\
+[branches.lsp]\n\
+root_dir = \"vault\"\n\
+allow_unpinned_dev = true\n"
+            ),
+        )
+        .unwrap();
+        let lsp_rep = run_doctor(&bad_lsp);
+        assert!(
+            !lsp_rep.ok,
+            "prod lsp allow_unpinned_dev must fail: {lsp_rep:?}"
+        );
+
+        // 4. media with require_approval_above_micros > max_cost_micros fails run_doctor.
+        let bad_media = tmp.path().join("bad_media.toml");
+        std::fs::write(
+            &bad_media,
+            format!(
+                "{base_dev}\n\
+[[branches]]\n\
+id = \"media_bad\"\n\
+protocol = \"media\"\n\
+[branches.media]\n\
+workspace_dir = \"vault\"\n\
+max_cost_micros = 100\n\
+require_approval_above_micros = 200\n"
+            ),
+        )
+        .unwrap();
+        let media_rep = run_doctor(&bad_media);
+        assert!(
+            !media_rep.ok,
+            "media approval threshold above max cost must fail: {media_rep:?}"
+        );
     }
 }

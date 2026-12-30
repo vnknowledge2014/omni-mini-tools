@@ -12,7 +12,11 @@ cua = ["omni-utility-gap/cua", "gap-server/adapter-browser", "gap-server/adapter
 http3 = ["gap-server/http3", "gap-transport/http3"]
 s1 = ["omni-utility-gap/s1", "gap-server/s1"]
 federation-peer = ["omni-utility-gap/federation-peer", "gap-server/adapter-peer"]
-adapters-all = ["cua", "federation-peer", "gap-server/adapters-all"]
+docs = ["omni-utility-gap/docs", "gap-server/adapter-docs"]
+lsp = ["omni-utility-gap/lsp", "gap-server/adapter-lsp"]
+media = ["omni-utility-gap/media", "gap-server/adapter-media"]
+code-wasm = ["omni-utility-gap/code-wasm", "gap-server/code-wasm-grammars"]
+adapters-all = ["cua", "federation-peer", "docs", "lsp", "media", "gap-server/adapters-all"]
 full = ["ipc", "cua", "http3", "s1", "federation-peer"]
 
 [dependencies]

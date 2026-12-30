@@ -111,6 +111,7 @@ def main() -> None:
         "- [GAP v1.5.0](21-gap-v1.5.0.md)",
         "- [GAP v1.5.1](22-gap-v1.5.1.md)",
         "- [GAP v2.0.1](23-gap-v2.0.1.md)",
+        "- [GAP v2.2.0](24-gap-v2.2.0.md)",
         "- [Registry JSON](../registry/tools.json)",
         "",
         "## Categories",

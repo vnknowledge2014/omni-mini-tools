@@ -1,6 +1,6 @@
 # Omni Utility — A product designed by Infinite Agent Labs
 
-Bộ **522 công cụ tiện ích Rust native** do **Infinite Agent Labs** thiết kế và phát triển, kèm tài liệu từng công cụ, tích hợp đầy đủ **Graph Agent Protocol v2.0.1** (`../GraphProtocol`, `M21` Adaptive Hardware-Symbiotic Engine + `M20 r7–r12` security hardening patch + declarative `unix`/`stdio`/`ssh` local peers) qua `EmbeddedGateway` (Work-Stealing & Thread-per-Core `SO_REUSEPORT`, `GAPB` v1 binary/batch/pipelined IPC, `[gateway.fast_path]`, `[engine]` Adaptive Engine, System-1 `Query.gap.decide` v2 & `NOUL` `{"true","false"}` criteria, M19/M20 `browser`/`computer` `T2` adapters, tùy chọn dual-stack `--features http3`) và AI agent 5 meta-tool.
+Bộ **522 công cụ tiện ích Rust native** do **Infinite Agent Labs** thiết kế và phát triển, kèm tài liệu từng công cụ, tích hợp đầy đủ **Graph Agent Protocol v2.2.0** (`../GraphProtocol`, `cf8fba4`, gồm `M21` Adaptive Engine + `M22 v2.1.0` + `v2.1.1` + `M23 v2.2.0`: `[a2a]` dual-tier runtime profile & fleet introspection, `OmniUtilityFleetRuntimeProvider`, opt-in `docs`/`lsp`/`media`/`code-wasm` adapters, declarative `unix`/`stdio`/`ssh` local peers) qua `EmbeddedGateway` (Work-Stealing & Thread-per-Core `SO_REUSEPORT`, `GAPB` v1 binary/batch/pipelined IPC, `[gateway.fast_path]`, `[engine]` Adaptive Engine, System-1 `Query.gap.decide` v2 & `NOUL` `{"true","false"}` criteria, M19/M20 `browser`/`computer` `T2` adapters, tùy chọn dual-stack `--features http3`) và AI agent 5 meta-tool.
 
 ## Trạng thái
 
@@ -14,9 +14,9 @@ Bộ **522 công cụ tiện ích Rust native** do **Infinite Agent Labs** thi�
 | Bảo mật & Policy | Cedar (`configs/policies/`), `allow_fs` gating (SEC-C1), `EgressGuard` + `gap-net` SSRF block (SEC-C2), SEC-C3 path traversal guard, SEC-C4 redaction nội dung PDF |
 | Agent | 5 meta-tool (có `omni_utility_task` DAG thật) + `EmbeddedAgent` + **20 AI provider/gateway presets** (Ollama Local/Cloud `gemma4:31b-cloud`, OpenAI, Anthropic, Google Gemini native, OpenRouter, LiteLLM, 9Router, Cloudflare/Vercel AI Gateway, Azure OpenAI, Groq, DeepSeek, Mistral, xAI, Together, Fireworks, vLLM, LM Studio, llama.cpp; fallback chain `providers.toml`) + **dual-tier `fast_provider`** (timeout 18s + 5m circuit breaker, cách ly API key cloud) + router VI/EN + complexity pre-gate + required-input guard + **`[OMNI_RELEVANT_TOOLS]` pre-routed discovery** (`INV-05`, tái sử dụng Laya/semantic hits) + tool-output compaction + duplicate-failure guard + System-1 `MEM_CACHE` & `gap-models` + **Ollama native `/api/tags` discovery (`auto`/`ollama`) & Laya / Vega-U / `LayaCandle` / Jev / Gemini Decisions** (`gap-s1`, `top2_margin`, `prediction_set`, `needs_llm >= 0.50`) + `A2aTextAgentHandler` (tùy chọn `OMNI_UTILITY_A2A_LLM=1`, `allow_fs = false`) + `Query.gap.decide` |
 | Selftest | **522/522 PASS**, 0 FAIL, 254 artifact, 44.1s measured (`http-request` chặn SSRF `NETWORK_DENIED`, `154` OK / `368` expected error / `0` internal/panic; 2026-12-26) — [báo cáo 2026-12-26](docs/reports/522-tool-selftest.md) |
-| Kiểm thử workspace | **203 passed, 0 failed, 0 ignored** (`cargo test --workspace`) |
+| Kiểm thử workspace | **206 passed, 0 failed, 0 ignored** (`cargo test --workspace`) |
 | AI Providers & System-1 | `omni-utility providers [list\|check] [--json]`; mẫu [`configs/providers.example.toml`](configs/providers.example.toml) (`api_key_env` only, cấm plaintext secret); Ollama local & cloud `gemma4:31b-cloud`; embeddings `embeddinggemma-2:740m` / `openai_compatible`; Laya S1 `laya_serve`/`vega`, `laya_candle` offline, `jev_lts`, `gemini_decisions` |
-| GAP | v2.0.1 commit `d39280a` (trên tag `v2.0.1` `21f113f`; latest `origin/main`, `M21` + `M20 r7–r12` + `fips204 0.5.2` + declarative `unix`/`stdio`/`ssh` local peers) |
+| GAP | v2.2.0 commit `cf8fba4` (trên tag `v2.2.0` `1aa5e2d`; latest `origin/main`, `M22 v2.1.0` + `v2.1.1` + `M23 v2.2.0`, `[a2a]` dual-tier profiles & fleet introspection, opt-in `docs`/`lsp`/`media`/`code-wasm`) — [chi tiết](docs/plans/24-gap-v2.2.0.md) |
 | Kế hoạch | master + 12 category + 522 tool |
 
 ## Build
@@ -27,7 +27,7 @@ git clone https://github.com/vnknowledge2014/GraphProtocol.git ../GraphProtocol
 
 cargo build                                               # debug omni-utility-cli + core/tools/agent
 cargo build --release -p omni-utility-cli -p omni-utility-server
-cargo build -p omni-utility-server                        # EmbeddedGateway (ipc + cua + federation-peer + s1 mặc định; tùy chọn http3, adapters-all, full)
+cargo build -p omni-utility-server                        # EmbeddedGateway (ipc + cua + federation-peer + s1 mặc định; tùy chọn docs, lsp, media, code-wasm, http3, adapters-all, full)
 ```
 
 Yêu cầu:
@@ -70,7 +70,7 @@ Yêu cầu:
 ./target/release/omni-utility system1 route 'first convert json to yaml and then hash sha256'
 ./target/release/omni-utility system1 decide --provider laya_candle --state 'merge three pdf files' --question 'Pick category' --option pdf='PDF tools' --option text='Text tools'
 
-# GAP v2.0.1: Diagnostics (10 mục), Discovery, Decision, Schema, Approvals, Local Hub UDS (NDJSON + GAPB v1), và MCP stdio
+# GAP v2.2.0: Diagnostics (12 mục), Discovery, Decision, Schema, Approvals, Local Hub UDS (NDJSON + GAPB v1), và MCP stdio
 ./target/release/omni-utility doctor [--config configs/gap.toml] [--json]
 ./target/release/omni-utility search 'dem tu' [--first 10] [--framing auto|json|binary] [--no-daemon]
 ./target/release/omni-utility decide --state '{"summary":"ok"}' --questions '[...]' [--no-daemon]
@@ -102,7 +102,7 @@ cargo run -p omni-utility-server -- --http 127.0.0.1:37712 --lan
 
 Flags của `omni-utility-server`: `--config <path>` (hoặc vị trí đầu, mặc định `configs/gap.toml`), `--stdio`, `--ngc-stdio`, `--ngc-uds [<socket>]`, `--ngc-module <mod>`, `--local-ipc [<socket>]`, `--http <addr>`, `--http3 <addr>` (cần `--features http3` + TLS), `--no-http`, `--lan`, `--topology <work_stealing|thread_per_core>`, `--shards <N>`, `--help`.
 
-Cấu hình GAP v2.0.1 (`d39280a`) trong `configs/gap.toml` (dev) và `configs/gap.prod.toml` (prod) bao gồm `[server.runtime]` (`topology`, `wait_strategy`, `tcp_nodelay`, `listen_backlog`), `[gateway.fast_path]` (`operation_cache_enabled`, `operation_cache_max_entries`, `pre_parse_response_cache`), `[exec.micro_batch]`, `[engine]` (`M21` Adaptive Engine: `bloom_semi_join`, `idempotency_shield`, `quantized_vector_mode`, `redactor_automaton`, `cedar_bitset_eval`, `slot_pool_ring`, `semi_join_selectivity_threshold`, `bloom_fpr`, `max_bloom_bytes`), mẫu tùy chọn `[router]` v2 (`gemini_decisions` / `jev_lts` / `laya_serve` — feature `s1` đã được biên dịch mặc định), biến môi trường tùy chọn `OMNI_UTILITY_A2A_LLM=1` cho A2A NL multi-turn fallback (`allow_fs = false`), mẫu tùy chọn M19/M20 `[[branches]]` `protocol = "browser"` / `"computer"` (`TrustTier::T2`, Cedar `cua:read`/`cua:act` + four-eyes), và mẫu tùy chọn declarative local/IPC/SSH peer (`protocol = "peer"`, `transport = "unix" | "stdio" | "ssh"`, `FED-020`..`022`, `peer:read`). Xem mẫu 20 AI provider/gateway và System-1 tại [`configs/providers.example.toml`](configs/providers.example.toml).
+Cấu hình GAP v2.2.0 (`cf8fba4`) trong `configs/gap.toml` (dev) và `configs/gap.prod.toml` (prod) bao gồm `[server.runtime]` (`topology`, `wait_strategy`, `tcp_nodelay`, `listen_backlog`), `[gateway.fast_path]` (`operation_cache_enabled`, `operation_cache_max_entries`, `pre_parse_response_cache`), `[exec.micro_batch]`, `[engine]` (`M21` Adaptive Engine), `[a2a]` dual-tier runtime profile (`runtime_profile = "lite" | "enterprise"`, `fleet_introspection` bảo vệ bởi `require_mtls_or_ipc = true` & Cedar `fleet:inspect`), mẫu tùy chọn `[router]` v2 (`gemini_decisions` / `jev_lts` / `laya_serve` — feature `s1` đã được biên dịch mặc định), biến môi trường tùy chọn `OMNI_UTILITY_A2A_LLM=1` cho A2A NL multi-turn fallback (`allow_fs = false`), mẫu tùy chọn M19/M20 `[[branches]]` `protocol = "browser"` / `"computer"` (`TrustTier::T2`, Cedar `cua:read`/`cua:act` + four-eyes), mẫu tùy chọn declarative local/IPC/SSH peer (`protocol = "peer"`, `transport = "unix" | "stdio" | "ssh"`, `FED-020`..`022`, `peer:read`), và mẫu tùy chọn M22/M23 `docs`/`lsp`/`media` (`--features docs|lsp|media|code-wasm`, Cedar `workspace:read`). Xem mẫu 20 AI provider/gateway và System-1 tại [`configs/providers.example.toml`](configs/providers.example.toml).
 
 Kiểm tra nhanh qua HTTP:
 
@@ -138,7 +138,7 @@ Các test suite hiện có:
 - `omni-utility-tools`: `contracts`, `coverage`, `robustness`, `security_and_fixes`.
 - `omni-utility-agent`: unit tests router, `omni_utility_task` DAG, 20 provider presets, Gemini native / Azure OpenAI / Anthropic / Ollama payload, fallback chain + secret redaction, `LayaDecisionRouter` (`laya_serve`, `laya_candle`), `EmbeddedAgent`, `System1` (`MEM_CACHE`, SEC-H2).
 - `omni-utility-gap`: unit tests, `ngc_conformance` (13/13 `gap-conformance` NGC kit), `gateway_e2e` (`EmbeddedGateway` E2E).
-- `omni-utility-cli`: `cli_integration` (`list`, `describe`, `providers`, `run`, `batch`, `ask` + mock Ollama/Laya fallback, `system1 decide`, `doctor` 10 checks, SEC-C3, `--stdin`, `exec`).
+- `omni-utility-cli`: `cli_integration` (`list`, `describe`, `providers`, `run`, `batch`, `ask` + mock Ollama/Laya fallback, `system1 decide`, `doctor` 12 checks, SEC-C3, `--stdin`, `exec`).
 
 > Không dùng `cargo fmt --all` để tránh chạm vào `../GraphProtocol` nếu chạy nhầm ngoài phạm vi. `-A deprecated` chỉ để bỏ qua cảnh báo từ dependency ngoài.
 

@@ -123,6 +123,34 @@ permit (
         )
 };
 
+// 4d. GAP v2.1 / v2.2 M22/M23 Enterprise A2A fleet introspection (`PROF-005`..`PROF-006`)
+//     and opt-in T1 workspace read (`docs`, `lsp`, `media`, `code`).
+@id("permit-omni-utility-fleet-introspect")
+permit (
+    principal,
+    action == Action::"AdminSchema",
+    resource is Element
+) when {
+    principal.tenant == resource.tenant
+        && principal.scopes.contains("fleet:inspect")
+        && resource.id == "inspect_fleet_runtime"
+        && resource.classification == "fleet_runtime"
+        && resource.trust != "T2"
+};
+
+@id("permit-omni-utility-t1-workspace-read")
+permit (
+    principal,
+    action == Action::"Execute",
+    resource
+) when {
+    principal.tenant == resource.tenant
+        && principal.scopes.contains("workspace:read")
+        && resource.trust == "T1"
+        && resource.branch != "omni_utility_net"
+        && resource.sideEffect == "NONE"
+};
+
 // 5. Approval decisions (four-eyes enforced via forbid-self-approval) and schema/admin scopes.
 @id("permit-omni-utility-decide-approval")
 permit (

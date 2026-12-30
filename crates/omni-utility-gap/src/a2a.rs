@@ -3,14 +3,17 @@ use std::collections::{BTreeMap, BinaryHeap, HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use gap_core::config::A2aRuntimeProfile;
 use gap_core::context::RequestContext;
 use gap_core::error::{clamp_error_message, ErrorCode, GapError, GapResult};
+use gap_core::snapshot::TrustTier;
 use gap_core::traits::BoxFuture;
 use gap_sec::json::JsonValue;
 use gap_sec::vault::Redactor;
 use gap_server::{
     A2aArtifact, A2aMessage, A2aPart, A2aRole, A2aTask, A2aTaskState, A2aTaskStatus,
-    A2aTextAgentHandler, InboundSendRequest, Uuid,
+    A2aTextAgentHandler, FleetHardwareLoad, FleetRuntimeDescriptor, FleetRuntimeProvider,
+    InboundSendRequest, Uuid,
 };
 use omni_utility_agent::{
     can_execute_direct_fast_path, describe as describe_tool, execute_meta_with_options,
@@ -27,6 +30,9 @@ use omni_utility_tools::{execute as execute_tool, is_network_slug, module_for_sl
 use serde_json::{json, Value};
 
 use crate::artifact_store::{project_artifacts, OmniUtilityArtifactStore};
+use crate::connector::{META_OPS, SHARDED_BRANCHES};
+
+const DEFAULT_FLEET_NODE_ID: &str = "omni-utility-gateway";
 
 /// Default routing confidence threshold above which A2A text messages execute directly.
 pub const DEFAULT_A2A_CONFIDENCE_THRESHOLD: f64 = 0.75;
@@ -1192,4 +1198,85 @@ fn to_sec_json(val: &Value) -> GapResult<JsonValue> {
         )
     })?;
     JsonValue::parse(&raw)
+}
+
+/// Tenant-scoped `T0` [`FleetRuntimeProvider`] for GAP v2.2.0 enterprise fleet introspection
+/// (`PROF-005`..`PROF-007`, `INV-09`, `INV-15`, `SEC-083`).
+///
+/// Emits strictly allowlisted gateway metadata sanitized via the shared secret [`Redactor`] and
+/// never exposes URLs, hostnames, API keys, credentials, or raw environment variables.
+#[derive(Debug, Clone)]
+pub struct OmniUtilityFleetRuntimeProvider {
+    node_id: String,
+    profile: A2aRuntimeProfile,
+    a2a_llm_enabled: bool,
+    redactor: Arc<Redactor>,
+}
+
+impl OmniUtilityFleetRuntimeProvider {
+    /// Constructs a new [`OmniUtilityFleetRuntimeProvider`] for `node_id` and `profile`.
+    /// Falls back to `"omni-utility-gateway"` when `node_id` is blank.
+    pub fn new(
+        node_id: impl Into<String>,
+        profile: A2aRuntimeProfile,
+        a2a_llm_enabled: bool,
+    ) -> Self {
+        let raw_id = node_id.into();
+        let trimmed = raw_id.trim();
+        let resolved_id = if trimmed.is_empty() {
+            DEFAULT_FLEET_NODE_ID.to_owned()
+        } else {
+            trimmed.to_owned()
+        };
+        Self {
+            node_id: resolved_id,
+            profile,
+            a2a_llm_enabled,
+            redactor: Arc::new(Redactor::new()),
+        }
+    }
+
+    /// Attaches the shared secret [`Redactor`] used to sanitize emitted descriptors (`PROF-007`).
+    #[must_use]
+    pub fn with_redactor(mut self, redactor: Arc<Redactor>) -> Self {
+        self.redactor = redactor;
+        self
+    }
+}
+
+impl FleetRuntimeProvider for OmniUtilityFleetRuntimeProvider {
+    fn collect_fleet_runtimes<'a>(
+        &'a self,
+        ctx: &'a RequestContext,
+    ) -> BoxFuture<'a, GapResult<Vec<FleetRuntimeDescriptor>>> {
+        let profile_label = match self.profile {
+            A2aRuntimeProfile::Lite => "lite",
+            A2aRuntimeProfile::Enterprise => "enterprise",
+        };
+        let (model_family, parameter_class) = if self.a2a_llm_enabled {
+            ("hybrid-s1-llm", "hybrid")
+        } else {
+            ("deterministic-522", "none")
+        };
+        let desc = FleetRuntimeDescriptor {
+            node_id: self.node_id.clone(),
+            tenant_id: ctx.tenant_scope().tenant().clone(),
+            trust_tier: TrustTier::T0,
+            provider: DEFAULT_FLEET_NODE_ID.to_owned(),
+            model_family: model_family.to_owned(),
+            parameter_class: parameter_class.to_owned(),
+            quantization: None,
+            context_window: 0,
+            sampling_bounds: None,
+            hardware_load: FleetHardwareLoad::default(),
+            description: Some(format!(
+                "Omni Utility GAP v2.2.0 gateway ({profile_label}, branches={}, tools={}, meta_ops={})",
+                SHARDED_BRANCHES.len(),
+                omni_utility_core::registry().len(),
+                META_OPS.len(),
+            )),
+        }
+        .sanitized_with_redactor(&self.redactor);
+        Box::pin(async move { Ok(vec![desc]) })
+    }
 }

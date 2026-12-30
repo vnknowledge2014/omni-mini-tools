@@ -1,4 +1,4 @@
-# Omni Utility GAP Gateway — Hardened Production Template (GAP v2.0.1)
+# Omni Utility GAP Gateway — Hardened Production Template (GAP v2.2.0)
 # Requires explicit API keys / JWT issuer and TLS credentials before deployment.
 
 profile = "prod"
@@ -101,6 +101,19 @@ anchor_v2_enabled = true
 inbound_enabled = false
 node_id = "omni-utility-gateway"
 
+[a2a]
+# GAP v2.1.0+ Dual-Tier A2A runtime profile (PROF-001..PROF-008, ADR-060).
+# Default "lite" forces fleet introspection off. For multi-node deployments, set
+# `runtime_profile = "enterprise"` and `fleet_introspection.enabled = true`;
+# `require_mtls_or_ipc = true` is mandatory in prod (`PROF-005`) and `T2` is forbidden (`PROF-006`).
+runtime_profile = "lite"
+
+[a2a.fleet_introspection]
+enabled = false
+require_mtls_or_ipc = true
+max_trust_tier = "T1"
+max_entries = 256
+
 # Generate a 64-char hex BLAKE3 digest of a strong random bearer token:
 #   printf '%s' '<secret-token>' | b3sum --no-names
 # [[api_keys]]
@@ -109,7 +122,7 @@ node_id = "omni-utility-gateway"
 # tenant = "omni-utility"
 # scopes = ["read:all", "mutate:run", "tasks:decide"]
 
-# Optional GAP v1.4.1 / v2.0.1 System-1 Decision Router v2 (`s1` is compiled in by default on `omni-utility-server` and `omni-utility-cli`):
+# Optional GAP v1.4.1 / v2.2.0 System-1 Decision Router v2 (`s1` is compiled in by default on `omni-utility-server` and `omni-utility-cli`):
 # [router]
 # provider = "laya_serve"          # or "gemini_decisions" / "jev_lts" (`api_key_secret` required in prod for Gemini/Jev)
 # endpoint = "https://laya.internal:8443"
@@ -162,7 +175,7 @@ node_id = "omni-utility-gateway"
 # mask_sensitive_fields = true
 # session_timeout_ms = 30000
 
-# Optional Declarative Local/IPC/SSH Peer Subgraphs (GAP v2.0.1 d39280a, FED-020..022, FED-025, FED-027, SEC-062).
+# Optional Declarative Local/IPC/SSH Peer Subgraphs (GAP v2.0.1+, FED-020..022, FED-025, FED-027, SEC-062).
 # Default trust is `T2` read-only with `<gap:untrusted>` spotlighting, zero bearer passthrough, and explicit `peer:read` scope:
 #
 # [[branches]]
@@ -191,3 +204,53 @@ node_id = "omni-utility-gateway"
 # ssh_identity_file = "/etc/omni-utility/ssh/id_ed25519"
 # ssh_known_hosts_file = "/etc/omni-utility/ssh/known_hosts"
 # idle_ttl_ms = 300000
+
+# Optional GAP v2.1 / v2.2 M22/M23 Branches (opt-in features; NOT enabled by default).
+# Build `omni-utility-server` with `--features docs`, `--features lsp`, `--features media`,
+# or `--features code-wasm`. In prod, `libreoffice_sandbox = true` and pinned LSP `sha256`
+# digests are strictly enforced (`DOC-005`, `LSP-003`, `MED-005`, `MED-010`).
+#
+# [[branches]]
+# id = "vault_docs"
+# protocol = "docs"
+# [branches.docs]
+# kind = "docs"
+# root_dir = "vault"
+# retrieval_mode = "vectorless"
+# allow_office_write = false
+# libreoffice_sandbox = true
+# denied_globs = ["Private/**"]
+# denied_tags = ["secret"]
+# # [branches.docs.uno_bridge]
+# # endpoint = "unix:///run/omni-utility/libreoffice-uno.sock"
+# # auth_secret = "env://GAP_UNO_TOKEN"
+# # allow_live_write = false
+#
+# [[branches]]
+# id = "code_lsp"
+# protocol = "lsp"
+# [branches.lsp]
+# root_dir = "workspace"
+# allow_writes = false
+# allow_unpinned_dev = false
+# [[branches.lsp.servers]]
+# language = "rust"
+# command = "/usr/bin/rust-analyzer"
+# sha256 = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+#
+# [[branches]]
+# id = "studio_media"
+# protocol = "media"
+# [branches.media]
+# workspace_dir = "media"
+# ffmpeg_bin = "/usr/bin/ffmpeg"
+# max_cost_micros = 1000000
+# require_approval_above_micros = 100000
+# # [[branches.media.providers]]
+# # id = "veo_prod"
+# # kind = "veo"
+# # endpoint = "https://generativelanguage.googleapis.com"
+# # cost_per_second_micros = 50000
+# # [branches.media.providers.auth]
+# # kind = "bearer"
+# # secret = "env://GEMINI_API_KEY"

@@ -1,7 +1,7 @@
-# Omni Utility GAP Gateway — Development Profile (GAP v2.0.1)
+# Omni Utility GAP Gateway — Development Profile (GAP v2.2.0)
 # Branches are mounted in-process across 12 sharded branches by omni-utility-gap
 # (10 T0 compute modules, 1 T0 omni_utility_meta, 1 T1 omni_utility_net).
-# Optional GAP v1.5.0 `browser`/`computer` T2 CUA branches can be enabled via `[[branches]]`.
+# Optional GAP `browser`/`computer` T2 CUA and M22/M23 `docs`/`lsp`/`media` branches can be enabled via `[[branches]]`.
 
 profile = "dev"
 
@@ -93,6 +93,19 @@ anchor_v2_enabled = true
 inbound_enabled = false
 node_id = "omni-utility-gateway"
 
+[a2a]
+# GAP v2.1.0+ Dual-Tier A2A runtime profile (PROF-001..PROF-008, ADR-060).
+# Default "lite" forces fleet introspection off (404). Switch to "enterprise" and
+# set `fleet_introspection.enabled = true` to expose `/a2a/v1/fleet/runtime` for `T0/T1`
+# callers with verified mTLS or local Unix IPC and Cedar scope `fleet:inspect`.
+runtime_profile = "lite"
+
+[a2a.fleet_introspection]
+enabled = false
+require_mtls_or_ipc = true
+max_trust_tier = "T1"
+max_entries = 256
+
 # Optional semantic vector discovery via local Ollama or in-process embedder:
 # [embeddings]
 # provider = "ollama"
@@ -103,7 +116,7 @@ node_id = "omni-utility-gateway"
 # # provider = "in_process"
 # # model = "bge-small-en-v1.5"
 
-# Optional GAP v1.4.1 / v2.0.1 System-1 Decision Router v2.
+# Optional GAP v1.4.1 / v2.2.0 System-1 Decision Router v2.
 # The `s1` feature is compiled in by default on `omni-utility-server` and `omni-utility-cli`.
 # Default `provider = "disabled"` keeps local `OmniUtilityDecisionService` active until a remote backend is configured:
 # [router]
@@ -159,7 +172,7 @@ node_id = "omni-utility-gateway"
 # mask_sensitive_fields = true
 # session_timeout_ms = 30000
 
-# Optional Declarative Local/IPC/SSH Peer Subgraphs (GAP v2.0.1 d39280a, FED-020..022, FED-025, FED-027, SEC-062).
+# Optional Declarative Local/IPC/SSH Peer Subgraphs (GAP v2.0.1+, FED-020..022, FED-025, FED-027, SEC-062).
 # Mount local child subgraphs purely via TOML without child HTTP/TCP servers (`federation-peer` enabled by default).
 # Default trust is `T2` read-only with `<gap:untrusted>` spotlighting, zero bearer passthrough, and Cedar scope `peer:read`:
 #
@@ -189,3 +202,53 @@ node_id = "omni-utility-gateway"
 # ssh_identity_file = "/path/to/.ssh/id_ed25519"
 # ssh_known_hosts_file = "/path/to/.ssh/known_hosts"
 # idle_ttl_ms = 300000
+
+# Optional GAP v2.1 / v2.2 M22/M23 Branches (opt-in features; NOT enabled by default).
+# Build `omni-utility-server` with `--features docs`, `--features lsp`, `--features media`,
+# or `--features code-wasm` as needed. Grant API keys `workspace:read` for T1 read-only Execute.
+#
+# [[branches]]
+# id = "vault_docs"
+# protocol = "docs"                  # requires `--features docs` (DOC-001..DOC-016)
+# [branches.docs]
+# kind = "obsidian"                  # "obsidian" | "docs" | "pdf" | "office"
+# root_dir = "vault"
+# retrieval_mode = "vectorless"
+# allow_office_write = false
+# libreoffice_sandbox = true
+# denied_globs = ["Private/**"]
+# denied_tags = ["secret"]
+# # Optional Live LibreOffice UNO bridge (ADR-065, DOC-013..DOC-016):
+# # [branches.docs.uno_bridge]
+# # endpoint = "unix:///tmp/gap-libreoffice-uno.sock"
+# # auth_secret = "env://GAP_UNO_TOKEN"
+# # allow_live_write = false
+# # allow_loopback_http = false
+#
+# [[branches]]
+# id = "code_lsp"
+# protocol = "lsp"                   # requires `--features lsp` (LSP-001..LSP-008)
+# [branches.lsp]
+# root_dir = "workspace"
+# allow_writes = false
+# allow_unpinned_dev = false         # forbidden in prod (LSP-003)
+# [[branches.lsp.servers]]
+# language = "rust"
+# command = "/usr/bin/rust-analyzer"
+# sha256 = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+#
+# [[branches]]
+# id = "studio_media"
+# protocol = "media"                 # requires `--features media` (MED-001..MED-014)
+# [branches.media]
+# workspace_dir = "media"
+# ffmpeg_bin = "/usr/bin/ffmpeg"
+# max_cost_micros = 1000000
+# require_approval_above_micros = 100000
+# # Optional AI video providers (`comfyui` | `veo` | `kling` | `omnistudio`, ADR-066):
+# # [[branches.media.providers]]
+# # id = "local_comfyui"
+# # kind = "comfyui"
+# # endpoint = "http://127.0.0.1:8188"
+# # allow_loopback = true
+# # cost_per_second_micros = 0
