@@ -34,7 +34,7 @@ jobs:
       tag: ${{ steps.meta.outputs.tag }}
     steps:
       - name: Checkout mini_tools
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Validate release tag and workspace version
         id: meta
@@ -93,12 +93,12 @@ jobs:
         working-directory: mini_tools
     steps:
       - name: Checkout mini_tools
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           path: mini_tools
 
       - name: Checkout GraphProtocol sibling
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: vnknowledge2014/GraphProtocol
           path: GraphProtocol
