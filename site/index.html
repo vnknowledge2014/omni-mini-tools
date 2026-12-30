@@ -18,22 +18,22 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://vnknowledge2014.github.io/omni-mini-tools/">
   <link rel="canonical" href="https://vnknowledge2014.github.io/omni-mini-tools/">
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%232c401d'/%3E%3Crect x='7' y='7' width='8' height='8' fill='%23f4f1ea'/%3E%3Crect x='17' y='7' width='8' height='8' fill='%238cb86a'/%3E%3Crect x='7' y='17' width='18' height='8' fill='%23f4f1ea'/%3E%3C/svg%3E">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2310241c'/%3E%3Crect x='7' y='7' width='8' height='8' rx='2' fill='%23eef5f1'/%3E%3Crect x='17' y='7' width='8' height='8' rx='2' fill='%2343c987'/%3E%3Crect x='7' y='17' width='18' height='8' rx='2' fill='%23eef5f1'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Work+Sans:wght@400;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./styles.css">
   <script type="module" src="./app.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
 
-  <header class="site-header" id="site-header" data-tone="sand">
+  <header class="site-header" id="site-header" data-tone="bg">
     <a class="wordmark" href="#top" aria-label="Omni Utility home">
-      <svg class="brand-mark" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
-        <rect x="2" y="2" width="9" height="9" fill="currentColor"></rect>
-        <rect x="13" y="2" width="9" height="9" fill="currentColor" opacity="0.55"></rect>
-        <rect x="2" y="13" width="20" height="9" fill="currentColor"></rect>
+      <svg class="brand-mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="2" y="2" width="9" height="9" rx="2.5" fill="currentColor"></rect>
+        <rect x="13" y="2" width="9" height="9" rx="2.5" fill="currentColor" opacity="0.48"></rect>
+        <rect x="2" y="13" width="20" height="9" rx="2.5" fill="currentColor"></rect>
       </svg>
       <span>Omni Utility</span>
     </a>
@@ -42,43 +42,77 @@
       <a href="#explorer">Tools</a>
       <a href="#metrics">Metrics</a>
       <a href="#faq">FAQ</a>
+      <button type="button" class="header-theme-btn" id="header-theme-btn" aria-label="Color theme: System. Click to switch." title="Switch color theme">
+        <svg class="theme-icon" id="header-theme-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="12" rx="2"></rect>
+          <path d="M8 20h8M12 16v4"></path>
+        </svg>
+      </button>
       <a class="btn-primary header-cta" href="#releases">Download v0.1.0</a>
     </nav>
   </header>
 
   <main id="main">
-    <!-- 1. HERO: Colour field, two-ink statement -->
-    <section class="chapter hero" id="top" data-chapter="sand" aria-labelledby="hero-title">
+    <!-- 1. HERO: Balanced 2-column with live interactive protocol terminal -->
+    <section class="chapter hero" id="top" data-chapter="bg" aria-labelledby="hero-title">
       <div class="hero-stage">
-        <h1 class="hero-display" id="hero-title">
-          <span class="hero-line hero-line-accent">OMNI</span>
-          <span class="hero-line hero-line-ink">UTILITY</span>
-        </h1>
-        <div class="hero-foot reveal">
-          <p class="hero-lead">
-            522 offline native Rust tools, a 12-branch GAP v2.2.0 gateway, and a local System-1 AI agent. Built by Infinite Agent Labs under Apache 2.0.
+        <div class="hero-copy">
+          <h1 class="hero-display" id="hero-title">
+            <span class="hero-line">Omni Utility.</span>
+            <span class="hero-line hero-line-muted">Zero cloud.</span>
+          </h1>
+          <p class="hero-lead reveal">
+            522 offline native Rust tools, a 12-branch GAP v2.2.0 gateway, and a local System-1 AI agent built by Infinite Agent Labs under Apache 2.0.
           </p>
-          <div class="hero-actions">
+          <div class="hero-actions reveal">
             <a class="btn-primary" href="#explorer">Explore 522 tools</a>
-            <a class="btn-link" href="./llms.txt">Read specs</a>
+            <a class="btn-secondary" href="#releases">Install v0.1.0</a>
+            <a class="btn-link" href="./llms.txt">Read llms.txt</a>
+          </div>
+        </div>
+
+        <div class="hero-terminal reveal" data-ui aria-label="Live protocol preview">
+          <div class="terminal-bar">
+            <div class="seg-tabs" role="tablist" aria-label="Protocol preview" id="hero-proto-tabs">
+              <button type="button" role="tab" aria-selected="true" data-hero-proto="cli">CLI</button>
+              <button type="button" role="tab" aria-selected="false" data-hero-proto="graphql">GraphQL</button>
+              <button type="button" role="tab" aria-selected="false" data-hero-proto="mcp">MCP</button>
+              <button type="button" role="tab" aria-selected="false" data-hero-proto="a2a">A2A</button>
+            </div>
+            <button type="button" class="copy-pill" id="hero-copy-btn" aria-label="Copy protocol snippet">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="9" y="9" width="12" height="12" rx="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              </svg>
+              <span>Copy</span>
+            </button>
+          </div>
+          <div class="terminal-body">
+            <pre><code id="hero-proto-code">omni-utility doctor --config configs/gap.toml
+omni-utility run word-counter \
+  --input '{"text":"zero cloud"}'</code></pre>
+          </div>
+          <div class="terminal-output">
+            <span class="output-tag" id="hero-proto-tag">stdout · T0 local · 0 network</span>
+            <pre><code id="hero-proto-out">{ "ok": true, "words": 2, "chars": 10 }</code></pre>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 2. COMPARE: Two giant figures compared -->
-    <section class="chapter compare" id="compare" data-chapter="moss" aria-labelledby="compare-title">
+    <!-- 2. COMPARE: Calm deep forest-slate anchor band -->
+    <section class="chapter compare" id="compare" data-chapter="band" aria-labelledby="compare-title">
       <div class="section-inner">
         <div class="compare-head reveal">
-          <h2 class="section-title-sm" id="compare-title">One binary, zero cloud</h2>
-          <p class="section-copy">
-            Most web utility sites upload your documents, PDFs, and secrets to remote servers. Omni Utility compiles every handler into native Rust binaries that execute offline on your laptop or inside your own VPC with zero monthly hosting fees.
+          <h2 class="section-title" id="compare-title">One binary, zero cloud</h2>
+          <p class="section-copy compare-copy">
+            Most web utility sites upload your PDFs, images, and secrets to third-party servers. Omni Utility compiles every handler into native Rust binaries that execute locally on your laptop or inside your VPC with zero monthly hosting fees.
           </p>
         </div>
         <div class="compare-grid">
           <figure class="specimen reveal">
             <span class="specimen-num">522</span>
-            <figcaption class="specimen-cap">Offline tools inside one Rust workspace</figcaption>
+            <figcaption class="specimen-cap">Offline tools inside one native Rust workspace</figcaption>
           </figure>
           <figure class="specimen reveal">
             <span class="specimen-num">$0</span>
@@ -88,131 +122,148 @@
       </div>
     </section>
 
-    <!-- 3. ARCHITECTURE: Stages as one bar + orthogonal SVG -->
-    <section class="chapter arch" id="architecture" data-chapter="sand" aria-labelledby="arch-title">
+    <!-- 3. ARCHITECTURE: Proportional bar + 4 equal cards + adaptive orthogonal SVG -->
+    <section class="chapter arch" id="architecture" data-chapter="bg" aria-labelledby="arch-title">
       <div class="section-inner">
-        <h2 class="section-title reveal" id="arch-title">How one request runs</h2>
+        <div class="section-head reveal">
+          <h2 class="section-title" id="arch-title">How one request runs</h2>
+          <p class="section-copy">
+            Fast deterministic rules run first so routine commands finish in milliseconds without waking a remote language model.
+          </p>
+        </div>
+
         <div class="stage-bar-wrap" data-ui>
           <div class="stage-bar" role="list" aria-label="Proportional request routing stages">
             <span class="stage-seg stage-lexical reveal" role="listitem" style="flex-grow: 12;">
-              <span class="stage-time">1 ms lexical</span>
+              <span class="stage-time">1 ms</span>
             </span>
             <span class="stage-seg stage-s1 reveal" role="listitem" style="flex-grow: 18;">
-              <span class="stage-time">12 ms S1</span>
+              <span class="stage-time">12 ms</span>
             </span>
             <span class="stage-seg stage-gap reveal" role="listitem" style="flex-grow: 28;">
-              <span class="stage-time">42 ms GAP</span>
+              <span class="stage-time">42 ms</span>
             </span>
             <span class="stage-seg stage-llm reveal" role="listitem" style="flex-grow: 42;">
-              <span class="stage-time">280 ms LLM</span>
+              <span class="stage-time">280 ms</span>
             </span>
           </div>
           <div class="stage-notes">
-            <p class="stage-note">First, 29 bilingual lexical rules screen prompt injection and execute direct matches.</p>
-            <p class="stage-note">Next, embeddings and Laya System-1 route ambiguous requests with margin checks.</p>
-            <p class="stage-note">Then, 12 sharded GAP v2.2.0 branches run tools under Cedar and allow_fs isolation.</p>
-            <p class="stage-note">Finally, complex tasks escalate to your configured provider across 20 presets.</p>
+            <div class="stage-note-card reveal">
+              <p class="stage-note-title">Lexical rules</p>
+              <p class="stage-note">29 bilingual rules screen prompt injection and run direct matches.</p>
+            </div>
+            <div class="stage-note-card reveal">
+              <p class="stage-note-title">System-1 router</p>
+              <p class="stage-note">Embeddings and Laya route ambiguous prompts with margin checks.</p>
+            </div>
+            <div class="stage-note-card reveal">
+              <p class="stage-note-title">GAP v2.2.0 shards</p>
+              <p class="stage-note">12 branches enforce Cedar policies and allow_fs isolation.</p>
+            </div>
+            <div class="stage-note-card reveal">
+              <p class="stage-note-title">20 AI providers</p>
+              <p class="stage-note">Complex tasks escalate across Ollama, Gemini, Anthropic, or vLLM.</p>
+            </div>
           </div>
         </div>
 
         <div class="diagram-frame reveal">
-          <svg class="arch-svg" role="img" aria-labelledby="arch-svg-title arch-svg-desc" viewBox="0 0 960 320" width="960" height="320">
+          <svg class="arch-svg" role="img" aria-labelledby="arch-svg-title arch-svg-desc" viewBox="0 0 960 316" width="960" height="316">
             <title id="arch-svg-title">Omni Utility GAP v2.2.0 Architecture</title>
-            <desc id="arch-svg-desc">Requests enter through CLI, GraphQL, MCP, A2A, or Unix socket facades, pass Cedar policy checks, and route to 10 T0 compute shards, T0 meta operations, T1 network branch, or opt-in M22 and M23 branches.</desc>
+            <desc id="arch-svg-desc">Requests enter through CLI, GraphQL, MCP, A2A, or Unix socket facades, pass System-1 and Cedar checks, and route to 10 T0 compute shards, T0 meta operations, T1 network branch, or opt-in M22 and M23 branches.</desc>
 
-            <!-- Background -->
-            <rect x="0" y="0" width="960" height="320" fill="#d2cab8"></rect>
+            <rect class="svg-canvas" x="0" y="0" width="960" height="316" rx="12" fill="#eaf0ed"></rect>
 
-            <!-- Orthogonal connectors (painted before masks and nodes) -->
-            <path d="M 196 100 L 240 100" stroke="#1e201b" stroke-width="2.5" fill="none"></path>
-            <path d="M 412 100 L 460 100" stroke="#1e201b" stroke-width="2.5" fill="none"></path>
-            <path d="M 656 100 L 704 100" stroke="#1e201b" stroke-width="2.5" fill="none"></path>
-            <path d="M 556 136 L 556 168 Q 556 176 548 176 L 180 176 Q 172 176 172 184 L 172 212" stroke="#1e201b" stroke-width="2.5" fill="none"></path>
-            <path d="M 556 136 L 556 212" stroke="#1e201b" stroke-width="2.5" fill="none"></path>
-            <path d="M 556 136 L 556 168 Q 556 176 564 176 L 800 176 Q 808 176 808 184 L 808 212" stroke="#1e201b" stroke-width="2.5" fill="none"></path>
+            <!-- Orthogonal connectors painted before masks and nodes -->
+            <path class="svg-line" d="M 196 96 L 240 96" stroke="#35443d" stroke-width="2" fill="none"></path>
+            <path class="svg-line" d="M 412 96 L 460 96" stroke="#35443d" stroke-width="2" fill="none"></path>
+            <path class="svg-line" d="M 656 96 L 704 96" stroke="#35443d" stroke-width="2" fill="none"></path>
+            <path class="svg-line" d="M 556 132 L 556 164 Q 556 172 548 172 L 180 172 Q 172 172 172 180 L 172 208" stroke="#35443d" stroke-width="2" fill="none"></path>
+            <path class="svg-line" d="M 556 132 L 556 208" stroke="#35443d" stroke-width="2" fill="none"></path>
+            <path class="svg-line" d="M 556 132 L 556 164 Q 556 172 564 172 L 806 172 Q 814 172 814 180 L 814 208" stroke="#35443d" stroke-width="2" fill="none"></path>
 
             <!-- Opaque label masks on connector bus -->
-            <rect x="200" y="72" width="36" height="20" fill="#d2cab8"></rect>
-            <text x="218" y="86" text-anchor="middle" font-size="11" font-weight="600" fill="#1e201b">IPC</text>
+            <rect class="svg-label-mask" x="200" y="68" width="36" height="20" rx="6" fill="#eaf0ed"></rect>
+            <text class="svg-edge-label" x="218" y="83" text-anchor="middle" font-size="14" font-weight="600" fill="#111815">IPC</text>
 
-            <rect x="416" y="72" width="40" height="20" fill="#d2cab8"></rect>
-            <text x="436" y="86" text-anchor="middle" font-size="11" font-weight="600" fill="#1e201b">Auth</text>
+            <rect class="svg-label-mask" x="416" y="68" width="40" height="20" rx="6" fill="#eaf0ed"></rect>
+            <text class="svg-edge-label" x="436" y="83" text-anchor="middle" font-size="14" font-weight="600" fill="#111815">Auth</text>
 
-            <rect x="660" y="72" width="40" height="20" fill="#d2cab8"></rect>
-            <text x="680" y="86" text-anchor="middle" font-size="11" font-weight="600" fill="#1e201b">T0</text>
+            <rect class="svg-label-mask" x="660" y="68" width="40" height="20" rx="6" fill="#eaf0ed"></rect>
+            <text class="svg-edge-label" x="680" y="83" text-anchor="middle" font-size="14" font-weight="600" fill="#111815">T0</text>
 
-            <rect x="296" y="152" width="96" height="20" fill="#d2cab8"></rect>
-            <text x="344" y="166" text-anchor="middle" font-size="11" font-weight="600" fill="#1e201b">5 meta-ops</text>
+            <rect class="svg-label-mask" x="292" y="148" width="104" height="22" rx="6" fill="#eaf0ed"></rect>
+            <text class="svg-edge-label" x="344" y="164" text-anchor="middle" font-size="14" font-weight="600" fill="#111815">5 meta-ops</text>
 
-            <rect x="632" y="152" width="112" height="20" fill="#d2cab8"></rect>
-            <text x="688" y="166" text-anchor="middle" font-size="11" font-weight="600" fill="#1e201b">Opt-in features</text>
+            <rect class="svg-label-mask" x="644" y="148" width="88" height="22" rx="6" fill="#eaf0ed"></rect>
+            <text class="svg-edge-label" x="688" y="164" text-anchor="middle" font-size="14" font-weight="600" fill="#111815">Opt-in</text>
 
-            <!-- Top Row Nodes (4px grid) -->
-            <rect x="24" y="64" width="172" height="72" fill="#2c401d"></rect>
-            <text x="110" y="96" text-anchor="middle" font-size="15" font-weight="600" fill="#f4f1ea">Entry Facades</text>
-            <text x="110" y="116" text-anchor="middle" font-size="12" fill="#d7d2c6">CLI · GraphQL · MCP</text>
+            <!-- Top Row Nodes (4px grid, rounded rx=10) -->
+            <rect class="svg-node-band" x="24" y="60" width="172" height="72" rx="10" fill="#10241c"></rect>
+            <text class="svg-text-band" x="110" y="92" text-anchor="middle" font-size="16" font-weight="600" fill="#eff5f2">Entry Facades</text>
+            <text class="svg-sub-band" x="110" y="114" text-anchor="middle" font-size="14" fill="#a8bfb5">CLI · GraphQL · MCP</text>
 
-            <rect x="240" y="64" width="172" height="72" fill="#c6bda8"></rect>
-            <text x="326" y="96" text-anchor="middle" font-size="15" font-weight="600" fill="#1e201b">System-1 Router</text>
-            <text x="326" y="116" text-anchor="middle" font-size="12" fill="#3c3d36">Lexical · Laya · S1</text>
+            <rect class="svg-node" x="240" y="60" width="172" height="72" rx="10" fill="#ffffff"></rect>
+            <text class="svg-text-ink" x="326" y="92" text-anchor="middle" font-size="16" font-weight="600" fill="#111815">System-1 Router</text>
+            <text class="svg-sub-ink" x="326" y="114" text-anchor="middle" font-size="14" fill="#35443d">Lexical · Laya · S1</text>
 
-            <rect x="460" y="64" width="196" height="72" fill="#3a5226"></rect>
-            <text x="558" y="96" text-anchor="middle" font-size="15" font-weight="600" fill="#f4f1ea">Cedar &amp; ApprovalGate</text>
-            <text x="558" y="116" text-anchor="middle" font-size="12" fill="#d7d2c6">INV-05 · Four-Eyes</text>
+            <rect class="svg-node-accent" x="460" y="60" width="196" height="72" rx="10" fill="#146c43"></rect>
+            <text class="svg-text-accent" x="558" y="92" text-anchor="middle" font-size="16" font-weight="600" fill="#f7fbf9">Cedar &amp; Approval</text>
+            <text class="svg-sub-accent" x="558" y="114" text-anchor="middle" font-size="14" fill="#f7fbf9">INV-05 · Four-Eyes</text>
 
-            <rect x="704" y="64" width="232" height="72" fill="#c6bda8"></rect>
-            <text x="820" y="96" text-anchor="middle" font-size="15" font-weight="600" fill="#1e201b">10 T0 Compute Shards</text>
-            <text x="820" y="116" text-anchor="middle" font-size="12" fill="#3c3d36">521 tools · allow_fs = false</text>
+            <rect class="svg-node" x="704" y="60" width="232" height="72" rx="10" fill="#ffffff"></rect>
+            <text class="svg-text-ink" x="820" y="92" text-anchor="middle" font-size="16" font-weight="600" fill="#111815">10 T0 Compute Shards</text>
+            <text class="svg-sub-ink" x="820" y="114" text-anchor="middle" font-size="14" fill="#35443d">521 tools · allow_fs = false</text>
 
-            <!-- Bottom Row Nodes (4px grid) -->
-            <rect x="64" y="212" width="216" height="76" fill="#c6bda8"></rect>
-            <text x="172" y="244" text-anchor="middle" font-size="15" font-weight="600" fill="#1e201b">T0 Meta Branch</text>
-            <text x="172" y="264" text-anchor="middle" font-size="12" fill="#3c3d36">search · describe · task DAG</text>
+            <!-- Bottom Row Nodes -->
+            <rect class="svg-node" x="64" y="208" width="216" height="76" rx="10" fill="#ffffff"></rect>
+            <text class="svg-text-ink" x="172" y="240" text-anchor="middle" font-size="16" font-weight="600" fill="#111815">T0 Meta Branch</text>
+            <text class="svg-sub-ink" x="172" y="264" text-anchor="middle" font-size="14" fill="#35443d">search · describe · task DAG</text>
 
-            <rect x="424" y="212" width="264" height="76" fill="#1e201b"></rect>
-            <text x="556" y="244" text-anchor="middle" font-size="15" font-weight="600" fill="#f4f1ea">T1 Net Branch (http_request)</text>
-            <text x="556" y="264" text-anchor="middle" font-size="12" fill="#d7d2c6">EgressGuard · Approval required</text>
+            <rect class="svg-node-band" x="424" y="208" width="264" height="76" rx="10" fill="#10241c"></rect>
+            <text class="svg-text-band" x="556" y="240" text-anchor="middle" font-size="16" font-weight="600" fill="#eff5f2">T1 Net (http_request)</text>
+            <text class="svg-sub-band" x="556" y="264" text-anchor="middle" font-size="14" fill="#a8bfb5">EgressGuard · Approval</text>
 
-            <rect x="712" y="212" width="204" height="76" fill="#c6bda8"></rect>
-            <text x="814" y="244" text-anchor="middle" font-size="15" font-weight="600" fill="#1e201b">M22/M23 Opt-in</text>
-            <text x="814" y="264" text-anchor="middle" font-size="12" fill="#3c3d36">docs · lsp · media · wasm</text>
+            <rect class="svg-node" x="712" y="208" width="204" height="76" rx="10" fill="#ffffff"></rect>
+            <text class="svg-text-ink" x="814" y="240" text-anchor="middle" font-size="16" font-weight="600" fill="#111815">M22/M23 Opt-in</text>
+            <text class="svg-sub-ink" x="814" y="264" text-anchor="middle" font-size="14" fill="#35443d">docs · lsp · media · wasm</text>
           </svg>
         </div>
       </div>
     </section>
 
     <!-- 4. SHOWCASE & 522-TOOL EXPLORER -->
-    <section class="chapter explorer" id="explorer" data-chapter="warm" aria-labelledby="explorer-title">
+    <section class="chapter explorer" id="explorer" data-chapter="surface" aria-labelledby="explorer-title">
       <div class="section-inner">
-        <div class="explorer-head reveal">
+        <div class="section-head reveal">
           <h2 class="section-title" id="explorer-title">Explore all 522 tools</h2>
           <p class="section-copy">
-            Every asset below was rendered offline by Omni Utility binaries. Filter the full registry by name, slug, or category and open any tool to copy ready commands.
+            Every graphic below was rendered offline by Omni Utility binaries. Filter the full registry by keyword or category and open any tool for copyable CLI, GraphQL, MCP, and A2A snippets.
           </p>
         </div>
 
         <div class="asset-grid">
-          <figure class="asset-card asset-wide reveal">
+          <figure class="asset-card reveal">
             <div class="asset-media drift-media">
-              <img src="./assets/architecture-poster.png" width="1200" height="675" loading="lazy" alt="Diagram of the 12 sharded GAP v2.2.0 branches rendered offline by svg-to-png">
+              <img src="./assets/architecture-poster.png" width="1200" height="675" loading="lazy" alt="12-branch Cedar trust-tier matrix rendered offline by svg-to-png">
             </div>
-            <figcaption>Rendered via <code>omni-utility run svg-to-png</code></figcaption>
+            <figcaption>Trust-tier matrix via <code>omni-utility run svg-to-png</code></figcaption>
           </figure>
           <figure class="asset-card reveal">
             <div class="asset-media">
-              <img src="./assets/gapql-snapshot.png" width="763" height="364" loading="lazy" alt="Syntax-highlighted CLI and GraphQL snippet rendered offline by code-snapshot">
+              <img src="./assets/gapql-snapshot.png" width="775" height="363" loading="lazy" alt="Syntax-highlighted CLI and GAP GraphQL snippet rendered offline by code-snapshot">
             </div>
-            <figcaption>Rendered via <code>omni-utility run code-snapshot</code></figcaption>
+            <figcaption>Command snapshot via <code>omni-utility run code-snapshot</code></figcaption>
           </figure>
           <figure class="asset-card reveal">
             <div class="asset-media">
-              <img src="./assets/workbench-specimen.png" width="1200" height="675" loading="lazy" alt="Four-stage System-1 and 20-provider routing pipeline rendered offline by svg-to-png">
+              <img src="./assets/workbench-specimen.png" width="1200" height="675" loading="lazy" alt="Four-stage System-1 and 20-provider escalation ladder rendered offline by svg-to-png">
             </div>
-            <figcaption>Routing pipeline via <code>omni-utility run svg-to-png</code></figcaption>
+            <figcaption>Escalation ladder via <code>omni-utility run svg-to-png</code></figcaption>
           </figure>
           <figure class="asset-card asset-qr reveal">
             <div class="asset-media">
-              <img src="./assets/pro-qr-studio.png" width="1024" height="1209" loading="lazy" alt="Scannable QR code for the Omni Utility website rendered offline by pro-qr-generator">
+              <img src="./assets/pro-qr-studio.png" width="960" height="1119" loading="lazy" alt="Scannable QR code for the Omni Utility website rendered offline by pro-qr-generator">
             </div>
             <figcaption>Scannable QR via <code>omni-utility run pro-qr-generator</code></figcaption>
           </figure>
@@ -220,11 +271,17 @@
 
         <div class="workbench" id="workbench">
           <div class="workbench-controls">
-            <label class="search-field" for="tool-search">
-              <span class="search-label">Search 522 tools</span>
-              <input id="tool-search" type="search" placeholder="Try: qr, merge pdf, vietqr, sha256, json" autocomplete="off" aria-describedby="tool-count">
-            </label>
-            <p class="tool-count" id="tool-count" aria-live="polite">Showing 6 featured tools of 522</p>
+            <div class="search-wrap">
+              <label class="search-label" for="tool-search">Search 522 tools</label>
+              <div class="search-input-box">
+                <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="7"></circle>
+                  <path d="M20 20l-3.5-3.5"></path>
+                </svg>
+                <input id="tool-search" type="search" placeholder="Try: qr, merge pdf, vietqr, sha256, regex" autocomplete="off" aria-describedby="tool-count">
+              </div>
+            </div>
+            <p class="tool-count" id="tool-count" aria-live="polite">Showing 12 featured tools of 522</p>
           </div>
 
           <div class="tablist" role="tablist" aria-label="Tool categories" id="category-tabs">
@@ -249,7 +306,7 @@
                 <span class="tool-row-name">Pro QR Generator</span>
                 <span class="tool-row-cat">utilities</span>
               </span>
-              <span class="tool-row-desc">Offline QR code studio with 12 presets, 13 payload types, 9 dot styles, SVG/PNG/PDF/EPS exports, and rxing scan verification.</span>
+              <span class="tool-row-desc">Studio QR codes with 12 presets, 13 payload types, 9 dot styles, custom frames, and SVG/PNG/PDF/EPS export.</span>
               <code class="tool-row-slug">pro-qr-generator</code>
             </button>
             <button type="button" class="tool-row" data-slug="merge-pdf">
@@ -257,39 +314,39 @@
                 <span class="tool-row-name">Merge PDF</span>
                 <span class="tool-row-cat">pdf</span>
               </span>
-              <span class="tool-row-desc">Combine multiple PDF documents locally in native Rust without uploading files or invoking cloud services.</span>
+              <span class="tool-row-desc">Combine multiple PDF files in native Rust without uploading documents to external servers.</span>
               <code class="tool-row-slug">merge-pdf</code>
-            </button>
-            <button type="button" class="tool-row" data-slug="word-counter">
-              <span class="tool-row-top">
-                <span class="tool-row-name">Word Counter</span>
-                <span class="tool-row-cat">text</span>
-              </span>
-              <span class="tool-row-desc">Count Unicode words, graphemes, sentences, lines, and estimated reading time deterministically across languages.</span>
-              <code class="tool-row-slug">word-counter</code>
-            </button>
-            <button type="button" class="tool-row" data-slug="json-formatter">
-              <span class="tool-row-top">
-                <span class="tool-row-name">JSON Formatter</span>
-                <span class="tool-row-cat">developer</span>
-              </span>
-              <span class="tool-row-desc">Format, validate, and normalize JSON payloads directly from CLI pipes or GAP GraphQL queries.</span>
-              <code class="tool-row-slug">json-formatter</code>
             </button>
             <button type="button" class="tool-row" data-slug="code-snapshot">
               <span class="tool-row-top">
                 <span class="tool-row-name">Code Snapshot</span>
+                <span class="tool-row-cat">developer</span>
+              </span>
+              <span class="tool-row-desc">Render syntax-highlighted source code into crisp PNG images for docs, slides, and release notes.</span>
+              <code class="tool-row-slug">code-snapshot</code>
+            </button>
+            <button type="button" class="tool-row" data-slug="svg-to-png">
+              <span class="tool-row-top">
+                <span class="tool-row-name">SVG to PNG</span>
                 <span class="tool-row-cat">image</span>
               </span>
-              <span class="tool-row-desc">Render syntax-highlighted source snippets into clean PNG images offline for docs, slides, and changelogs.</span>
-              <code class="tool-row-slug">code-snapshot</code>
+              <span class="tool-row-desc">Rasterize vector diagrams and icons at exact pixel dimensions with embedded Noto Sans fonts.</span>
+              <code class="tool-row-slug">svg-to-png</code>
+            </button>
+            <button type="button" class="tool-row" data-slug="vietqr">
+              <span class="tool-row-top">
+                <span class="tool-row-name">VietQR Generator</span>
+                <span class="tool-row-cat">business</span>
+              </span>
+              <span class="tool-row-desc">Generate NAPAS-compatible VietQR bank transfer codes locally with amount and memo validation.</span>
+              <code class="tool-row-slug">vietqr</code>
             </button>
             <button type="button" class="tool-row" data-slug="http-request">
               <span class="tool-row-top">
                 <span class="tool-row-name">HTTP Request</span>
                 <span class="tool-row-cat">developer · T1</span>
               </span>
-              <span class="tool-row-desc">Isolated T1 network operation guarded by EgressGuard SSRF checks and Cedar four-eyes approval on the gateway.</span>
+              <span class="tool-row-desc">Isolated T1 network request guarded by EgressGuard SSRF checks and Cedar four-eyes approval.</span>
               <code class="tool-row-slug">http-request</code>
             </button>
           </div>
@@ -302,212 +359,231 @@
       </div>
     </section>
 
-    <!-- 5. METRICS: Column aligned on the decimal -->
-    <section class="chapter metrics" id="metrics" data-chapter="sand" aria-labelledby="metrics-title">
-      <div class="section-inner metrics-grid">
-        <div class="metrics-lead reveal">
-          <h2 class="metrics-title" id="metrics-title">
-            <span class="muted-line">Verified</span>
-            <span class="ink-line">every build</span>
-          </h2>
+    <!-- 5. METRICS: Clean decimal-aligned metric cards -->
+    <section class="chapter metrics" id="metrics" data-chapter="bg" aria-labelledby="metrics-title">
+      <div class="section-inner">
+        <div class="section-head reveal">
+          <h2 class="section-title" id="metrics-title">Verified every build</h2>
+          <p class="section-copy">
+            Every number below comes directly from automated selftest reports, Cargo workspace tests, and registry parity checks.
+          </p>
         </div>
         <dl class="ledger">
-          <div class="ledger-row reveal">
-            <dd class="ledger-num"><span class="num-int">522</span><span class="num-frac"></span></dd>
+          <div class="ledger-card reveal">
+            <dd class="ledger-num">522</dd>
             <dt class="ledger-cap">tools passing automated selftest with zero internal errors or panics</dt>
           </div>
-          <div class="ledger-row reveal">
-            <dd class="ledger-num"><span class="num-int">44</span><span class="num-frac">.1</span></dd>
-            <dt class="ledger-cap">seconds measured across 1,044 selftest invocations</dt>
+          <div class="ledger-card reveal">
+            <dd class="ledger-num">44.1s</dd>
+            <dt class="ledger-cap">measured across 1,044 selftest invocations</dt>
           </div>
-          <div class="ledger-row reveal">
-            <dd class="ledger-num"><span class="num-int">206</span><span class="num-frac"></span></dd>
+          <div class="ledger-card reveal">
+            <dd class="ledger-num">206</dd>
             <dt class="ledger-cap">workspace tests passing across all 6 crates and NGC conformance</dt>
           </div>
-          <div class="ledger-row reveal">
-            <dd class="ledger-num"><span class="num-int">20</span><span class="num-frac"></span></dd>
-            <dt class="ledger-cap">AI provider and gateway presets including Ollama Local/Cloud and Gemini</dt>
+          <div class="ledger-card reveal">
+            <dd class="ledger-num">20</dd>
+            <dt class="ledger-cap">AI provider presets including Ollama Local/Cloud and Gemini</dt>
           </div>
-          <div class="ledger-row reveal">
-            <dd class="ledger-num"><span class="num-int">12</span><span class="num-frac"></span></dd>
+          <div class="ledger-card reveal">
+            <dd class="ledger-num">12</dd>
             <dt class="ledger-cap">sharded GAP v2.2.0 branches enforcing T0 and T1 trust tiers</dt>
           </div>
-          <div class="ledger-row reveal">
-            <dd class="ledger-num"><span class="num-int">0</span><span class="num-frac"></span></dd>
+          <div class="ledger-card reveal">
+            <dd class="ledger-num">0</dd>
             <dt class="ledger-cap">unsafe blocks across all four core Rust library crates</dt>
           </div>
         </dl>
       </div>
     </section>
 
-    <!-- 6. CAPABILITIES: Sentences with switches -->
-    <section class="chapter capabilities" id="capabilities" data-chapter="warm" aria-labelledby="cap-title">
+    <!-- 6. CONTROLS YOU OWN: Calm pill-switch configurator + live preview -->
+    <section class="chapter capabilities" id="capabilities" data-chapter="surface" aria-labelledby="cap-title">
       <div class="section-inner">
-        <h2 class="section-title-sm reveal" id="cap-title">Controls you own</h2>
-      </div>
-      <div class="switch-list">
-        <div class="switch-band reveal is-on" data-band-color="moss">
-          <div class="switch-inner">
-            <div class="switch-text">
-              <p class="switch-sentence">Block gateway file access.</p>
-              <p class="switch-effect">allow_fs = false on omni-utility-server prevents path reads via GraphQL, MCP, or A2A.</p>
+        <div class="section-head reveal">
+          <h2 class="section-title" id="cap-title">Controls you own</h2>
+          <p class="section-copy">
+            Toggle gateway defaults below to preview the matching security posture and Cargo build flags.
+          </p>
+        </div>
+
+        <div class="controls-panel reveal" data-ui>
+          <div class="control-row is-on" data-flag="allow_fs = false">
+            <div class="control-text">
+              <p class="control-title">Block gateway file access</p>
+              <p class="control-desc">Keep <code>allow_fs = false</code> on <code>omni-utility-server</code> so GraphQL, MCP, and A2A cannot read local paths.</p>
             </div>
             <button type="button" class="toggle-btn" role="switch" aria-checked="true" aria-label="Block gateway file access">
               <span class="toggle-thumb" aria-hidden="true"></span>
             </button>
           </div>
-        </div>
 
-        <div class="switch-band reveal is-on" data-band-color="ink">
-          <div class="switch-inner">
-            <div class="switch-text">
-              <p class="switch-sentence">Isolate HTTP inside T1.</p>
-              <p class="switch-effect">http_request lives on omni_utility_net behind EgressGuard and Cedar four-eyes approval.</p>
+          <div class="control-row is-on" data-flag="net = T1 isolated">
+            <div class="control-text">
+              <p class="control-title">Isolate HTTP inside T1</p>
+              <p class="control-desc">Keep <code>http_request</code> on <code>omni_utility_net</code> behind EgressGuard and Cedar four-eyes approval.</p>
             </div>
             <button type="button" class="toggle-btn" role="switch" aria-checked="true" aria-label="Isolate HTTP inside T1">
               <span class="toggle-thumb" aria-hidden="true"></span>
             </button>
           </div>
-        </div>
 
-        <div class="switch-band reveal" data-band-color="sunk">
-          <div class="switch-inner">
-            <div class="switch-text">
-              <p class="switch-sentence">Require env API keys.</p>
-              <p class="switch-effect">providers.toml rejects raw API keys before the agent makes any HTTP call.</p>
+          <div class="control-row is-on" data-flag="api_key_env only">
+            <div class="control-text">
+              <p class="control-title">Require env API keys</p>
+              <p class="control-desc">Reject plaintext secrets inside <code>providers.toml</code> before the agent sends any HTTP request.</p>
             </div>
-            <button type="button" class="toggle-btn" role="switch" aria-checked="false" aria-label="Require env API keys">
+            <button type="button" class="toggle-btn" role="switch" aria-checked="true" aria-label="Require env API keys">
               <span class="toggle-thumb" aria-hidden="true"></span>
             </button>
           </div>
-        </div>
 
-        <div class="switch-band reveal" data-band-color="moss">
-          <div class="switch-inner">
-            <div class="switch-text">
-              <p class="switch-sentence">Enable fleet introspection.</p>
-              <p class="switch-effect">Requires runtime_profile = enterprise, mTLS or local IPC, and Cedar scope fleet:inspect.</p>
+          <div class="control-row" data-flag="profile = enterprise">
+            <div class="control-text">
+              <p class="control-title">Enable fleet introspection</p>
+              <p class="control-desc">Expose <code>[a2a]</code> runtime fleet checks only behind mTLS or local IPC and <code>fleet:inspect</code>.</p>
             </div>
             <button type="button" class="toggle-btn" role="switch" aria-checked="false" aria-label="Enable fleet introspection">
               <span class="toggle-thumb" aria-hidden="true"></span>
             </button>
           </div>
-        </div>
 
-        <div class="switch-band reveal" data-band-color="ink">
-          <div class="switch-inner">
-            <div class="switch-text">
-              <p class="switch-sentence">Load opt-in adapters.</p>
-              <p class="switch-effect">Stays off by default to keep binaries compact; compile with --features docs,lsp,media,code-wasm.</p>
+          <div class="control-row" data-flag="--features docs,lsp,media,code-wasm">
+            <div class="control-text">
+              <p class="control-title">Load opt-in adapters</p>
+              <p class="control-desc">Compile optional M22/M23 <code>docs</code>, <code>lsp</code>, <code>media</code>, and <code>code-wasm</code> branches when needed.</p>
             </div>
             <button type="button" class="toggle-btn" role="switch" aria-checked="false" aria-label="Load opt-in adapters">
               <span class="toggle-thumb" aria-hidden="true"></span>
             </button>
           </div>
+
+          <div class="controls-preview">
+            <span class="preview-label">Active profile</span>
+            <code id="live-config-preview">allow_fs = false | net = T1 isolated | api_key_env only</code>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- 7. FAQ: Large questions, answers beside (all open) -->
-    <section class="chapter faq" id="faq" data-chapter="sand" aria-labelledby="faq-title">
+    <!-- 7. FAQ: Clean 2-column Q&A grid -->
+    <section class="chapter faq" id="faq" data-chapter="bg" aria-labelledby="faq-title">
       <div class="section-inner">
-        <div class="faq-row faq-head-row reveal">
-          <h2 class="faq-q faq-heading" id="faq-title">Questions answered</h2>
-          <div class="faq-a"></div>
+        <div class="section-head reveal">
+          <h2 class="section-title" id="faq-title">Questions answered</h2>
         </div>
-        <div class="faq-row reveal">
-          <p class="faq-q">Does Omni Utility upload my files?</p>
-          <p class="faq-a">No. All 522 tools run locally in native Rust. The gateway disables local filesystem reads and blocks loopback, private, and link-local SSRF targets by default.</p>
-        </div>
-        <div class="faq-row reveal">
-          <p class="faq-q">CLI or GAP gateway server?</p>
-          <p class="faq-a">Use <code>omni-utility</code> for direct local commands, scripts, and batch files. Start <code>omni-utility-server</code> when AI agents connect over GraphQL, MCP, A2A, AG-UI, or local Unix sockets.</p>
-        </div>
-        <div class="faq-row reveal">
-          <p class="faq-q">How are AI provider keys protected?</p>
-          <p class="faq-a">Configuration files accept environment variable names via <code>api_key_env</code> only. Plaintext keys inside <code>providers.toml</code> fail validation, and the local fast tier stays isolated from cloud keys.</p>
-        </div>
-        <div class="faq-row reveal">
-          <p class="faq-q">Which platforms get release binaries?</p>
-          <p class="faq-a">The release workflow builds archives for Linux x86_64, macOS Apple Silicon, macOS Intel, and Windows x86_64. Every release attaches <code>SHA256SUMS.txt</code> alongside configs and Cedar policies.</p>
-        </div>
-        <div class="faq-row reveal">
-          <p class="faq-q">Are GAP v2.2.0 M22/M23 adapters on by default?</p>
-          <p class="faq-a">No. Optional <code>docs</code>, <code>lsp</code>, <code>media</code>, and <code>code-wasm</code> adapters stay behind Cargo feature flags so default builds stay lean without external runtime requirements.</p>
-        </div>
-        <div class="faq-row reveal">
-          <p class="faq-q">What license applies to the suite?</p>
-          <p class="faq-a">Infinite Agent Labs ships Omni Utility under Apache License 2.0. You can run, audit, and package the binaries inside local environments or internal enterprise infrastructure.</p>
+        <div class="faq-grid">
+          <article class="faq-card reveal">
+            <h3 class="faq-q">Does Omni Utility upload my files?</h3>
+            <p class="faq-a">No. All 522 tools run locally in native Rust. The gateway disables local filesystem reads and blocks loopback, private, and link-local SSRF targets by default.</p>
+          </article>
+          <article class="faq-card reveal">
+            <h3 class="faq-q">CLI or GAP gateway server?</h3>
+            <p class="faq-a">Use <code>omni-utility</code> for direct local commands, scripts, and batch files. Start <code>omni-utility-server</code> when AI agents connect over GraphQL, MCP, A2A, AG-UI, or local Unix sockets.</p>
+          </article>
+          <article class="faq-card reveal">
+            <h3 class="faq-q">How are AI provider keys protected?</h3>
+            <p class="faq-a">Configuration files accept environment variable names via <code>api_key_env</code> only. Plaintext keys inside <code>providers.toml</code> fail validation before any HTTP call.</p>
+          </article>
+          <article class="faq-card reveal">
+            <h3 class="faq-q">Which platforms get release binaries?</h3>
+            <p class="faq-a">The release workflow builds archives for Linux x86_64, macOS Apple Silicon, macOS Intel, and Windows x86_64. Every release attaches <code>SHA256SUMS.txt</code> alongside configs and Cedar policies.</p>
+          </article>
+          <article class="faq-card reveal">
+            <h3 class="faq-q">Are M22/M23 adapters on by default?</h3>
+            <p class="faq-a">No. Optional <code>docs</code>, <code>lsp</code>, <code>media</code>, and <code>code-wasm</code> adapters stay behind Cargo feature flags so default builds stay lean without external runtime requirements.</p>
+          </article>
+          <article class="faq-card reveal">
+            <h3 class="faq-q">What license applies to the suite?</h3>
+            <p class="faq-a">Infinite Agent Labs ships Omni Utility under Apache License 2.0. You can run, audit, and package the binaries inside local environments or internal enterprise infrastructure.</p>
+          </article>
         </div>
       </div>
     </section>
 
-    <!-- 8. RELEASES CTA: A sentence with a blank -->
-    <section class="chapter releases" id="releases" data-chapter="warm" aria-labelledby="releases-title">
+    <!-- 8. RELEASES CTA: Sleek 4-platform segmented terminal card (zero native <select>) -->
+    <section class="chapter releases" id="releases" data-chapter="surface" aria-labelledby="releases-title">
       <div class="section-inner">
-        <h2 class="section-title-sm reveal" id="releases-title">Install one binary</h2>
-        <label class="sr-only" for="platform-select">Target platform</label>
-        <div class="blank-sentence reveal">
-          <span>Run on</span>
-          <select id="platform-select" class="blank-input">
-            <option value="aarch64-apple-darwin">macOS ARM64</option>
-            <option value="x86_64-apple-darwin">macOS Intel</option>
-            <option value="x86_64-unknown-linux-gnu">Linux x86_64</option>
-            <option value="x86_64-pc-windows-msvc">Windows x86_64</option>
-          </select>
-          <button type="button" class="blank-submit" id="copy-install-btn">copy</button>
+        <div class="section-head reveal">
+          <h2 class="section-title" id="releases-title">Install one binary</h2>
+          <p class="section-copy" id="install-status" aria-live="polite">
+            Download a prebuilt release archive, verify <code>SHA256SUMS.txt</code>, and run <code>omni-utility doctor</code>.
+          </p>
         </div>
-        <p class="releases-note" id="install-status" aria-live="polite">
-          Release tag v0.1.0 is ready to package via GitHub Actions once billing and the sibling checkout secret are enabled.
-        </p>
-        <div class="install-panel" data-ui>
-          <pre><code id="install-command">curl -fsSL https://github.com/vnknowledge2014/omni-mini-tools/releases/download/v0.1.0/omni-utility-v0.1.0-aarch64-apple-darwin.tar.gz -o omni-utility.tar.gz
+
+        <div class="install-card reveal" data-ui>
+          <div class="install-bar">
+            <div class="seg-tabs" role="tablist" aria-label="Target platform" id="platform-tabs">
+              <button type="button" role="tab" aria-selected="true" data-platform="aarch64-apple-darwin">macOS ARM64</button>
+              <button type="button" role="tab" aria-selected="false" data-platform="x86_64-apple-darwin">macOS Intel</button>
+              <button type="button" role="tab" aria-selected="false" data-platform="x86_64-unknown-linux-gnu">Linux x86_64</button>
+              <button type="button" role="tab" aria-selected="false" data-platform="x86_64-pc-windows-msvc">Windows x86_64</button>
+            </div>
+            <button type="button" class="copy-pill" id="copy-install-btn">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="9" y="9" width="12" height="12" rx="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              </svg>
+              <span>Copy</span>
+            </button>
+          </div>
+          <div class="install-body">
+            <pre><code id="install-command">curl -fsSL \
+  https://github.com/vnknowledge2014/omni-mini-tools/releases/download/v0.1.0/omni-utility-v0.1.0-aarch64-apple-darwin.tar.gz \
+  -o omni-utility.tar.gz
 tar -xzf omni-utility.tar.gz
 ./omni-utility doctor --config configs/gap.toml</code></pre>
+          </div>
         </div>
-        <div class="releases-actions">
+
+        <div class="releases-actions reveal">
           <a class="btn-primary" href="https://github.com/vnknowledge2014/omni-mini-tools/releases">Open GitHub Releases</a>
-          <a class="btn-link" href="https://github.com/vnknowledge2014/omni-mini-tools/blob/main/docs/plans/24-gap-v2.2.0.md">View GAP v2.2.0 notes</a>
+          <a class="btn-secondary" href="https://github.com/vnknowledge2014/omni-mini-tools/blob/main/docs/plans/24-gap-v2.2.0.md">View GAP v2.2.0 notes</a>
         </div>
       </div>
     </section>
   </main>
 
-  <!-- 9. FOOTER: Name first, places under it -->
-  <footer class="chapter site-footer" id="footer" data-chapter="moss">
+  <!-- 9. FOOTER: Calm pine-obsidian anchor with single-row theme picker -->
+  <footer class="chapter site-footer" id="footer" data-chapter="band">
     <div class="section-inner footer-inner">
-      <p class="footer-wordmark" aria-hidden="true">OMNI UTILITY</p>
-      <div class="footer-grid">
+      <div class="footer-top">
+        <div>
+          <p class="footer-wordmark">Omni Utility</p>
+          <p class="footer-tagline">522 offline native Rust tools and a GAP v2.2.0 gateway by Infinite Agent Labs.</p>
+        </div>
         <div class="footer-places">
           <a class="footer-place" href="https://github.com/vnknowledge2014/omni-mini-tools">GitHub Repository</a>
           <a class="footer-place" href="https://github.com/vnknowledge2014/omni-mini-tools/releases">Release Archives</a>
-          <a class="footer-place" href="./data/tools.json">522-Tool JSON Registry</a>
+          <a class="footer-place" href="./data/tools.json">522-Tool Registry JSON</a>
         </div>
-        <div class="footer-links">
-          <div class="footer-col">
-            <h3>Product</h3>
-            <a href="#compare">Overview</a>
-            <a href="#explorer">Tool Explorer</a>
-            <a href="#metrics">Metrics</a>
-            <a href="#faq">FAQ</a>
-          </div>
-          <div class="footer-col">
-            <h3>Protocol</h3>
-            <a href="#architecture">GAP v2.2.0</a>
-            <a href="https://github.com/vnknowledge2014/omni-mini-tools/blob/main/docs/plans/24-gap-v2.2.0.md">M22/M23 Plan</a>
-            <a href="./DESIGN.md">DESIGN.md</a>
-            <a href="./llms.txt">llms.txt</a>
-          </div>
-          <div class="footer-col">
-            <h3>Appearance</h3>
-            <div class="theme-picker" role="group" aria-label="Color theme">
-              <button type="button" class="theme-btn" data-theme-value="system" aria-pressed="true">System</button>
-              <button type="button" class="theme-btn" data-theme-value="light" aria-pressed="false">Light</button>
-              <button type="button" class="theme-btn" data-theme-value="dark" aria-pressed="false">Dark</button>
-            </div>
+      </div>
+
+      <div class="footer-links">
+        <div class="footer-col">
+          <h3>Product</h3>
+          <a href="#compare">Overview</a>
+          <a href="#explorer">Tool Explorer</a>
+          <a href="#metrics">Metrics</a>
+          <a href="#faq">FAQ</a>
+        </div>
+        <div class="footer-col">
+          <h3>Protocol</h3>
+          <a href="#architecture">GAP v2.2.0</a>
+          <a href="https://github.com/vnknowledge2014/omni-mini-tools/blob/main/docs/plans/24-gap-v2.2.0.md">M22/M23 Plan</a>
+          <a href="./DESIGN.md">DESIGN.md</a>
+          <a href="./llms.txt">llms.txt</a>
+        </div>
+        <div class="footer-col">
+          <h3>Appearance</h3>
+          <div class="theme-picker" role="group" aria-label="Color theme">
+            <button type="button" class="theme-btn" data-theme-value="system" aria-pressed="true">System</button>
+            <button type="button" class="theme-btn" data-theme-value="light" aria-pressed="false">Light</button>
+            <button type="button" class="theme-btn" data-theme-value="dark" aria-pressed="false">Dark</button>
           </div>
         </div>
       </div>
+
       <div class="footer-legal">
         <span>Apache License 2.0 · Infinite Agent Labs · Omni Utility</span>
         <a href="#top">Back to top</a>
@@ -524,8 +600,8 @@ tar -xzf omni-utility.tar.gz
           <p class="dialog-meta" id="tool-dialog-meta"></p>
         </div>
         <button type="button" class="dialog-close" id="dialog-close-btn" aria-label="Close dialog">
-          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="1.75" stroke-linecap="square"></path>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+            <path d="M6 6L18 18M18 6L6 18"></path>
           </svg>
         </button>
       </div>
@@ -540,7 +616,13 @@ tar -xzf omni-utility.tar.gz
 
       <div class="dialog-code-wrap" data-ui>
         <pre><code id="tool-dialog-code"></code></pre>
-        <button type="button" class="btn-secondary dialog-copy" id="dialog-copy-btn">Copy snippet</button>
+        <button type="button" class="copy-pill dialog-copy" id="dialog-copy-btn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="9" y="9" width="12" height="12" rx="2"></rect>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+          </svg>
+          <span>Copy snippet</span>
+        </button>
       </div>
 
       <div class="dialog-section">

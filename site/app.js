@@ -3,18 +3,96 @@ const REPO_BASE = "https://github.com/vnknowledge2014/omni-mini-tools/releases/d
 const INITIAL_LIMIT = 12;
 
 const INSTALL_SNIPPETS = {
-  "aarch64-apple-darwin": `curl -fsSL ${REPO_BASE}/${RELEASE_TAG}/omni-utility-${RELEASE_TAG}-aarch64-apple-darwin.tar.gz -o omni-utility.tar.gz
+  "aarch64-apple-darwin": `curl -fsSL \\
+  ${REPO_BASE}/${RELEASE_TAG}/omni-utility-${RELEASE_TAG}-aarch64-apple-darwin.tar.gz \\
+  -o omni-utility.tar.gz
 tar -xzf omni-utility.tar.gz
 ./omni-utility doctor --config configs/gap.toml`,
-  "x86_64-apple-darwin": `curl -fsSL ${REPO_BASE}/${RELEASE_TAG}/omni-utility-${RELEASE_TAG}-x86_64-apple-darwin.tar.gz -o omni-utility.tar.gz
+  "x86_64-apple-darwin": `curl -fsSL \\
+  ${REPO_BASE}/${RELEASE_TAG}/omni-utility-${RELEASE_TAG}-x86_64-apple-darwin.tar.gz \\
+  -o omni-utility.tar.gz
 tar -xzf omni-utility.tar.gz
 ./omni-utility doctor --config configs/gap.toml`,
-  "x86_64-unknown-linux-gnu": `curl -fsSL ${REPO_BASE}/${RELEASE_TAG}/omni-utility-${RELEASE_TAG}-x86_64-unknown-linux-gnu.tar.gz -o omni-utility.tar.gz
+  "x86_64-unknown-linux-gnu": `curl -fsSL \\
+  ${REPO_BASE}/${RELEASE_TAG}/omni-utility-${RELEASE_TAG}-x86_64-unknown-linux-gnu.tar.gz \\
+  -o omni-utility.tar.gz
 tar -xzf omni-utility.tar.gz
 ./omni-utility doctor --config configs/gap.toml`,
-  "x86_64-pc-windows-msvc": `Invoke-WebRequest -Uri "${REPO_BASE}/${RELEASE_TAG}/omni-utility-${RELEASE_TAG}-x86_64-pc-windows-msvc.zip" -OutFile "omni-utility.zip"
+  "x86_64-pc-windows-msvc": `Invoke-WebRequest \`
+  -Uri "${REPO_BASE}/${RELEASE_TAG}/omni-utility-${RELEASE_TAG}-x86_64-pc-windows-msvc.zip" \`
+  -OutFile "omni-utility.zip"
 Expand-Archive -Path "omni-utility.zip" -DestinationPath ".\\omni-utility"
 .\\omni-utility\\omni-utility.exe doctor --config .\\omni-utility\\configs\\gap.toml`,
+};
+
+const HERO_SNIPPETS = {
+  cli: {
+    code: `omni-utility doctor --config configs/gap.toml
+omni-utility run word-counter \\
+  --input '{"text":"zero cloud"}'`,
+    tag: "stdout · T0 local · 0 network",
+    out: `{ "ok": true, "words": 2, "chars": 10 }`,
+  },
+  graphql: {
+    code: `query {
+  word_counter(input: { text: "zero cloud" }) {
+    ok
+    result
+  }
+}`,
+    tag: "GAP v2.2.0 · omni_utility_text · allow_fs = false",
+    out: `{ "data": { "word_counter": { "ok": true } } }`,
+  },
+  mcp: {
+    code: `{
+  "name": "gap_query",
+  "arguments": {
+    "query": "{ word_counter(input: { text: \\"zero cloud\\" }) { ok result } }"
+  }
+}`,
+    tag: "MCP stdio · Cedar read:all verified",
+    out: `{ "isError": false, "words": 2 }`,
+  },
+  a2a: {
+    code: `{
+  "method": "SendMessage",
+  "params": {
+    "message": { "parts": [{ "text": "run word-counter {\\"text\\":\\"zero cloud\\"}" }] }
+  }
+}`,
+    tag: "A2A profile · allow_fs = false",
+    out: `{ "state": "TASK_STATE_COMPLETED", "words": 2 }`,
+  },
+};
+
+const FLAGSHIP_SLUGS = [
+  "pro-qr-generator",
+  "merge-pdf",
+  "code-snapshot",
+  "svg-to-png",
+  "vietqr",
+  "word-counter",
+  "http-request",
+  "hash-generator",
+  "markdown-to-html",
+  "regex-tester",
+  "compress-pdf",
+  "color-palette-generator",
+];
+
+const FLAGSHIP_BLURBS = {
+  "pro-qr-generator": "Studio QR codes with 12 presets, 13 payload types, 9 dot styles, custom frames, and SVG/PNG/PDF/EPS export.",
+  "merge-pdf": "Combine multiple PDF files in native Rust without uploading documents to external servers.",
+  "code-snapshot": "Render syntax-highlighted source code into crisp PNG images for docs, slides, and release notes.",
+  "svg-to-png": "Rasterize vector diagrams and icons at exact pixel dimensions with embedded Noto Sans fonts.",
+  "vietqr": "Generate NAPAS-compatible VietQR bank transfer codes locally with amount and memo validation.",
+  "word-counter": "Count Unicode words, characters, sentences, lines, and reading time across languages offline.",
+  "http-request": "Isolated T1 network request guarded by EgressGuard SSRF checks and Cedar four-eyes approval.",
+  "hash-generator": "Compute SHA-256, SHA-512, BLAKE3, and legacy checksums deterministically in pure Rust.",
+  "markdown-to-html": "Convert Markdown documents to clean semantic HTML offline with zero third-party API calls.",
+  "regex-tester": "Test regular expressions, inspect capture groups, and verify matches locally.",
+  "compress-pdf": "Shrink PDF file size locally while keeping text and embedded vector structures intact.",
+  "color-palette-generator": "Build balanced, contrast-checked color palettes and export tokens locally.",
 };
 
 function normalizeText(value) {
@@ -25,7 +103,42 @@ function normalizeText(value) {
     .trim();
 }
 
-/* Signature motion: header colour by chapter + staggered reveals */
+function cleanCardDescription(slug, rawDesc) {
+  if (FLAGSHIP_BLURBS[slug]) return FLAGSHIP_BLURBS[slug];
+  const text = String(rawDesc || "");
+  const trimmed = text.replace(
+    /^[^.]+\([^)]+\) tool in Omni Utility by Infinite Agent Labs\.\s*/i,
+    ""
+  );
+  return trimmed || text;
+}
+
+function wireTablistKeys(tabs, onSelect) {
+  tabs.forEach((tab, index) => {
+    tab.addEventListener("click", () => onSelect(tab));
+    tab.addEventListener("keydown", (event) => {
+      let nextIndex = -1;
+      if (event.key === "ArrowRight") nextIndex = (index + 1) % tabs.length;
+      else if (event.key === "ArrowLeft") nextIndex = (index - 1 + tabs.length) % tabs.length;
+      else if (event.key === "Home") nextIndex = 0;
+      else if (event.key === "End") nextIndex = tabs.length - 1;
+      if (nextIndex >= 0) {
+        event.preventDefault();
+        const target = tabs[nextIndex];
+        target.focus();
+        onSelect(target);
+      }
+    });
+  });
+}
+
+function setCopyButtonState(btn, label) {
+  const span = btn.querySelector("span");
+  if (span) span.textContent = label;
+  else btn.textContent = label;
+}
+
+/* Signature motion: chapter-aware header colour + staggered reveals */
 function initMotion() {
   const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const header = document.getElementById("site-header");
@@ -42,7 +155,7 @@ function initMotion() {
           break;
         }
       }
-      header.dataset.tone = active.dataset.chapter || "sand";
+      header.dataset.tone = active.dataset.chapter || "bg";
     };
     window.addEventListener("scroll", syncHeaderTone, { passive: true });
     window.addEventListener("resize", syncHeaderTone, { passive: true });
@@ -78,10 +191,19 @@ function initMotion() {
   }
 }
 
-/* Modern Web Guidance 3-state theme picker synced with meta[name="color-scheme"] */
+/* Synced 3-state theme picker (footer tray + header icon cycle) */
 function initThemePicker() {
   const meta = document.querySelector('meta[name="color-scheme"]');
   const buttons = [...document.querySelectorAll(".theme-btn")];
+  const headerBtn = document.getElementById("header-theme-btn");
+  const headerIcon = document.getElementById("header-theme-icon");
+  const order = ["system", "light", "dark"];
+
+  const iconMarkup = {
+    system: '<rect x="3" y="4" width="18" height="12" rx="2"></rect><path d="M8 20h8M12 16v4"></path>',
+    light: '<circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>',
+    dark: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>',
+  };
 
   const getStored = () => {
     try {
@@ -99,21 +221,39 @@ function initThemePicker() {
     for (const btn of buttons) {
       btn.setAttribute("aria-pressed", String(btn.dataset.themeValue === mode));
     }
+    if (headerBtn) {
+      const label = mode.charAt(0).toUpperCase() + mode.slice(1);
+      headerBtn.setAttribute("aria-label", `Color theme: ${label}. Click to switch.`);
+    }
+    if (headerIcon && iconMarkup[mode]) {
+      headerIcon.innerHTML = iconMarkup[mode];
+    }
+  };
+
+  const setAndPersist = (mode) => {
+    try {
+      if (mode === "system") {
+        localStorage.removeItem("color-scheme");
+      } else {
+        localStorage.setItem("color-scheme", mode);
+      }
+    } catch {}
+    applyTheme(mode);
   };
 
   applyTheme(getStored());
 
   for (const btn of buttons) {
     btn.addEventListener("click", () => {
-      const mode = btn.dataset.themeValue || "system";
-      try {
-        if (mode === "system") {
-          localStorage.removeItem("color-scheme");
-        } else {
-          localStorage.setItem("color-scheme", mode);
-        }
-      } catch {}
-      applyTheme(mode);
+      setAndPersist(btn.dataset.themeValue || "system");
+    });
+  }
+
+  if (headerBtn) {
+    headerBtn.addEventListener("click", () => {
+      const cur = getStored();
+      const next = order[(order.indexOf(cur) + 1) % order.length];
+      setAndPersist(next);
     });
   }
 
@@ -124,43 +264,98 @@ function initThemePicker() {
   });
 }
 
-/* Full-bleed capability switch bands */
-function initSwitchBands() {
-  for (const btn of document.querySelectorAll(".toggle-btn")) {
-    const band = btn.closest(".switch-band");
-    btn.addEventListener("click", () => {
-      const next = btn.getAttribute("aria-checked") !== "true";
-      btn.setAttribute("aria-checked", String(next));
-      if (band) band.classList.toggle("is-on", next);
+/* Hero interactive protocol preview terminal */
+function initHeroTerminal() {
+  const tabs = [...document.querySelectorAll('#hero-proto-tabs [role="tab"]')];
+  const codeEl = document.getElementById("hero-proto-code");
+  const tagEl = document.getElementById("hero-proto-tag");
+  const outEl = document.getElementById("hero-proto-out");
+  const copyBtn = document.getElementById("hero-copy-btn");
+
+  if (!tabs.length || !codeEl || !tagEl || !outEl) return;
+
+  const selectProto = (selected) => {
+    const key = selected.dataset.heroProto || "cli";
+    const data = HERO_SNIPPETS[key] || HERO_SNIPPETS.cli;
+    for (const tab of tabs) {
+      tab.setAttribute("aria-selected", String(tab === selected));
+    }
+    codeEl.textContent = data.code;
+    tagEl.textContent = data.tag;
+    outEl.textContent = data.out;
+  };
+
+  wireTablistKeys(tabs, selectProto);
+
+  if (copyBtn) {
+    copyBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(codeEl.textContent || "");
+        setCopyButtonState(copyBtn, "Copied");
+        window.setTimeout(() => setCopyButtonState(copyBtn, "Copy"), 1600);
+      } catch {
+        setCopyButtonState(copyBtn, "Failed");
+      }
     });
   }
 }
 
-/* Inline release platform selector and copy action */
+/* Controls configurator with live gap.toml profile readout */
+function initSwitchBands() {
+  const rows = [...document.querySelectorAll(".control-row")];
+  const preview = document.getElementById("live-config-preview");
+
+  const syncPreview = () => {
+    if (!preview) return;
+    const active = rows
+      .filter((r) => r.classList.contains("is-on"))
+      .map((r) => r.dataset.flag)
+      .filter(Boolean);
+    preview.textContent = active.length ? active.join(" | ") : "custom defaults (review Cedar policies)";
+  };
+
+  for (const row of rows) {
+    const btn = row.querySelector(".toggle-btn");
+    if (!btn) continue;
+    btn.addEventListener("click", () => {
+      const next = btn.getAttribute("aria-checked") !== "true";
+      btn.setAttribute("aria-checked", String(next));
+      row.classList.toggle("is-on", next);
+      syncPreview();
+    });
+  }
+  syncPreview();
+}
+
+/* 4-platform segmented terminal install selector */
 function initInstallSelector() {
-  const select = document.getElementById("platform-select");
+  const tabs = [...document.querySelectorAll('#platform-tabs [role="tab"]')];
   const codeEl = document.getElementById("install-command");
   const copyBtn = document.getElementById("copy-install-btn");
   const statusEl = document.getElementById("install-status");
 
-  if (!select || !codeEl || !copyBtn) return;
+  if (!tabs.length || !codeEl || !copyBtn) return;
 
-  const update = () => {
-    codeEl.textContent = INSTALL_SNIPPETS[select.value] || INSTALL_SNIPPETS["aarch64-apple-darwin"];
+  let activePlatform = "aarch64-apple-darwin";
+  const selectPlatform = (selected) => {
+    activePlatform = selected.dataset.platform || "aarch64-apple-darwin";
+    for (const tab of tabs) {
+      tab.setAttribute("aria-selected", String(tab === selected));
+    }
+    codeEl.textContent = INSTALL_SNIPPETS[activePlatform] || INSTALL_SNIPPETS["aarch64-apple-darwin"];
   };
-  select.addEventListener("change", update);
-  update();
+
+  wireTablistKeys(tabs, selectPlatform);
 
   copyBtn.addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(codeEl.textContent || "");
-      copyBtn.textContent = "copied";
+      setCopyButtonState(copyBtn, "Copied");
+      const label = tabs.find((t) => t.dataset.platform === activePlatform)?.textContent || activePlatform;
       if (statusEl) {
-        statusEl.textContent = `Copied install command for ${select.options[select.selectedIndex].text}.`;
+        statusEl.textContent = `Copied install command for ${label}. Verify SHA256SUMS.txt after download.`;
       }
-      window.setTimeout(() => {
-        copyBtn.textContent = "copy";
-      }, 1800);
+      window.setTimeout(() => setCopyButtonState(copyBtn, "Copy"), 1800);
     } catch {
       if (statusEl) {
         statusEl.textContent = "Copy failed. Select the command block below manually.";
@@ -192,7 +387,7 @@ function attachDialogLightDismissFallback(dialog) {
   });
 }
 
-function buildSnippet(slug, meta, proto) {
+function buildSnippet(slug, proto) {
   const field = slug.replace(/-/g, "_");
   if (proto === "graphql") {
     return `query {\n  ${field}(input: {}) {\n    ok\n    slug\n    result\n  }\n}`;
@@ -260,7 +455,7 @@ function initExplorer() {
 
   const syncDialogSnippet = () => {
     if (!activeTool || !codeEl) return;
-    codeEl.textContent = buildSnippet(activeTool.slug, activeTool.meta, activeProto);
+    codeEl.textContent = buildSnippet(activeTool.slug, activeProto);
   };
 
   const openToolDialog = (slug) => {
@@ -273,7 +468,7 @@ function initExplorer() {
 
     titleEl.textContent = meta.name;
     metaEl.textContent = `${slug} · GAP field: ${field} · ${tier}`;
-    descEl.textContent = meta.description;
+    descEl.textContent = cleanCardDescription(slug, meta.description);
 
     for (const tab of protoTabs) {
       tab.setAttribute("aria-selected", String(tab.dataset.proto === "cli"));
@@ -312,6 +507,17 @@ function initExplorer() {
       return haystack.includes(query) || slug.includes(query);
     });
 
+    if (activeCategory === "all" && !query) {
+      filtered.sort((a, b) => {
+        const ia = FLAGSHIP_SLUGS.indexOf(a.slug);
+        const ib = FLAGSHIP_SLUGS.indexOf(b.slug);
+        if (ia >= 0 && ib >= 0) return ia - ib;
+        if (ia >= 0) return -1;
+        if (ib >= 0) return 1;
+        return a.slug.localeCompare(b.slug);
+      });
+    }
+
     const visible = showAll ? filtered : filtered.slice(0, INITIAL_LIMIT);
     listEl.replaceChildren();
 
@@ -340,7 +546,7 @@ function initExplorer() {
 
         const desc = document.createElement("span");
         desc.className = "tool-row-desc";
-        desc.textContent = meta.description;
+        desc.textContent = cleanCardDescription(slug, meta.description);
 
         const slugEl = document.createElement("code");
         slugEl.className = "tool-row-slug";
@@ -353,7 +559,7 @@ function initExplorer() {
     }
 
     if (countEl) {
-      countEl.textContent = `Showing ${visible.length} of ${filtered.length} matching tools (${entries.length} total)`;
+      countEl.textContent = `Showing ${visible.length} of ${filtered.length} matching (${entries.length} total)`;
     }
     if (showMoreBtn) {
       const hasMore = filtered.length > visible.length;
@@ -383,25 +589,6 @@ function initExplorer() {
       renderList();
     });
   }
-
-  const wireTablistKeys = (tabs, onSelect) => {
-    tabs.forEach((tab, index) => {
-      tab.addEventListener("click", () => onSelect(tab));
-      tab.addEventListener("keydown", (event) => {
-        let nextIndex = -1;
-        if (event.key === "ArrowRight") nextIndex = (index + 1) % tabs.length;
-        else if (event.key === "ArrowLeft") nextIndex = (index - 1 + tabs.length) % tabs.length;
-        else if (event.key === "Home") nextIndex = 0;
-        else if (event.key === "End") nextIndex = tabs.length - 1;
-        if (nextIndex >= 0) {
-          event.preventDefault();
-          const target = tabs[nextIndex];
-          target.focus();
-          onSelect(target);
-        }
-      });
-    });
-  };
 
   wireTablistKeys(categoryTabs, (selected) => {
     activeCategory = selected.dataset.category || "all";
@@ -433,12 +620,10 @@ function initExplorer() {
     copyBtn.addEventListener("click", async () => {
       try {
         await navigator.clipboard.writeText(codeEl.textContent || "");
-        copyBtn.textContent = "Copied";
-        window.setTimeout(() => {
-          copyBtn.textContent = "Copy snippet";
-        }, 1600);
+        setCopyButtonState(copyBtn, "Copied");
+        window.setTimeout(() => setCopyButtonState(copyBtn, "Copy snippet"), 1600);
       } catch {
-        copyBtn.textContent = "Select manually";
+        setCopyButtonState(copyBtn, "Select manually");
       }
     });
   }
@@ -472,6 +657,7 @@ function initExplorer() {
 
 initMotion();
 initThemePicker();
+initHeroTerminal();
 initSwitchBands();
 initInstallSelector();
 initExplorer();
