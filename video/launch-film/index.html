@@ -1,0 +1,787 @@
+<!doctype html>
+<html lang="en" data-resolution="landscape">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1280, height=720">
+  <title>Omni Utility — Launch Film</title>
+  <script src="assets/gsap.min.js"></script>
+  <style>
+    @font-face {
+      font-family: "OmniSans";
+      src: url("assets/fonts/SchibstedGrotesk.ttf") format("truetype");
+      font-weight: 400 900;
+      font-display: block;
+    }
+    @font-face {
+      font-family: "OmniMono";
+      src: url("assets/fonts/NotoSansMono.ttf") format("truetype");
+      font-weight: 400 700;
+      font-display: block;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      width: 1280px;
+      height: 720px;
+      overflow: hidden;
+      background: #06090c;
+      color: #eef3f6;
+      font-family: "OmniSans", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #root {
+      position: relative;
+      width: 1280px;
+      height: 720px;
+      overflow: hidden;
+      background: #06090c;
+    }
+
+    .clip {
+      position: absolute;
+      inset: 0;
+      width: 1280px;
+      height: 720px;
+    }
+
+    .stage {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      transform-origin: 50% 50%;
+    }
+
+    /* Studio backdrops */
+    .bg-obsidian {
+      background: radial-gradient(circle at 50% 42%, #12221c 0%, #090f12 46%, #05080a 100%);
+    }
+    .bg-obsidian-deep {
+      background: radial-gradient(circle at 65% 30%, #102a20 0%, #080d11 52%, #050709 100%);
+    }
+    .bg-mineral {
+      background: radial-gradient(circle at 50% 30%, #ffffff 0%, #f1f5f3 58%, #e2eae6 100%);
+      color: #111815;
+    }
+
+    .grid-glow {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(67, 201, 135, 0.055) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(67, 201, 135, 0.055) 1px, transparent 1px);
+      background-size: 64px 64px;
+      opacity: 0.55;
+      pointer-events: none;
+    }
+
+    .ambient-orb {
+      position: absolute;
+      width: 680px;
+      height: 680px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(67, 201, 135, 0.24) 0%, rgba(20, 108, 67, 0.06) 44%, transparent 72%);
+      pointer-events: none;
+    }
+
+    /* Subtle masked typography helpers */
+    .mask {
+      overflow: hidden;
+      display: inline-block;
+      line-height: 1.08;
+      padding: 4px 6px;
+    }
+
+    .kicker-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 22px;
+      border-radius: 999px;
+      background: rgba(67, 201, 135, 0.14);
+      border: 1px solid rgba(67, 201, 135, 0.34);
+      color: #7eeab4;
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+    .kicker-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #43c987;
+      box-shadow: 0 0 12px rgba(67, 201, 135, 0.85);
+    }
+
+    /* BEAT A — Tension Hook */
+    #a-wrap {
+      padding: 0 128px;
+      text-align: center;
+      gap: 24px;
+    }
+    #a-question {
+      font-size: 74px;
+      font-weight: 700;
+      letter-spacing: -0.035em;
+      line-height: 1.04;
+      color: #cfd9e0;
+    }
+    #a-scan {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 14px;
+      height: 720px;
+      background: linear-gradient(90deg, transparent 0%, rgba(67, 201, 135, 0.95) 55%, #b8f5d6 100%);
+      box-shadow: 0 0 42px 12px rgba(67, 201, 135, 0.55);
+      pointer-events: none;
+    }
+    #a-answer-box {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 50%, #102a20 0%, #060a0d 65%);
+      opacity: 0;
+    }
+    #a-answer {
+      font-size: 108px;
+      font-weight: 800;
+      letter-spacing: -0.045em;
+      color: #ffffff;
+    }
+    #a-answer span {
+      color: #43c987;
+    }
+
+    /* BEAT B — Monumental Reveal */
+    #b-wrap {
+      gap: 26px;
+    }
+    #b-lockup {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      position: relative;
+    }
+    #b-prism {
+      width: 108px;
+      height: 108px;
+      position: relative;
+      flex: 0 0 auto;
+    }
+    .prism-tile {
+      position: absolute;
+      border-radius: 14px;
+    }
+    #bp-1 { left: 0; top: 0; width: 48px; height: 48px; background: #eef3f6; }
+    #bp-2 { left: 60px; top: 0; width: 48px; height: 48px; background: #43c987; box-shadow: 0 0 36px rgba(67, 201, 135, 0.6); }
+    #bp-3 { left: 0; top: 60px; width: 108px; height: 48px; background: #eef3f6; }
+    #b-title-box {
+      position: relative;
+      overflow: hidden;
+      padding: 6px 8px;
+    }
+    #b-title {
+      font-size: 112px;
+      font-weight: 800;
+      letter-spacing: -0.045em;
+      line-height: 0.96;
+      color: #f4f8fa;
+    }
+    #b-shine {
+      position: absolute;
+      top: -20%;
+      left: 0;
+      width: 120px;
+      height: 140%;
+      background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.48) 50%, transparent 100%);
+      pointer-events: none;
+    }
+    #b-sub {
+      font-size: 32px;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      color: #a9bbc6;
+    }
+    #b-sub strong {
+      color: #43c987;
+      font-weight: 700;
+    }
+
+    /* BEAT C — Scale 522 + Real Studio QR Proof */
+    #c-counter-pane {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 28px;
+      padding: 0 96px;
+    }
+    #c-num-row {
+      display: flex;
+      align-items: baseline;
+      gap: 22px;
+    }
+    #c-count {
+      font-size: 168px;
+      font-weight: 800;
+      letter-spacing: -0.055em;
+      line-height: 0.9;
+      color: #43c987;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 0 60px rgba(67, 201, 135, 0.25);
+    }
+    #c-count-label {
+      font-size: 52px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: #eef3f6;
+      line-height: 1.02;
+    }
+    #c-pills {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 14px;
+      max-width: 960px;
+    }
+    .shard-pill {
+      padding: 12px 24px;
+      border-radius: 999px;
+      background: #132026;
+      border: 1px solid rgba(238, 243, 246, 0.14);
+      font-size: 22px;
+      font-weight: 600;
+      color: #dce6ec;
+      display: inline-flex;
+      gap: 10px;
+      align-items: center;
+    }
+    .shard-pill b {
+      color: #43c987;
+      font-family: "OmniMono", monospace;
+      font-size: 20px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    #c-qr-pane {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 64px;
+      padding: 0 110px;
+      opacity: 0;
+    }
+    #c-qr-frame {
+      position: relative;
+      width: 340px;
+      height: 396px;
+      border-radius: 24px;
+      background: #10241c;
+      padding: 18px;
+      box-shadow: 0 36px 80px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(67, 201, 135, 0.35);
+      overflow: hidden;
+      flex: 0 0 auto;
+    }
+    #c-qr-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      border-radius: 14px;
+      display: block;
+    }
+    #c-qr-beam {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 4px;
+      background: #43c987;
+      box-shadow: 0 0 24px 8px rgba(67, 201, 135, 0.65);
+    }
+    #c-qr-copy {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      max-width: 520px;
+    }
+    #c-qr-title {
+      font-size: 60px;
+      font-weight: 800;
+      letter-spacing: -0.035em;
+      line-height: 1.02;
+      color: #f4f8fa;
+    }
+    #c-qr-desc {
+      font-size: 24px;
+      line-height: 1.4;
+      color: #a9bbc6;
+    }
+    #c-qr-badge {
+      align-self: flex-start;
+      padding: 10px 20px;
+      border-radius: 999px;
+      background: rgba(67, 201, 135, 0.16);
+      border: 1px solid rgba(67, 201, 135, 0.45);
+      font-family: "OmniMono", monospace;
+      font-size: 18px;
+      font-weight: 600;
+      color: #7eeab4;
+    }
+
+    #d-stage {
+      opacity: 0;
+    }
+
+    #e-stage {
+      opacity: 0;
+    }
+
+    /* BEAT D — Apple Keynote Contrast Flip (Mineral White) */
+    #d-wrap {
+      padding: 0 112px;
+      gap: 32px;
+      align-items: flex-start;
+    }
+    #d-eyebrow {
+      padding: 8px 18px;
+      border-radius: 999px;
+      background: #d6ece1;
+      color: #146c43;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    #d-title {
+      font-size: 86px;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 0.98;
+      color: #111815;
+    }
+    #d-sub {
+      font-size: 28px;
+      font-weight: 500;
+      color: #35443d;
+      letter-spacing: -0.015em;
+    }
+    #d-bar {
+      width: 1056px;
+      height: 88px;
+      display: flex;
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .d-seg {
+      height: 88px;
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 0 22px;
+      transform-origin: 0% 50%;
+    }
+    .d-seg-time {
+      font-size: 28px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.05;
+    }
+    .d-seg-name {
+      font-size: 16px;
+      font-weight: 600;
+      opacity: 0.88;
+      margin-top: 2px;
+    }
+    #d-s1 { flex: 14; background: #cfd8d4; color: #111815; }
+    #d-s2 { flex: 20; background: #d6ece1; color: #146c43; }
+    #d-s3 { flex: 28; background: #146c43; color: #f7fbf9; }
+    #d-s4 { flex: 38; background: #10241c; color: #eef5f2; }
+
+    #d-tags {
+      display: flex;
+      gap: 18px;
+      font-family: "OmniMono", monospace;
+      font-size: 18px;
+      font-weight: 600;
+      color: #146c43;
+    }
+
+    /* BEAT E — Cross-Platform Bento */
+    #e-wrap {
+      padding: 0 112px;
+      gap: 32px;
+    }
+    #e-title {
+      font-size: 58px;
+      font-weight: 800;
+      letter-spacing: -0.035em;
+      color: #f4f8fa;
+      align-self: flex-start;
+    }
+    #e-grid {
+      width: 1056px;
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      grid-template-rows: 176px 176px;
+      gap: 20px;
+    }
+    .bento-card {
+      position: relative;
+      border-radius: 22px;
+      padding: 32px;
+      background: #101920;
+      border: 1px solid rgba(238, 243, 246, 0.12);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+    }
+    .bento-accent {
+      background: linear-gradient(145deg, #143628 0%, #0d1f18 100%);
+      border-color: rgba(67, 201, 135, 0.35);
+    }
+    .bento-big {
+      font-size: 56px;
+      font-weight: 800;
+      letter-spacing: -0.035em;
+      line-height: 1;
+      color: #43c987;
+      font-variant-numeric: tabular-nums;
+    }
+    .bento-heading {
+      font-size: 32px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #f4f8fa;
+      line-height: 1.15;
+    }
+    .bento-meta {
+      font-size: 19px;
+      color: #9cb0be;
+      font-weight: 500;
+    }
+    .bento-sheen {
+      position: absolute;
+      inset: 0;
+      width: 180px;
+      background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.11) 50%, transparent 100%);
+      pointer-events: none;
+    }
+
+    /* BEAT F — Performed End Card */
+    #f-wrap {
+      gap: 26px;
+    }
+    #f-lockup {
+      display: flex;
+      align-items: center;
+      gap: 26px;
+      position: relative;
+      overflow: hidden;
+      padding: 10px 14px;
+    }
+    #f-prism {
+      width: 84px;
+      height: 84px;
+      position: relative;
+      flex: 0 0 auto;
+    }
+    .fp-tile { position: absolute; border-radius: 11px; }
+    #fp-1 { left: 0; top: 0; width: 37px; height: 37px; background: #eef3f6; }
+    #fp-2 { left: 47px; top: 0; width: 37px; height: 37px; background: #43c987; box-shadow: 0 0 28px rgba(67, 201, 135, 0.55); }
+    #fp-3 { left: 0; top: 47px; width: 84px; height: 37px; background: #eef3f6; }
+    #f-name {
+      font-size: 92px;
+      font-weight: 800;
+      letter-spacing: -0.045em;
+      line-height: 0.96;
+      color: #f4f8fa;
+    }
+    #f-shine {
+      position: absolute;
+      top: -20%;
+      left: 0;
+      width: 130px;
+      height: 140%;
+      background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.45) 50%, transparent 100%);
+      pointer-events: none;
+    }
+    #f-by {
+      font-size: 26px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: #9bb0be;
+    }
+    #f-cmd {
+      margin-top: 8px;
+      padding: 14px 28px;
+      border-radius: 999px;
+      background: #142f24;
+      border: 1px solid rgba(67, 201, 135, 0.45);
+      font-family: "OmniMono", monospace;
+      font-size: 22px;
+      font-weight: 600;
+      color: #43c987;
+    }
+  </style>
+</head>
+<body>
+  <div id="root" data-composition-id="main" data-width="1280" data-height="720" data-duration="18" data-fps="30">
+
+    <!-- BEAT A: 0.0 - 2.4s Tension Hook -->
+    <div id="scene-a" class="clip" data-start="0" data-duration="2.4" data-track-index="1" data-track-kind="graphics">
+      <div id="a-stage" class="stage bg-obsidian">
+        <div class="grid-glow"></div>
+        <div id="a-wrap" style="position:relative;display:flex;flex-direction:column;align-items:center;">
+          <div class="mask"><p id="a-q1" style="font-size:74px;font-weight:700;letter-spacing:-0.035em;line-height:1.06;color:#d6e0e7;">Still uploading files</p></div>
+          <div class="mask"><p id="a-q2" style="font-size:74px;font-weight:700;letter-spacing:-0.035em;line-height:1.06;color:#7e93a2;">to random websites?</p></div>
+        </div>
+        <div id="a-answer-box">
+          <p id="a-answer">Not <span>anymore.</span></p>
+        </div>
+        <div id="a-scan"></div>
+      </div>
+    </div>
+
+    <!-- BEAT B: 2.4 - 5.6s Monumental Reveal -->
+    <div id="scene-b" class="clip" data-start="2.4" data-duration="3.2" data-track-index="1" data-track-kind="graphics">
+      <div id="b-stage" class="stage bg-obsidian-deep">
+        <div id="b-orb" class="ambient-orb"></div>
+        <div id="b-wrap" style="position:relative;display:flex;flex-direction:column;align-items:center;">
+          <div id="b-kicker" class="kicker-pill"><span class="kicker-dot"></span>Infinite Agent Labs · Apache 2.0</div>
+          <div id="b-lockup">
+            <div id="b-prism">
+              <div id="bp-1" class="prism-tile"></div>
+              <div id="bp-2" class="prism-tile"></div>
+              <div id="bp-3" class="prism-tile"></div>
+            </div>
+            <div id="b-title-box">
+              <h1 id="b-title">Omni Utility</h1>
+              <div id="b-shine"></div>
+            </div>
+          </div>
+          <p id="b-sub">522 offline native Rust tools. <strong>Zero cloud.</strong></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- BEAT C: 5.6 - 9.4s Counter + Real Studio QR Proof -->
+    <div id="scene-c" class="clip" data-start="5.6" data-duration="3.8" data-track-index="1" data-track-kind="graphics">
+      <div id="c-stage" class="stage bg-obsidian">
+        <div class="grid-glow"></div>
+        <div id="c-counter-pane">
+          <div id="c-num-row">
+            <span id="c-count">0</span>
+            <span id="c-count-label">tools compiled<br>into one workspace</span>
+          </div>
+          <div id="c-pills">
+            <span class="shard-pill">image <b>107</b></span>
+            <span class="shard-pill">text <b>89</b></span>
+            <span class="shard-pill">calc <b>80</b></span>
+            <span class="shard-pill">dev <b>66</b></span>
+            <span class="shard-pill">pdf <b>61</b></span>
+            <span class="shard-pill">data <b>39</b></span>
+          </div>
+        </div>
+        <div id="c-qr-pane">
+          <div id="c-qr-frame">
+            <img src="assets/pro-qr-studio.png" alt="Real Omni Utility QR code">
+            <div id="c-qr-beam"></div>
+          </div>
+          <div id="c-qr-copy">
+            <p id="c-qr-title">Pro QR Studio.<br>100% offline.</p>
+            <p id="c-qr-desc">12 presets, 9 dot styles, custom banners, and SVG/PNG/PDF/EPS exports rendered natively in Rust.</p>
+            <span id="c-qr-badge">rxing verified · 18 ms · 0 network</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BEAT D: 9.4 - 12.8s Apple Keynote White Contrast Flip -->
+    <div id="scene-d" class="clip" data-start="9.4" data-duration="3.4" data-track-index="1" data-track-kind="graphics">
+      <div id="d-stage" class="stage bg-mineral">
+        <div id="d-wrap" style="position:relative;display:flex;flex-direction:column;">
+          <span id="d-eyebrow">GAP v2.2.0 · cf8fba4</span>
+          <h2 id="d-title">Fast paths first.</h2>
+          <p id="d-sub">12 sharded branches enforce Cedar policies and allow_fs isolation.</p>
+          <div id="d-bar">
+            <div id="d-s1" class="d-seg"><span class="d-seg-time">1 ms</span><span class="d-seg-name">Lexical</span></div>
+            <div id="d-s2" class="d-seg"><span class="d-seg-time">12 ms</span><span class="d-seg-name">System-1</span></div>
+            <div id="d-s3" class="d-seg"><span class="d-seg-time">42 ms</span><span class="d-seg-name">GAP Shards</span></div>
+            <div id="d-s4" class="d-seg"><span class="d-seg-time">280 ms</span><span class="d-seg-name">20 AI Providers</span></div>
+          </div>
+          <div id="d-tags">
+            <span>allow_fs = false</span>
+            <span>·</span>
+            <span>T1 EgressGuard</span>
+            <span>·</span>
+            <span>Four-Eyes Approval</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BEAT E: 12.8 - 15.4s Cross-Platform Bento -->
+    <div id="scene-e" class="clip" data-start="12.8" data-duration="2.6" data-track-index="1" data-track-kind="graphics">
+      <div id="e-stage" class="stage bg-obsidian-deep">
+        <div class="grid-glow"></div>
+        <div id="e-wrap" style="position:relative;display:flex;flex-direction:column;">
+          <h2 id="e-title">One suite. Every desk.</h2>
+          <div id="e-grid">
+            <div id="eb-1" class="bento-card bento-accent">
+              <span class="bento-meta">Release archives + Nix Flake</span>
+              <span class="bento-heading">macOS · Linux · Windows · NixOS</span>
+              <div class="bento-sheen" id="es-1"></div>
+            </div>
+            <div id="eb-2" class="bento-card">
+              <span class="bento-meta">Ollama, Gemini, Anthropic, vLLM</span>
+              <span class="bento-big">20 presets</span>
+              <div class="bento-sheen" id="es-2"></div>
+            </div>
+            <div id="eb-3" class="bento-card">
+              <span class="bento-meta">Automated selftest suite</span>
+              <span class="bento-big">522 / 522</span>
+              <div class="bento-sheen" id="es-3"></div>
+            </div>
+            <div id="eb-4" class="bento-card">
+              <span class="bento-meta">Run locally forever</span>
+              <span class="bento-big">$0 / month</span>
+              <div class="bento-sheen" id="es-4"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BEAT F: 15.4 - 18.0s Performed End Card -->
+    <div id="scene-f" class="clip" data-start="15.4" data-duration="2.6" data-track-index="1" data-track-kind="graphics">
+      <div id="f-stage" class="stage bg-obsidian">
+        <div id="f-orb" class="ambient-orb"></div>
+        <div id="f-wrap" style="position:relative;display:flex;flex-direction:column;align-items:center;">
+          <div id="f-lockup">
+            <div id="f-prism">
+              <div id="fp-1" class="fp-tile"></div>
+              <div id="fp-2" class="fp-tile"></div>
+              <div id="fp-3" class="fp-tile"></div>
+            </div>
+            <span id="f-name">Omni Utility</span>
+            <div id="f-shine"></div>
+          </div>
+          <p id="f-by">Designed by Infinite Agent Labs</p>
+          <span id="f-cmd">omni-utility doctor --config configs/gap.toml</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const EO = "expo.out";
+    const EI = "expo.in";
+
+    // Damped spring helper for tactile Apple-style lockup settles
+    const springVal = (t, amp = 18, tau = 0.25, period = 0.46) =>
+      t <= 0 ? 0 : amp * Math.exp(-t / tau) * Math.sin((2 * Math.PI * t) / period);
+
+    /* ========== BEAT A: Tension Hook (0.0 - 2.4s) ========== */
+    tl.fromTo("#a-q1", { y: 88, opacity: 0 }, { y: 0, opacity: 1, duration: 0.62, ease: EO }, 0.06);
+    tl.fromTo("#a-q2", { y: 88, opacity: 0 }, { y: 0, opacity: 1, duration: 0.62, ease: EO }, 0.2);
+
+    // Emerald laser scan sweeps left-to-right and reveals "Not anymore."
+    tl.set("#a-scan", { x: -80 }, 0);
+    tl.fromTo("#a-scan", { x: -80 }, { x: 1360, duration: 0.46, ease: "power3.inOut" }, 1.15);
+    tl.fromTo("#a-answer-box", { opacity: 0 }, { opacity: 1, duration: 0.08, ease: "none" }, 1.33);
+    tl.fromTo("#a-answer", { scale: 0.84, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.42, ease: EO }, 1.33);
+
+    // Accelerate forward into cut B
+    tl.to("#a-stage", { scale: 1.3, filter: "blur(6px)", duration: 0.28, ease: EI }, 2.12);
+
+    /* ========== BEAT B: Monumental Reveal (2.4 - 5.6s) ========== */
+    tl.fromTo("#b-stage", { scale: 1.36, filter: "blur(6px)" }, { scale: 1, filter: "blur(0px)", duration: 0.56, ease: EO }, 2.4);
+    tl.fromTo("#b-orb", { scale: 0.6, opacity: 0.2 }, { scale: 1.12, opacity: 1, duration: 2.2, ease: EO }, 2.4);
+    tl.fromTo("#b-kicker", { y: -22, opacity: 0 }, { y: 0, opacity: 1, duration: 0.52, ease: EO }, 2.62);
+
+    // 3-tile prism assembly with staggered spring pop
+    tl.fromTo("#bp-1", { x: -46, y: -32, rotation: -18, scale: 0.6, opacity: 0 }, { x: 0, y: 0, rotation: 0, scale: 1, opacity: 1, duration: 0.62, ease: EO }, 2.52);
+    tl.fromTo("#bp-2", { x: 46, y: -42, rotation: 22, scale: 0.55, opacity: 0 }, { x: 0, y: 0, rotation: 0, scale: 1, opacity: 1, duration: 0.64, ease: EO }, 2.6);
+    tl.fromTo("#bp-3", { y: 48, scale: 0.72, opacity: 0 }, { y: 0, scale: 1, opacity: 1, duration: 0.64, ease: EO }, 2.68);
+
+    tl.fromTo("#b-title", { x: 34, opacity: 0 }, { x: 0, opacity: 1, duration: 0.64, ease: EO }, 2.58);
+    tl.fromTo("#b-shine", { x: -160, skewX: -22 }, { x: 760, skewX: -22, duration: 0.72, ease: "power2.inOut" }, 3.25);
+    tl.fromTo("#b-sub", { y: 26, opacity: 0 }, { y: 0, opacity: 1, duration: 0.58, ease: EO }, 2.95);
+
+    // Matched push leftward into Beat C
+    tl.to("#b-stage", { x: -160, scale: 0.92, opacity: 0, filter: "blur(6px)", duration: 0.28, ease: EI }, 5.32);
+
+    /* ========== BEAT C: Scale 522 + Studio QR Proof (5.6 - 9.4s) ========== */
+    tl.fromTo("#c-counter-pane", { x: 140, opacity: 0, filter: "blur(5px)" }, { x: 0, opacity: 1, filter: "blur(0px)", duration: 0.48, ease: EO }, 5.6);
+
+    const counterProxy = { val: 0 };
+    const countEl = document.getElementById("c-count");
+    tl.to(counterProxy, {
+      val: 522,
+      duration: 1.05,
+      ease: "power3.out",
+      onUpdate: () => {
+        countEl.textContent = String(Math.round(counterProxy.val));
+      },
+    }, 5.68);
+
+    tl.fromTo(".shard-pill", { y: 28, opacity: 0, scale: 0.9 }, { y: 0, opacity: 1, scale: 1, duration: 0.46, stagger: 0.055, ease: EO }, 6.0);
+
+    // Push counter left, slide real QR studio card in right
+    tl.to("#c-counter-pane", { x: -240, opacity: 0, filter: "blur(5px)", duration: 0.34, ease: EI }, 7.05);
+    tl.fromTo("#c-qr-pane", { x: 220, opacity: 0, filter: "blur(5px)" }, { x: 0, opacity: 1, filter: "blur(0px)", duration: 0.52, ease: EO }, 7.2);
+    tl.fromTo("#c-qr-beam", { y: 12 }, { y: 318, duration: 1.15, ease: "power1.inOut" }, 7.62);
+    tl.fromTo("#c-qr-badge", { y: 16, opacity: 0, scale: 0.94 }, { y: 0, opacity: 1, scale: 1, duration: 0.42, ease: EO }, 7.95);
+    tl.to("#c-stage", { scale: 1.18, filter: "blur(6px)", duration: 0.24, ease: EI }, 9.16);
+
+    /* ========== BEAT D: Keynote Mineral White Contrast Flip (9.4 - 12.8s) ========== */
+    tl.fromTo("#d-stage", { scale: 0.9, opacity: 0.2, filter: "blur(5px)" }, { scale: 1, opacity: 1, filter: "blur(0px)", duration: 0.42, ease: EO }, 9.4);
+    tl.fromTo("#d-eyebrow", { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.36, ease: EO }, 9.5);
+    tl.fromTo("#d-title", { y: 38, opacity: 0 }, { y: 0, opacity: 1, duration: 0.48, ease: EO }, 9.58);
+    tl.fromTo("#d-sub", { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.44, ease: EO }, 9.72);
+    tl.fromTo(".d-seg", { scaleX: 0, opacity: 0.4 }, { scaleX: 1, opacity: 1, duration: 0.62, stagger: 0.14, ease: EO }, 9.9);
+    tl.fromTo("#d-tags", { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: EO }, 10.65);
+    tl.to("#d-stage", { y: -90, opacity: 0, filter: "blur(6px)", duration: 0.26, ease: EI }, 12.54);
+
+    /* ========== BEAT E: Cross-Platform Bento (12.8 - 15.4s) ========== */
+    tl.fromTo("#e-stage", { y: 90, opacity: 0.2, filter: "blur(5px)" }, { y: 0, opacity: 1, filter: "blur(0px)", duration: 0.48, ease: EO }, 12.8);
+    tl.fromTo("#e-title", { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.42, ease: EO }, 12.86);
+    tl.fromTo(".bento-card", { y: 34, scale: 0.94, opacity: 0 }, { y: 0, scale: 1, opacity: 1, duration: 0.5, stagger: 0.08, ease: EO }, 12.96);
+    tl.fromTo(".bento-sheen", { x: -220, skewX: -20 }, { x: 760, skewX: -20, duration: 0.72, stagger: 0.1, ease: "power2.inOut" }, 13.55);
+    tl.to("#e-stage", { scale: 0.86, opacity: 0, filter: "blur(6px)", duration: 0.26, ease: EI }, 15.14);
+
+    /* ========== BEAT F: Performed End Card (15.4 - 18.0s) ========== */
+    tl.fromTo("#f-stage", { scale: 1.24, filter: "blur(6px)" }, { scale: 1, filter: "blur(0px)", duration: 0.56, ease: EO }, 15.4);
+    tl.fromTo("#f-orb", { scale: 0.65, opacity: 0.25 }, { scale: 1.08, opacity: 1, duration: 1.8, ease: EO }, 15.4);
+    tl.fromTo("#f-lockup", { opacity: 0 }, { opacity: 1, duration: 0.22, ease: "none" }, 15.42);
+
+    // 2-frame counter-bounce spring between prism and wordmark
+    for (let f = 0; f <= 26; f++) {
+      const t = f / 30;
+      tl.set("#f-prism", { y: springVal(t, 16, 0.24, 0.46) }, 15.48 + t);
+      tl.set("#f-name", { y: -springVal(t - 2 / 30, 12, 0.24, 0.46) }, 15.48 + t);
+    }
+
+    tl.fromTo("#f-shine", { x: -160, skewX: -22 }, { x: 760, skewX: -22, duration: 0.68, ease: "power2.inOut" }, 15.88);
+    tl.fromTo("#f-by", { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.48, ease: EO }, 15.72);
+    tl.fromTo("#f-cmd", { y: 20, scale: 0.94, opacity: 0 }, { y: 0, scale: 1, opacity: 1, duration: 0.48, ease: EO }, 15.92);
+
+    window.__timelines = window.__timelines || {};
+    window.__timelines["main"] = tl;
+  </script>
+</body>
+</html>

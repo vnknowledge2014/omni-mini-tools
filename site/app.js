@@ -73,6 +73,19 @@ omni-utility run word-counter \\
   },
 };
 
+const FILMS = {
+  launch: {
+    title: "Omni Utility — Launch Film",
+    src: "./assets/omni-launch-film.mp4",
+    poster: "./assets/omni-launch-poster.jpg",
+  },
+  demo: {
+    title: "Omni Utility — 4-Chapter Feature Demo",
+    src: "./assets/omni-feature-demo.mp4",
+    poster: "./assets/omni-demo-poster.jpg",
+  },
+};
+
 const FLAGSHIP_SLUGS = [
   "pro-qr-generator",
   "merge-pdf",
@@ -146,7 +159,36 @@ function setCopyButtonState(btn, label) {
   else btn.textContent = label;
 }
 
-/* Signature motion: chapter-aware header colour + staggered reveals */
+function formatTime(seconds) {
+  const s = Math.max(0, Math.floor(seconds || 0));
+  const m = Math.floor(s / 60);
+  const rem = s % 60;
+  return `${String(m).padStart(2, "0")}:${String(rem).padStart(2, "0")}`; /* taste-skill-ignore: video clock */
+}
+
+function attachDialogLightDismissFallback(dialog) {
+  if ("closedBy" in HTMLDialogElement.prototype) return;
+  const isOutside = (event) => {
+    const rect = dialog.getBoundingClientRect();
+    return (
+      event.clientX < rect.left ||
+      event.clientX > rect.right ||
+      event.clientY < rect.top ||
+      event.clientY > rect.bottom
+    );
+  };
+  let pressedOutside = false;
+  dialog.addEventListener("pointerdown", (event) => {
+    pressedOutside = isOutside(event);
+  });
+  dialog.addEventListener("pointerup", (event) => {
+    if (pressedOutside && isOutside(event)) {
+      dialog.close();
+    }
+  });
+}
+
+/* Signature motion: header colour by chapter + reveals + Lenis/GSAP cinema expand + count-up */
 function initMotion() {
   const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const header = document.getElementById("site-header");
@@ -197,9 +239,272 @@ function initMotion() {
       observer.observe(el);
     }
   }
+
+  /* Numeric count-up on Compare and Metrics */
+  const counters = [...document.querySelectorAll("[data-count-target]")];
+  if (counters.length) {
+    const counterObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const el = entry.target;
+          counterObserver.unobserve(el);
+          const target = Number(el.dataset.countTarget);
+          const decimals = Number(el.dataset.decimals || 0);
+          const suffix = el.dataset.suffix || "";
+          if (!Number.isFinite(target)) continue;
+          const start = performance.now();
+          const duration = 500;
+          const tick = (now) => {
+            const p = Math.min(1, (now - start) / duration);
+            const eased = 1 - Math.pow(1 - p, 3);
+            const val = target * eased;
+            el.textContent = (decimals ? val.toFixed(decimals) : String(Math.round(val))) + suffix;
+            if (p < 1) requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+        }
+      },
+      { threshold: 0.35 }
+    );
+    counters.forEach((c) => counterObserver.observe(c));
+  }
+
+  /* Optional Apple-smooth Lenis + GSAP ScrollTrigger cinema expand (desktop pointer only) */
+  const isTouch = window.matchMedia("(pointer: coarse)").matches;
+  const setupSmoothAndScroll = () => {
+    if (typeof window.gsap !== "undefined" && typeof window.ScrollTrigger !== "undefined") {
+      window.gsap.registerPlugin(window.ScrollTrigger);
+      const cinema = document.getElementById("launch-cinema");
+      if (cinema && window.innerWidth >= 900) {
+        window.gsap.fromTo(
+          cinema,
+          { scale: 0.94, y: 12 },
+          {
+            scale: 1,
+            y: 0,
+            ease: "none",
+            scrollTrigger: {
+              trigger: cinema,
+              start: "top 92%",
+              end: "center 52%",
+              scrub: 0.4,
+            },
+          }
+        );
+      }
+    }
+
+    if (!isTouch && typeof window.Lenis !== "undefined") {
+      const lenis = new window.Lenis({ lerp: 0.11, smoothWheel: true });
+      if (typeof window.ScrollTrigger !== "undefined") {
+        lenis.on("scroll", window.ScrollTrigger.update);
+      }
+      const raf = (time) => {
+        lenis.raf(time);
+        requestAnimationFrame(raf);
+      };
+      requestAnimationFrame(raf);
+    }
+  };
+
+  if (document.readyState === "complete") {
+    setupSmoothAndScroll();
+  } else {
+    window.addEventListener("load", setupSmoothAndScroll, { once: true });
+  }
 }
 
-/* Synced 3-state theme picker (footer tray + header icon cycle) */
+/* Cinema Lightbox, Launch Film HUD & 4-Chapter Demo Theater */
+function initVideoTheater() {
+  const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const launchVideo = document.getElementById("launch-video");
+  const launchToggle = document.getElementById("launch-toggle-btn");
+  const launchToggleLabel = document.getElementById("launch-toggle-label");
+  const launchToggleIcon = document.getElementById("launch-toggle-icon");
+  const launchReplay = document.getElementById("launch-replay-btn");
+  const launchProgress = document.getElementById("launch-progress");
+  const openLightboxBtn = document.getElementById("open-launch-lightbox");
+  const launchTheaterBtn = document.getElementById("launch-theater-btn");
+
+  const demoVideo = document.getElementById("demo-video");
+  const demoToggle = document.getElementById("demo-toggle-btn");
+  const demoToggleLabel = document.getElementById("demo-toggle-label");
+  const demoToggleIcon = document.getElementById("demo-toggle-icon");
+  const demoSeek = document.getElementById("demo-seek");
+  const demoTime = document.getElementById("demo-time");
+  const demoTheaterBtn = document.getElementById("demo-theater-btn");
+  const demoChapters = [...document.querySelectorAll(".demo-chapter")];
+
+  const cinemaDialog = document.getElementById("cinema-dialog");
+  const cinemaClose = document.getElementById("cinema-close-btn");
+  const cinemaTitle = document.getElementById("cinema-dialog-title");
+  const cinemaVideo = document.getElementById("cinema-video");
+  const cinemaSrc = document.getElementById("cinema-video-src");
+  const cinemaTabs = [...document.querySelectorAll('#cinema-tabs [role="tab"]')];
+
+  const playSvg = '<path d="M7 5l12 7-12 7V5z"></path>';
+  const pauseSvg = '<rect x="6" y="5" width="4" height="14"></rect><rect x="14" y="5" width="4" height="14"></rect>';
+
+  const syncPlayBtn = (video, labelEl, iconEl, btn, labelText) => {
+    const paused = video.paused;
+    if (labelEl) labelEl.textContent = paused ? "Play" : "Pause";
+    if (iconEl) iconEl.innerHTML = paused ? playSvg : pauseSvg;
+    if (btn) btn.setAttribute("aria-label", `${paused ? "Play" : "Pause"} ${labelText}`);
+  };
+
+  /* Launch film */
+  if (launchVideo) {
+    if (prefersReduced) {
+      launchVideo.removeAttribute("autoplay");
+      launchVideo.pause();
+    }
+    syncPlayBtn(launchVideo, launchToggleLabel, launchToggleIcon, launchToggle, "launch film");
+
+    launchVideo.addEventListener("play", () =>
+      syncPlayBtn(launchVideo, launchToggleLabel, launchToggleIcon, launchToggle, "launch film")
+    );
+    launchVideo.addEventListener("pause", () =>
+      syncPlayBtn(launchVideo, launchToggleLabel, launchToggleIcon, launchToggle, "launch film")
+    );
+    launchVideo.addEventListener("timeupdate", () => {
+      if (launchProgress && launchVideo.duration > 0) {
+        launchProgress.style.width = `${(launchVideo.currentTime / launchVideo.duration) * 100}%`;
+      }
+    });
+
+    if (launchToggle) {
+      launchToggle.addEventListener("click", () => {
+        if (launchVideo.paused) launchVideo.play().catch(() => {});
+        else launchVideo.pause();
+      });
+    }
+    if (launchReplay) {
+      launchReplay.addEventListener("click", () => {
+        launchVideo.currentTime = 0;
+        launchVideo.play().catch(() => {});
+      });
+    }
+
+    if ("IntersectionObserver" in window && !prefersReduced) {
+      const visObs = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (!entry.isIntersecting && !launchVideo.paused) {
+              launchVideo.pause();
+            }
+          }
+        },
+        { threshold: 0.1 }
+      );
+      visObs.observe(launchVideo);
+    }
+  }
+
+  /* 4-Chapter feature demo */
+  if (demoVideo) {
+    const syncChapters = () => {
+      const t = demoVideo.currentTime || 0;
+      const d = demoVideo.duration || 22;
+      if (demoSeek) demoSeek.value = String(t);
+      if (demoTime) demoTime.textContent = `${formatTime(t)} / ${formatTime(d)}`;
+
+      demoChapters.forEach((btn) => {
+        const start = Number(btn.dataset.seek || 0);
+        const end = Number(btn.dataset.end || 22);
+        const active = t >= start && (t < end || (end >= d - 0.1 && t >= start));
+        btn.classList.toggle("is-active", active);
+        const fill = btn.querySelector(".demo-ch-fill");
+        if (fill) {
+          const pct = t <= start ? 0 : t >= end ? 100 : ((t - start) / (end - start)) * 100;
+          fill.style.width = `${pct}%`;
+        }
+      });
+    };
+
+    demoVideo.addEventListener("play", () =>
+      syncPlayBtn(demoVideo, demoToggleLabel, demoToggleIcon, demoToggle, "feature demo")
+    );
+    demoVideo.addEventListener("pause", () =>
+      syncPlayBtn(demoVideo, demoToggleLabel, demoToggleIcon, demoToggle, "feature demo")
+    );
+    demoVideo.addEventListener("timeupdate", syncChapters);
+    demoVideo.addEventListener("loadedmetadata", syncChapters);
+
+    if (demoToggle) {
+      demoToggle.addEventListener("click", () => {
+        if (demoVideo.paused) demoVideo.play().catch(() => {});
+        else demoVideo.pause();
+      });
+    }
+    if (demoSeek) {
+      demoSeek.addEventListener("input", () => {
+        demoVideo.currentTime = Number(demoSeek.value || 0);
+        syncChapters();
+      });
+    }
+    demoChapters.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = Number(btn.dataset.seek || 0);
+        if (demoVideo.readyState === 0) {
+          demoVideo.load();
+          demoVideo.addEventListener(
+            "loadedmetadata",
+            () => {
+              demoVideo.currentTime = target;
+              demoVideo.play().catch(() => {});
+            },
+            { once: true }
+          );
+        } else {
+          demoVideo.currentTime = target;
+          demoVideo.play().catch(() => {});
+        }
+        syncChapters();
+      });
+    });
+  }
+
+  /* Cinema Lightbox Dialog */
+  if (cinemaDialog && cinemaVideo && cinemaSrc) {
+    attachDialogLightDismissFallback(cinemaDialog);
+
+    const loadFilm = (key, autoplay = true) => {
+      const film = FILMS[key] || FILMS.launch;
+      cinemaTitle.textContent = film.title;
+      cinemaVideo.poster = film.poster;
+      if (cinemaSrc.getAttribute("src") !== film.src) {
+        cinemaSrc.setAttribute("src", film.src);
+        cinemaVideo.load();
+      }
+      cinemaTabs.forEach((tab) => {
+        tab.setAttribute("aria-selected", String(tab.dataset.film === key));
+      });
+      if (autoplay) cinemaVideo.play().catch(() => {});
+    };
+
+    const openTheater = (key) => {
+      if (launchVideo) launchVideo.pause();
+      if (demoVideo) demoVideo.pause();
+      loadFilm(key, !prefersReduced);
+      cinemaDialog.showModal();
+    };
+
+    if (openLightboxBtn) openLightboxBtn.addEventListener("click", () => openTheater("launch"));
+    if (launchTheaterBtn) launchTheaterBtn.addEventListener("click", () => openTheater("launch"));
+    if (demoTheaterBtn) demoTheaterBtn.addEventListener("click", () => openTheater("demo"));
+    if (cinemaClose) cinemaClose.addEventListener("click", () => cinemaDialog.close());
+
+    wireTablistKeys(cinemaTabs, (tab) => loadFilm(tab.dataset.film || "launch", true));
+
+    cinemaDialog.addEventListener("close", () => {
+      cinemaVideo.pause();
+      cinemaDialog.returnValue = "";
+    });
+  }
+}
+
+/* Synced 3-state theme picker */
 function initThemePicker() {
   const meta = document.querySelector('meta[name="color-scheme"]');
   const buttons = [...document.querySelectorAll(".theme-btn")];
@@ -272,8 +577,8 @@ function initThemePicker() {
   });
 }
 
-/* Hero interactive protocol preview terminal */
-function initHeroTerminal() {
+/* Interactive protocol preview terminal */
+function initProtocolTerminal() {
   const tabs = [...document.querySelectorAll('#hero-proto-tabs [role="tab"]')];
   const codeEl = document.getElementById("hero-proto-code");
   const tagEl = document.getElementById("hero-proto-tag");
@@ -335,7 +640,7 @@ function initSwitchBands() {
   syncPreview();
 }
 
-/* 4-platform segmented terminal install selector */
+/* 5-platform segmented terminal install selector */
 function initInstallSelector() {
   const tabs = [...document.querySelectorAll('#platform-tabs [role="tab"]')];
   const codeEl = document.getElementById("install-command");
@@ -371,29 +676,6 @@ function initInstallSelector() {
       if (statusEl) {
         statusEl.textContent = "Copy failed. Select the command block below manually.";
       }
-    }
-  });
-}
-
-/* Native <dialog closedby="any"> + Safari light-dismiss fallback */
-function attachDialogLightDismissFallback(dialog) {
-  if ("closedBy" in HTMLDialogElement.prototype) return;
-  const isOutside = (event) => {
-    const rect = dialog.getBoundingClientRect();
-    return (
-      event.clientX < rect.left ||
-      event.clientX > rect.right ||
-      event.clientY < rect.top ||
-      event.clientY > rect.bottom
-    );
-  };
-  let pressedOutside = false;
-  dialog.addEventListener("pointerdown", (event) => {
-    pressedOutside = isOutside(event);
-  });
-  dialog.addEventListener("pointerup", (event) => {
-    if (pressedOutside && isOutside(event)) {
-      dialog.close();
     }
   });
 }
@@ -667,8 +949,9 @@ function initExplorer() {
 }
 
 initMotion();
+initVideoTheater();
 initThemePicker();
-initHeroTerminal();
+initProtocolTerminal();
 initSwitchBands();
 initInstallSelector();
 initExplorer();

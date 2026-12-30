@@ -1,7 +1,7 @@
 # DESIGN.md — Omni Utility
 
 ## Overview
-522 offline Rust tools, a GAP v2.2.0 gateway, and a local AI agent. Mood: **Mineral Paper** (light) and **Obsidian Slate** (dark) with **Pine/Emerald** accent and **Schibsted Grotesk**.
+522 offline Rust tools, a GAP v2.2.0 gateway, and a local AI agent. Mood: **Mineral Paper** (light) and **Obsidian Slate** (dark) with **Pine/Emerald** accent, **Schibsted Grotesk**, and two HyperFrames product films.
 
 ## Colors
 - Light: canvas `#f5f7f6`, surface `#eaf0ed`, raised `#ffffff`, sunk `#dfe7e3`, ink `#111815`, ink-2 `#35443d`, muted `#55665f`, accent `#146c43`, soft `#d6ece1`, ok `#146c43`, warn `#7a4b00`.
@@ -14,21 +14,21 @@
 - Monospace strictly in `pre`/`code`/`kbd`/`samp`. Tabular numerals on metrics.
 
 ## Layout
-- 4px grid, margins `clamp(16px, 3.5vw, 48px)`, full-bleed bands (`bg`, `band`, `surface`).
-- Widths: `1440px`, `768px`, `390px` (stacked stages, scroll tabs, `>= 44px` targets).
+- 4px grid, margins `clamp(16px, 3.5vw, 48px)`, alternating bands (`bg`, `band`, `surface`).
+- Widths: `1440px`, `768px`, `390px` (stacked demo chapters, scroll tabs, `>= 44px` targets).
 
 ## Elevation & Depth
-- Flat tonal steps (`sunk -> bg -> surface -> raised`) and pine anchor bands. Zero blurred shadows, glass cards, or gradients.
+- Flat tonal steps (`sunk -> bg -> surface -> raised`) and pine anchor bands. Zero blurred shadows, glass cards, or gradients on the web page.
 
 ## Shapes
-- Pills (`999px`) for buttons, tabs, switches, and segmented controls. Nested radii (`16px -> 12px -> 8px`).
+- Pills (`999px`) for buttons, tabs, switches, HUD controls. Nested radii (`16px -> 12px -> 8px`).
 
 ## Components
-- Chapter-aware header with theme toggle, 2-col hero terminal, proportional bar, adaptive orthogonal SVG, 522-tool explorer, live configurator, 4-platform install card, `<dialog closedby="any">`, single-row theme picker.
+- Chapter-aware header, keynote hero with widescreen launch film, chapter-synced feature demo theater, cinema lightbox `<dialog>`, protocol terminal, adaptive SVG, 522-tool explorer, live configurator, 5-platform install card (incl. NixOS), theme picker.
 
 ## Motion & Game-Feel
-- Header colour transition (`300ms ease-out`), staggered `transform`/`opacity` reveals, subtle raster drift. Honours `prefers-reduced-motion`.
+- GSAP 3.15 + ScrollTrigger cinema expand, Lenis smooth wheel (desktop), count-up metrics, header colour transition (`300ms ease-out`), staggered reveals. Honours `prefers-reduced-motion`.
 
 ## Do's and Don'ts
-- Do: single emerald accent, WCAG `>= 4.5:1`, obsidian PNGs, `1.75px` SVG icons.
-- Don't: all-caps display, `0px` bricks, native `<select>` popups, purple/indigo, resting shadows, eyebrow chips, `01/02/03`, or emojis.
+- Do: single emerald accent, WCAG `>= 4.5:1`, real rendered MP4s/PNGs, `1.75px` SVG icons.
+- Don't: all-caps display, `0px` bricks, native `<select>`, purple/indigo, resting shadows, eyebrow chips, `01/02/03`, or emojis.

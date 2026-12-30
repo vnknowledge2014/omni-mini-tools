@@ -22,6 +22,10 @@ REQUIRED_FILES = [
     SITE_DIR / "assets" / "gapql-snapshot.png",
     SITE_DIR / "assets" / "architecture-poster.png",
     SITE_DIR / "assets" / "workbench-specimen.png",
+    SITE_DIR / "assets" / "omni-launch-film.mp4",
+    SITE_DIR / "assets" / "omni-launch-poster.jpg",
+    SITE_DIR / "assets" / "omni-feature-demo.mp4",
+    SITE_DIR / "assets" / "omni-demo-poster.jpg",
 ]
 
 
@@ -85,6 +89,15 @@ def verify() -> None:
         header = png.read_bytes()[:8]
         if header != b"\x89PNG\r\n\x1a\n":
             errors.append(f"invalid PNG signature: {png.relative_to(ROOT)}")
+
+    for jpg in sorted((SITE_DIR / "assets").glob("*.jpg")) if (SITE_DIR / "assets").exists() else []:
+        if jpg.read_bytes()[:3] != b"\xff\xd8\xff":
+            errors.append(f"invalid JPEG signature: {jpg.relative_to(ROOT)}")
+
+    for mp4 in sorted((SITE_DIR / "assets").glob("*.mp4")) if (SITE_DIR / "assets").exists() else []:
+        data = mp4.read_bytes()[:12]
+        if len(data) < 12 or data[4:8] != b"ftyp":
+            errors.append(f"invalid MP4 signature: {mp4.relative_to(ROOT)}")
 
     if errors:
         print("\n".join(errors), file=sys.stderr)

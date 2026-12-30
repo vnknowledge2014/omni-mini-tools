@@ -3,14 +3,19 @@
 ## Hero
 Omni Utility. Zero cloud.
 522 offline native Rust tools, a 12-branch GAP v2.2.0 gateway, and a local System-1 AI agent.
+Watch launch film.
 Explore 522 tools.
 Install v0.1.0.
-Read llms.txt.
 
 ## Compare
 One binary, zero cloud.
 Most web tool sites upload your files to remote servers.
 Omni Utility compiles 522 tools into native Rust binaries that run offline with zero monthly cloud fees.
+
+## Feature Demo
+See every layer in action.
+Jump straight to CLI execution, GAP v2.2.0 approval gates, System-1 routing, or NixOS Flakes.
+Select any chapter to seek the demo video.
 
 ## Architecture
 How one request runs.

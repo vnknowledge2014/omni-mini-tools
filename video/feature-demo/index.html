@@ -1,0 +1,656 @@
+<!doctype html>
+<html lang="en" data-resolution="landscape">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1280, height=720">
+  <title>Omni Utility — Feature Demo</title>
+  <script src="assets/gsap.min.js"></script>
+  <style>
+    @font-face {
+      font-family: "OmniSans";
+      src: url("assets/fonts/SchibstedGrotesk.ttf") format("truetype");
+      font-weight: 400 900;
+      font-display: block;
+    }
+    @font-face {
+      font-family: "OmniMono";
+      src: url("assets/fonts/NotoSansMono.ttf") format("truetype");
+      font-weight: 400 700;
+      font-display: block;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      width: 1280px;
+      height: 720px;
+      overflow: hidden;
+      background: #080d11;
+      color: #eef3f6;
+      font-family: "OmniSans", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #root {
+      position: relative;
+      width: 1280px;
+      height: 720px;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 0%, #132520 0%, #090e12 56%, #05080b 100%);
+    }
+
+    .clip {
+      position: absolute;
+      inset: 0;
+      width: 1280px;
+      height: 720px;
+    }
+
+    .chapter-stage {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 64px 88px 56px;
+      gap: 24px;
+    }
+
+    .chapter-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .chapter-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .chapter-tag {
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: #142f24;
+      border: 1px solid rgba(67, 201, 135, 0.4);
+      font-family: "OmniMono", monospace;
+      font-size: 16px;
+      font-weight: 700;
+      color: #43c987;
+    }
+
+    .chapter-title {
+      font-size: 36px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      color: #f4f8fa;
+    }
+
+    .chapter-meta {
+      font-family: "OmniMono", monospace;
+      font-size: 16px;
+      color: #8ea4b3;
+    }
+
+    /* App Window Frame */
+    .window {
+      position: relative;
+      width: 100%;
+      height: 492px;
+      border-radius: 20px;
+      background: #0e151b;
+      border: 1px solid rgba(238, 243, 246, 0.14);
+      box-shadow: 0 36px 80px rgba(0, 0, 0, 0.58);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .win-bar {
+      height: 48px;
+      padding: 0 20px;
+      background: #141e26;
+      border-bottom: 1px solid rgba(238, 243, 246, 0.09);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .win-dots {
+      display: flex;
+      gap: 8px;
+    }
+    .win-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+    }
+    .dot-r { background: #ff5f57; }
+    .dot-y { background: #febc2e; }
+    .dot-g { background: #28c840; }
+
+    .win-title {
+      font-family: "OmniMono", monospace;
+      font-size: 15px;
+      color: #9cb0be;
+    }
+
+    .win-body {
+      flex: 1;
+      padding: 28px;
+      display: flex;
+      gap: 28px;
+      position: relative;
+    }
+
+    .btn-action {
+      padding: 12px 26px;
+      border-radius: 999px;
+      background: #43c987;
+      color: #061b11;
+      font-size: 18px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+      flex: 0 0 auto;
+      box-shadow: 0 0 24px rgba(67, 201, 135, 0.25);
+    }
+
+    .code-box {
+      border-radius: 14px;
+      background: #070b0f;
+      border: 1px solid rgba(238, 243, 246, 0.1);
+      padding: 22px 24px;
+      font-family: "OmniMono", monospace;
+      font-size: 18px;
+      line-height: 1.65;
+      color: #dce6ec;
+      white-space: pre-wrap;
+    }
+
+    .kw { color: #7eeab4; font-weight: 600; }
+    .str { color: #ffd48a; }
+    .dim { color: #7f94a3; }
+    .ok { color: #43c987; font-weight: 700; }
+
+    .badge-ok {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 16px;
+      border-radius: 999px;
+      background: #142f24;
+      border: 1px solid rgba(67, 201, 135, 0.45);
+      font-family: "OmniMono", monospace;
+      font-size: 14px;
+      font-weight: 600;
+      color: #7eeab4;
+      white-space: nowrap;
+    }
+
+    /* Animated crisp pointer cursor */
+    .cursor {
+      position: absolute;
+      width: 44px;
+      height: 44px;
+      z-index: 40;
+      pointer-events: none;
+      filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.6));
+      transform-origin: 6px 4px;
+    }
+
+    /* Chapter 1 specific */
+    #ch1-left {
+      flex: 1.18;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+    }
+    #ch1-right {
+      flex: 0.82;
+      border-radius: 16px;
+      background: #10241c;
+      border: 1px solid rgba(67, 201, 135, 0.35);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+    #ch1-right img {
+      width: 248px;
+      height: 288px;
+      object-fit: contain;
+      border-radius: 12px;
+    }
+    #ch1-beam {
+      position: absolute;
+      left: 0;
+      top: 16px;
+      width: 100%;
+      height: 3px;
+      background: #43c987;
+      box-shadow: 0 0 20px 6px rgba(67, 201, 135, 0.6);
+    }
+
+    /* Chapter 2 specific */
+    #ch2-col-l {
+      flex: 1.1;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    #ch2-col-r {
+      flex: 0.9;
+      position: relative;
+    }
+    #ch2-approval {
+      position: absolute;
+      inset: 0;
+      border-radius: 16px;
+      background: #141f27;
+      border: 1px solid rgba(226, 168, 86, 0.5);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      opacity: 0;
+    }
+    .warn-pill {
+      align-self: flex-start;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(226, 168, 86, 0.16);
+      color: #f4c173;
+      font-family: "OmniMono", monospace;
+      font-size: 15px;
+      font-weight: 700;
+    }
+    #ch2-approved {
+      position: absolute;
+      inset: 0;
+      border-radius: 16px;
+      background: #102a20;
+      border: 1px solid rgba(67, 201, 135, 0.55);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: flex-start;
+      gap: 14px;
+      opacity: 0;
+    }
+
+    /* Chapter 3 specific */
+    #ch3-body {
+      flex-direction: column;
+      gap: 20px;
+    }
+    #ch3-prompt {
+      padding: 18px 24px;
+      border-radius: 14px;
+      background: #16212a;
+      border: 1px solid rgba(238, 243, 246, 0.14);
+      font-size: 22px;
+      font-weight: 600;
+      color: #f4f8fa;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    #ch3-stages {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+    .route-card {
+      border-radius: 14px;
+      background: #121c24;
+      border: 1px solid rgba(238, 243, 246, 0.1);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .route-ms {
+      font-family: "OmniMono", monospace;
+      font-size: 28px;
+      font-weight: 700;
+      color: #43c987;
+    }
+    .route-name {
+      font-size: 19px;
+      font-weight: 700;
+      color: #eef3f6;
+    }
+    .route-sub {
+      font-size: 15px;
+      color: #8ea4b3;
+      line-height: 1.4;
+    }
+    #ch3-out {
+      margin-top: auto;
+      padding: 18px 24px;
+      border-radius: 14px;
+      background: #0d261d;
+      border: 1px solid rgba(67, 201, 135, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: "OmniMono", monospace;
+      font-size: 18px;
+      color: #d6f5e6;
+    }
+
+    /* Chapter 4 specific */
+    #ch4-body {
+      flex-direction: column;
+      gap: 20px;
+    }
+    #ch4-tabs {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px;
+      border-radius: 999px;
+      background: #131d25;
+      align-self: flex-start;
+    }
+    .plat-pill {
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-size: 17px;
+      font-weight: 600;
+      color: #9cb0be;
+    }
+    #plat-nix-bg {
+      background: #192630;
+      color: #f4f8fa;
+    }
+    #ch4-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+    .doc-check {
+      padding: 14px 18px;
+      border-radius: 12px;
+      background: #111b22;
+      border: 1px solid rgba(67, 201, 135, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: "OmniMono", monospace;
+      font-size: 16px;
+      color: #dce6ec;
+    }
+    .doc-ok {
+      color: #43c987;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <div id="root" data-composition-id="main" data-width="1280" data-height="720" data-duration="22" data-fps="30">
+
+    <!-- CHAPTER 1: 0.0 - 5.5s Offline CLI & Studio QR -->
+    <div id="ch-1" class="clip" data-start="0" data-duration="5.5" data-track-index="1" data-track-kind="graphics">
+      <div id="ch1-stage" class="chapter-stage">
+        <div class="chapter-head">
+          <div class="chapter-title-wrap">
+            <span class="chapter-tag">01 · CLI</span>
+            <h2 class="chapter-title">Offline CLI &amp; Studio QR</h2>
+          </div>
+          <span class="chapter-meta">T0 local compute · 0 network</span>
+        </div>
+
+        <div class="window">
+          <div class="win-bar">
+            <div class="win-dots"><span class="win-dot dot-r"></span><span class="win-dot dot-y"></span><span class="win-dot dot-g"></span></div>
+            <span class="win-title">omni-utility — zsh</span>
+            <span class="win-title">allow_fs = true (local CLI)</span>
+          </div>
+          <div class="win-body">
+            <div id="ch1-left">
+              <div class="code-box" id="ch1-cmd"><span class="kw">$</span> omni-utility run pro-qr-generator \
+  --input <span class="str">'{"url":"omni-mini-tools","dot_style":"rounded"}'</span> \
+  --out ./out</div>
+              <div id="ch1-run-row" style="display:flex;align-items:center;gap:18px;">
+                <span id="ch1-run-btn" class="btn-action">Run locally</span>
+                <span id="ch1-status" class="badge-ok">rxing verified · 18 ms · 0 uploads</span>
+              </div>
+              <div class="code-box" id="ch1-json" style="font-size:16px;"><span class="dim"># Artifact written safely with SEC-C3 path guard</span>
+{ <span class="kw">"ok"</span>: true, <span class="kw">"file"</span>: <span class="str">"./out/qr-pro.png"</span>, <span class="kw">"verified"</span>: true }</div>
+            </div>
+            <div id="ch1-right">
+              <img src="assets/pro-qr-studio.png" alt="Rendered QR code">
+              <div id="ch1-beam"></div>
+              <span style="font-family:'OmniMono',monospace;font-size:15px;color:#7eeab4;">pro-qr-studio.png · 960×1119</span>
+            </div>
+            <svg id="ch1-cursor" class="cursor" viewBox="0 0 24 24">
+              <path d="M4 3l14 9-6.5 1.3L14.5 20l-2.6 1.2-3-6.7L4 19V3z" fill="#ffffff" stroke="#06090c" stroke-width="1.6" stroke-linejoin="round"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CHAPTER 2: 5.5 - 11.0s GAP v2.2.0 GraphQL, MCP & Cedar Four-Eyes -->
+    <div id="ch-2" class="clip" data-start="5.5" data-duration="5.5" data-track-index="1" data-track-kind="graphics">
+      <div id="ch2-stage" class="chapter-stage">
+        <div class="chapter-head">
+          <div class="chapter-title-wrap">
+            <span class="chapter-tag">02 · GAP</span>
+            <h2 class="chapter-title">GAP v2.2.0 &amp; Cedar Four-Eyes</h2>
+          </div>
+          <span class="chapter-meta">GraphQL · MCP · A2A · allow_fs = false</span>
+        </div>
+
+        <div class="window">
+          <div class="win-bar">
+            <div class="win-dots"><span class="win-dot dot-r"></span><span class="win-dot dot-y"></span><span class="win-dot dot-g"></span></div>
+            <span class="win-title">omni-utility-server · /graphql</span>
+            <span class="win-title">12 sharded branches</span>
+          </div>
+          <div class="win-body">
+            <div id="ch2-col-l">
+              <div class="code-box" id="ch2-gql"><span class="kw">query</span> {
+  word_counter(input: { text: <span class="str">"zero cloud"</span> }) {
+    ok
+    slug
+    result
+  }
+}</div>
+              <div class="code-box" id="ch2-resp" style="font-size:16px;"><span class="ok">200 OK</span> · branch: omni_utility_text (T0)
+{ <span class="kw">"ok"</span>: true, <span class="kw">"words"</span>: 2, <span class="kw">"allow_fs"</span>: false }</div>
+            </div>
+            <div id="ch2-col-r">
+              <div id="ch2-approval">
+                <div style="display:flex;flex-direction:column;gap:14px;">
+                  <span class="warn-pill">T1 · IRREVERSIBLE · INV-05</span>
+                  <h3 style="font-size:28px;font-weight:700;color:#f4f8fa;">ApprovalGate required</h3>
+                  <p style="font-size:18px;line-height:1.45;color:#b4c4cf;">Outbound mutation <code>http_request</code> is isolated on <code>omni_utility_net</code> behind EgressGuard.</p>
+                </div>
+                <div style="display:flex;gap:12px;">
+                  <span id="ch2-approve-btn" class="btn-action">Approve request</span>
+                  <span style="padding:12px 22px;border-radius:999px;background:#23313c;color:#cbd7df;font-size:18px;font-weight:600;">Deny</span>
+                </div>
+              </div>
+              <div id="ch2-approved">
+                <span class="badge-ok">APPROVED · FOUR-EYES VERIFIED</span>
+                <h3 style="font-size:28px;font-weight:700;color:#eef5f1;">Audit receipt signed</h3>
+                <p style="font-family:'OmniMono',monospace;font-size:16px;color:#9cb8aa;line-height:1.5;">policy: omni-utility.cedar<br>ssrf_check: PASS<br>receipt: anchored v2</p>
+              </div>
+            </div>
+            <svg id="ch2-cursor" class="cursor" viewBox="0 0 24 24">
+              <path d="M4 3l14 9-6.5 1.3L14.5 20l-2.6 1.2-3-6.7L4 19V3z" fill="#ffffff" stroke="#06090c" stroke-width="1.6" stroke-linejoin="round"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CHAPTER 3: 11.0 - 16.5s System-1 Fast Path & 20 AI Providers -->
+    <div id="ch-3" class="clip" data-start="11" data-duration="5.5" data-track-index="1" data-track-kind="graphics">
+      <div id="ch3-stage" class="chapter-stage">
+        <div class="chapter-head">
+          <div class="chapter-title-wrap">
+            <span class="chapter-tag">03 · S1</span>
+            <h2 class="chapter-title">System-1 &amp; 20 AI Providers</h2>
+          </div>
+          <span class="chapter-meta">embeddinggemma-2:740m + Laya + fallback</span>
+        </div>
+
+        <div class="window">
+          <div class="win-bar">
+            <div class="win-dots"><span class="win-dot dot-r"></span><span class="win-dot dot-y"></span><span class="win-dot dot-g"></span></div>
+            <span class="win-title">omni-utility ask</span>
+            <span class="win-title">api_key_env enforced</span>
+          </div>
+          <div id="ch3-body" class="win-body">
+            <div id="ch3-prompt">
+              <span>“merge 3 PDFs and compress”</span>
+              <span class="badge-ok">margin: 0.41</span>
+            </div>
+            <div id="ch3-stages">
+              <div class="route-card" id="rc-1">
+                <span class="route-ms">1 ms</span>
+                <span class="route-name">Lexical &amp; SEC-H2</span>
+                <span class="route-sub">Screens injection before model call</span>
+              </div>
+              <div class="route-card" id="rc-2">
+                <span class="route-ms">12 ms</span>
+                <span class="route-name">Laya System-1</span>
+                <span class="route-sub">Picks pdf DAG, skips heavy LLM</span>
+              </div>
+              <div class="route-card" id="rc-3">
+                <span class="route-ms">42 ms</span>
+                <span class="route-name">GAP T0 Shard</span>
+                <span class="route-sub">merge_pdf → compress_pdf</span>
+              </div>
+              <div class="route-card" id="rc-4">
+                <span class="route-ms">20 presets</span>
+                <span class="route-name">Fallback Chain</span>
+                <span class="route-sub">Ollama · Gemini · Anthropic · vLLM</span>
+              </div>
+            </div>
+            <div id="ch3-out">
+              <span>saved: ./out/merged-compressed.pdf</span>
+              <span class="ok">2-step DAG · 0 cloud uploads</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CHAPTER 4: 16.5 - 22.0s NixOS Flake & 12-Check Doctor -->
+    <div id="ch-4" class="clip" data-start="16.5" data-duration="5.5" data-track-index="1" data-track-kind="graphics">
+      <div id="ch4-stage" class="chapter-stage">
+        <div class="chapter-head">
+          <div class="chapter-title-wrap">
+            <span class="chapter-tag">04 · NIX</span>
+            <h2 class="chapter-title">NixOS Flake &amp; 12-Check Doctor</h2>
+          </div>
+          <span class="chapter-meta">nixosModules.default · DynamicUser</span>
+        </div>
+
+        <div class="window">
+          <div class="win-bar">
+            <div class="win-dots"><span class="win-dot dot-r"></span><span class="win-dot dot-y"></span><span class="win-dot dot-g"></span></div>
+            <span class="win-title">omni-utility doctor --config configs/gap.toml</span>
+            <span class="win-title">x86_64-linux · aarch64-darwin</span>
+          </div>
+          <div id="ch4-body" class="win-body">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;">
+              <div id="ch4-tabs">
+                <span class="plat-pill">macOS</span>
+                <span class="plat-pill">Linux</span>
+                <span class="plat-pill">Windows</span>
+                <span id="plat-nix-bg" class="plat-pill">NixOS / Nix</span>
+              </div>
+              <span id="ch4-copy" class="btn-action">Copy flake</span>
+            </div>
+            <div class="code-box" id="ch4-cmd" style="font-size:17px;">nix run <span class="str">"tarball+https://github.com/vnknowledge2014/omni-mini-tools/archive/refs/heads/main.tar.gz"</span> -- doctor</div>
+            <div id="ch4-grid">
+              <div class="doc-check"><span>registry.522</span><span class="doc-ok">PASS</span></div>
+              <div class="doc-check"><span>branches.12</span><span class="doc-ok">PASS</span></div>
+              <div class="doc-check"><span>cedar.inv05</span><span class="doc-ok">PASS</span></div>
+              <div class="doc-check"><span>a2a.profile</span><span class="doc-ok">PASS</span></div>
+              <div class="doc-check"><span>s1.router</span><span class="doc-ok">PASS</span></div>
+              <div class="doc-check"><span>agent.providers</span><span class="doc-ok">PASS</span></div>
+            </div>
+            <div id="ch4-done" style="display:flex;justify-content:space-between;align-items:center;margin-top:auto;">
+              <span class="badge-ok">ALL 12 DOCTOR CHECKS PASS</span>
+              <span style="font-size:18px;font-weight:700;color:#eef3f6;">Ready for local &amp; enterprise deploy</span>
+            </div>
+            <svg id="ch4-cursor" class="cursor" viewBox="0 0 24 24">
+              <path d="M4 3l14 9-6.5 1.3L14.5 20l-2.6 1.2-3-6.7L4 19V3z" fill="#ffffff" stroke="#06090c" stroke-width="1.6" stroke-linejoin="round"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const EO = "expo.out";
+    const EI = "expo.in";
+
+    /* ===== CHAPTER 1: Offline CLI & Studio QR (0.0 - 5.5s) ===== */
+    tl.fromTo("#ch1-stage", { y: 36, opacity: 0.15 }, { y: 0, opacity: 1, duration: 0.48, ease: EO }, 0);
+    tl.fromTo("#ch1-cmd", { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: EO }, 0.28);
+    tl.fromTo("#ch1-cursor", { x: 460, y: 360, opacity: 0 }, { x: 96, y: 176, opacity: 1, duration: 0.72, ease: EO }, 0.75);
+    tl.to("#ch1-run-btn", { scale: 0.9, duration: 0.11, ease: "power2.inOut" }, 1.5);
+    tl.to("#ch1-run-btn", { scale: 1, duration: 0.14, ease: EO }, 1.61);
+    tl.to("#ch1-cursor", { x: 520, y: 320, opacity: 0, duration: 0.45, ease: EO }, 1.85);
+    tl.fromTo("#ch1-right", { x: 90, opacity: 0, scale: 0.94 }, { x: 0, opacity: 1, scale: 1, duration: 0.56, ease: EO }, 1.68);
+    tl.fromTo("#ch1-beam", { y: 0 }, { y: 268, duration: 1.25, ease: "power1.inOut" }, 2.25);
+    tl.fromTo("#ch1-status", { x: -16, opacity: 0 }, { x: 0, opacity: 1, duration: 0.44, ease: EO }, 2.35);
+    tl.fromTo("#ch1-json", { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: 0.44, ease: EO }, 2.6);
+    tl.to("#ch1-stage", { x: -140, opacity: 0, filter: "blur(5px)", duration: 0.28, ease: EI }, 5.22);
+
+    /* ===== CHAPTER 2: GAP v2.2.0 & Cedar Four-Eyes (5.5 - 11.0s) ===== */
+    tl.fromTo("#ch2-stage", { x: 140, opacity: 0.15, filter: "blur(5px)" }, { x: 0, opacity: 1, filter: "blur(0px)", duration: 0.48, ease: EO }, 5.5);
+    tl.fromTo("#ch2-gql", { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.44, ease: EO }, 5.75);
+    tl.fromTo("#ch2-resp", { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.44, ease: EO }, 6.35);
+    tl.fromTo("#ch2-approval", { x: 64, opacity: 0, scale: 0.95 }, { x: 0, opacity: 1, scale: 1, duration: 0.5, ease: EO }, 6.95);
+    tl.fromTo("#ch2-cursor", { x: 540, y: 380, opacity: 0 }, { x: 730, y: 355, opacity: 1, duration: 0.72, ease: EO }, 7.55);
+    tl.to("#ch2-approve-btn", { scale: 0.9, duration: 0.11, ease: "power2.inOut" }, 8.35);
+    tl.to("#ch2-approve-btn", { scale: 1, duration: 0.14, ease: EO }, 8.46);
+    tl.to("#ch2-approval", { opacity: 0, scale: 0.95, duration: 0.22, ease: EI }, 8.58);
+    tl.fromTo("#ch2-approved", { opacity: 0, scale: 0.94 }, { opacity: 1, scale: 1, duration: 0.44, ease: EO }, 8.76);
+    tl.to("#ch2-cursor", { opacity: 0, duration: 0.3 }, 8.95);
+    tl.to("#ch2-stage", { scale: 1.16, opacity: 0, filter: "blur(5px)", duration: 0.28, ease: EI }, 10.72);
+
+    /* ===== CHAPTER 3: System-1 & 20 AI Providers (11.0 - 16.5s) ===== */
+    tl.fromTo("#ch3-stage", { scale: 0.92, opacity: 0.15, filter: "blur(5px)" }, { scale: 1, opacity: 1, filter: "blur(0px)", duration: 0.48, ease: EO }, 11.0);
+    tl.fromTo("#ch3-prompt", { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.44, ease: EO }, 11.25);
+    tl.fromTo(".route-card", { y: 32, opacity: 0, scale: 0.95 }, { y: 0, opacity: 1, scale: 1, duration: 0.48, stagger: 0.34, ease: EO }, 11.75);
+    tl.fromTo("#ch3-out", { y: 22, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: EO }, 13.55);
+    tl.to("#ch3-stage", { y: -90, opacity: 0, filter: "blur(5px)", duration: 0.28, ease: EI }, 16.22);
+
+    /* ===== CHAPTER 4: NixOS Flake & 12-Check Doctor (16.5 - 22.0s) ===== */
+    tl.fromTo("#ch4-stage", { y: 90, opacity: 0.15, filter: "blur(5px)" }, { y: 0, opacity: 1, filter: "blur(0px)", duration: 0.48, ease: EO }, 16.5);
+    tl.fromTo("#ch4-cursor", { x: 240, y: 240, opacity: 0 }, { x: 382, y: 46, opacity: 1, duration: 0.58, ease: EO }, 16.85);
+    tl.to("#plat-nix-bg", { backgroundColor: "#43c987", color: "#061b11", duration: 0.18, ease: EO }, 17.46);
+    tl.fromTo("#ch4-cmd", { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4, ease: EO }, 17.56);
+    tl.to("#ch4-cursor", { x: 960, y: 48, duration: 0.52, ease: EO }, 17.78);
+    tl.to("#ch4-copy", { scale: 0.9, duration: 0.11, ease: "power2.inOut" }, 18.35);
+    tl.to("#ch4-copy", { scale: 1, duration: 0.14, ease: EO }, 18.46);
+    tl.to("#ch4-cursor", { opacity: 0, duration: 0.25 }, 18.7);
+    tl.fromTo(".doc-check", { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: 0.34, stagger: 0.08, ease: EO }, 18.65);
+    tl.fromTo("#ch4-done", { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: 0.46, ease: EO }, 19.35);
+
+    window.__timelines = window.__timelines || {};
+    window.__timelines["main"] = tl;
+  </script>
+</body>
+</html>

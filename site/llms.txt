@@ -3,12 +3,14 @@
 > 522 offline native Rust developer, PDF, image, QR, data, file, media, design, calculation, and business tools with Graph Agent Protocol (GAP v2.2.0) gateway, Cedar policies, and System-1 / 20-provider AI agent.
 
 ## Site & Data
-- [Omni Utility Home](https://vnknowledge2014.github.io/omni-mini-tools/): Product overview, GAP v2.2.0 architecture, verified metrics, interactive 522-tool explorer, and install commands.
+- [Omni Utility Home](https://vnknowledge2014.github.io/omni-mini-tools/): Launch commercial film, 4-chapter feature demo, GAP v2.2.0 architecture, verified metrics, 522-tool explorer, and install commands.
+- [Launch Commercial MP4](https://vnknowledge2014.github.io/omni-mini-tools/assets/omni-launch-film.mp4): 18s HyperFrames Apple-keynote-style launch film (`1280×720`, H.264).
+- [Feature Demo MP4](https://vnknowledge2014.github.io/omni-mini-tools/assets/omni-feature-demo.mp4): 22s 4-chapter HyperFrames demo (`1280×720`, H.264).
 - [522-Tool Registry JSON](https://vnknowledge2014.github.io/omni-mini-tools/data/tools.json): Machine-readable JSON catalog of all 522 tool slugs, categories, descriptions, steps, and FAQs.
 - [Design System](https://vnknowledge2014.github.io/omni-mini-tools/DESIGN.md): Compact 9-section visual and contrast specification (Mineral Paper & Obsidian Slate, Schibsted Grotesk, WCAG AA).
 
 ## Documentation & Source
-- [GitHub Repository](https://github.com/vnknowledge2014/omni-mini-tools): Source code, Rust workspace (6 crates), Cedar policies, and Apache-2.0 license.
+- [GitHub Repository](https://github.com/vnknowledge2014/omni-mini-tools): Source code, Rust workspace (6 crates), Cedar policies, HyperFrames video sources (`video/`), and Apache-2.0 license.
 - [GitHub Releases](https://github.com/vnknowledge2014/omni-mini-tools/releases): Cross-platform release archives for Linux x86_64, macOS ARM64, macOS Intel, and Windows x86_64 with `SHA256SUMS.txt`.
 - [NixOS & Nix Flake](https://github.com/vnknowledge2014/omni-mini-tools/blob/main/flake.nix): Build `omni-utility` and `omni-utility-server`, enter `devShells.default`, or deploy the hardened systemd service via `nixosModules.default` using `tarball+https://github.com/vnknowledge2014/omni-mini-tools/archive/refs/heads/main.tar.gz`.
 - [GAP v2.2.0 Integration Plan](https://github.com/vnknowledge2014/omni-mini-tools/blob/main/docs/plans/24-gap-v2.2.0.md): Pin `cf8fba4`, `[a2a]` dual-tier profiles, `OmniUtilityFleetRuntimeProvider`, opt-in `docs`/`lsp`/`media`/`code-wasm` features, and 12-check `doctor`.

@@ -22,7 +22,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="preload" as="image" href="./assets/omni-launch-poster.jpg">
   <link rel="stylesheet" href="./styles.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/ScrollTrigger.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/lenis@1.3.26/dist/lenis.min.js"></script>
   <script type="module" src="./app.js"></script>
 </head>
 <body>
@@ -38,9 +42,9 @@
       <span>Omni Utility</span>
     </a>
     <nav class="site-nav" aria-label="Primary navigation">
+      <a href="#demo">Demo</a>
       <a href="#architecture">Architecture</a>
       <a href="#explorer">Tools</a>
-      <a href="#metrics">Metrics</a>
       <a href="#faq">FAQ</a>
       <button type="button" class="header-theme-btn" id="header-theme-btn" aria-label="Color theme: System. Click to switch." title="Switch color theme">
         <svg class="theme-icon" id="header-theme-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -53,48 +57,62 @@
   </header>
 
   <main id="main">
-    <!-- 1. HERO: Balanced 2-column with live interactive protocol terminal -->
+    <!-- 1. APPLE-KEYNOTE HERO + WIDESCREEN LAUNCH COMMERCIAL -->
     <section class="chapter hero" id="top" data-chapter="bg" aria-labelledby="hero-title">
       <div class="hero-stage">
-        <div class="hero-copy">
+        <div class="hero-intro">
           <h1 class="hero-display" id="hero-title">
             <span class="hero-line">Omni Utility.</span>
             <span class="hero-line hero-line-muted">Zero cloud.</span>
           </h1>
-          <p class="hero-lead reveal">
-            522 offline native Rust tools, a 12-branch GAP v2.2.0 gateway, and a local System-1 AI agent built by Infinite Agent Labs under Apache 2.0.
+          <p class="hero-lead">
+            522 offline native Rust tools, a 12-branch GAP v2.2.0 gateway, and a local System-1 AI agent built by Infinite Agent Labs.
           </p>
-          <div class="hero-actions reveal">
-            <a class="btn-primary" href="#explorer">Explore 522 tools</a>
-            <a class="btn-secondary" href="#releases">Install v0.1.0</a>
-            <a class="btn-link" href="./llms.txt">Read llms.txt</a>
+          <div class="hero-actions">
+            <button type="button" class="btn-primary" id="open-launch-lightbox">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M7 5l12 7-12 7V5z"></path>
+              </svg>
+              <span>Watch launch film</span>
+            </button>
+            <a class="btn-secondary" href="#explorer">Explore 522 tools</a>
+            <a class="btn-link" href="#releases">Install v0.1.0</a>
           </div>
         </div>
 
-        <div class="hero-terminal reveal" data-ui aria-label="Live protocol preview">
-          <div class="terminal-bar">
-            <div class="seg-tabs" role="tablist" aria-label="Protocol preview" id="hero-proto-tabs">
-              <button type="button" role="tab" aria-selected="true" data-hero-proto="cli">CLI</button>
-              <button type="button" role="tab" aria-selected="false" data-hero-proto="graphql">GraphQL</button>
-              <button type="button" role="tab" aria-selected="false" data-hero-proto="mcp">MCP</button>
-              <button type="button" role="tab" aria-selected="false" data-hero-proto="a2a">A2A</button>
+        <div class="cinema-frame" id="launch-cinema" data-ui aria-label="Omni Utility launch commercial">
+          <div class="cinema-viewport">
+            <video id="launch-video" autoplay muted loop playsinline preload="metadata" poster="./assets/omni-launch-poster.jpg" width="1280" height="720">
+              <source src="./assets/omni-launch-film.mp4" type="video/mp4">
+            </video>
+          </div>
+          <div class="cinema-hud">
+            <div class="hud-left">
+              <button type="button" class="hud-pill" id="launch-toggle-btn" aria-label="Pause launch film">
+                <svg id="launch-toggle-icon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <rect x="6" y="5" width="4" height="14"></rect>
+                  <rect x="14" y="5" width="4" height="14"></rect>
+                </svg>
+                <span id="launch-toggle-label">Pause</span>
+              </button>
+              <button type="button" class="hud-pill hud-ghost" id="launch-replay-btn" aria-label="Replay launch film">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+                  <path d="M3 3v5h5"></path>
+                </svg>
+                <span>Replay</span>
+              </button>
+              <span class="hud-meta">Launch Film · 0:18</span>
             </div>
-            <button type="button" class="copy-pill" id="hero-copy-btn" aria-label="Copy protocol snippet">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <rect x="9" y="9" width="12" height="12" rx="2"></rect>
-                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            <div class="hud-progress-track" aria-hidden="true">
+              <span class="hud-progress-fill" id="launch-progress"></span>
+            </div>
+            <button type="button" class="hud-pill" id="launch-theater-btn">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"></path>
               </svg>
-              <span>Copy</span>
+              <span>Theater</span>
             </button>
-          </div>
-          <div class="terminal-body">
-            <pre><code id="hero-proto-code">omni-utility doctor --config configs/gap.toml
-omni-utility run word-counter \
-  --input '{"text":"zero cloud"}'</code></pre>
-          </div>
-          <div class="terminal-output">
-            <span class="output-tag" id="hero-proto-tag">stdout · T0 local · 0 network</span>
-            <pre><code id="hero-proto-out">{ "ok": true, "words": 2, "chars": 10 }</code></pre>
           </div>
         </div>
       </div>
@@ -111,7 +129,7 @@ omni-utility run word-counter \
         </div>
         <div class="compare-grid">
           <figure class="specimen reveal">
-            <span class="specimen-num">522</span>
+            <span class="specimen-num" data-count-target="522">522</span>
             <figcaption class="specimen-cap">Offline tools inside one native Rust workspace</figcaption>
           </figure>
           <figure class="specimen reveal">
@@ -122,7 +140,76 @@ omni-utility run word-counter \
       </div>
     </section>
 
-    <!-- 3. ARCHITECTURE: Proportional bar + 4 equal cards + adaptive orthogonal SVG -->
+    <!-- 3. INTERACTIVE 4-CHAPTER FEATURE DEMO THEATER -->
+    <section class="chapter demo-section" id="demo" data-chapter="surface" aria-labelledby="demo-title">
+      <div class="section-inner">
+        <div class="section-head reveal">
+          <h2 class="section-title" id="demo-title">See every layer in action</h2>
+          <p class="section-copy">
+            Step through four recorded workflows rendered directly from our real CLI, GAP v2.2.0 approval gates, System-1 router, and NixOS flake.
+          </p>
+        </div>
+
+        <div class="demo-layout reveal">
+          <div class="demo-frame" data-ui aria-label="Interactive feature demo video">
+            <div class="cinema-viewport">
+              <video id="demo-video" muted playsinline preload="none" poster="./assets/omni-demo-poster.jpg" width="1280" height="720">
+                <source src="./assets/omni-feature-demo.mp4" type="video/mp4">
+              </video>
+            </div>
+            <div class="demo-controls">
+              <button type="button" class="hud-pill" id="demo-toggle-btn" aria-label="Play feature demo">
+                <svg id="demo-toggle-icon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M7 5l12 7-12 7V5z"></path>
+                </svg>
+                <span id="demo-toggle-label">Play</span>
+              </button>
+              <label class="sr-only" for="demo-seek">Seek feature demo</label>
+              <input type="range" id="demo-seek" class="demo-seek" min="0" max="22" step="0.1" value="0">
+              <span class="demo-time" id="demo-time">00:00 / 00:22</span>
+              <button type="button" class="hud-pill hud-ghost" id="demo-theater-btn">Theater</button>
+            </div>
+          </div>
+
+          <div class="chapter-rail" role="group" aria-label="Feature demo chapters">
+            <button type="button" class="demo-chapter is-active" data-seek="0" data-end="5.5">
+              <span class="demo-ch-top">
+                <span class="demo-ch-title">Offline CLI &amp; Studio QR</span>
+                <span class="demo-ch-time">0:00</span>
+              </span>
+              <span class="demo-ch-desc">Run <code>pro-qr-generator</code> offline with rxing verification and SEC-C3 path guards.</span>
+              <span class="demo-ch-bar" aria-hidden="true"><span class="demo-ch-fill"></span></span>
+            </button>
+            <button type="button" class="demo-chapter" data-seek="5.5" data-end="11">
+              <span class="demo-ch-top">
+                <span class="demo-ch-title">GAP v2.2.0 &amp; Cedar</span>
+                <span class="demo-ch-time">0:05</span>
+              </span>
+              <span class="demo-ch-desc">Query <code>T0</code> tools over GraphQL and approve isolated <code>T1</code> HTTP requests.</span>
+              <span class="demo-ch-bar" aria-hidden="true"><span class="demo-ch-fill"></span></span>
+            </button>
+            <button type="button" class="demo-chapter" data-seek="11" data-end="16.5">
+              <span class="demo-ch-top">
+                <span class="demo-ch-title">System-1 &amp; 20 Providers</span>
+                <span class="demo-ch-time">0:11</span>
+              </span>
+              <span class="demo-ch-desc">Route fast locally with Laya S1 and escalate safely across 20 presets.</span>
+              <span class="demo-ch-bar" aria-hidden="true"><span class="demo-ch-fill"></span></span>
+            </button>
+            <button type="button" class="demo-chapter" data-seek="16.5" data-end="22">
+              <span class="demo-ch-top">
+                <span class="demo-ch-title">NixOS &amp; 12-Check Doctor</span>
+                <span class="demo-ch-time">0:16</span>
+              </span>
+              <span class="demo-ch-desc">Launch via <code>flake.nix</code> tarball and verify all 12 runtime health checks.</span>
+              <span class="demo-ch-bar" aria-hidden="true"><span class="demo-ch-fill"></span></span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. ARCHITECTURE: Live protocol switcher + proportional bar + adaptive SVG -->
     <section class="chapter arch" id="architecture" data-chapter="bg" aria-labelledby="arch-title">
       <div class="section-inner">
         <div class="section-head reveal">
@@ -167,6 +254,33 @@ omni-utility run word-counter \
           </div>
         </div>
 
+        <div class="hero-terminal protocol-panel reveal" data-ui aria-label="Live protocol preview">
+          <div class="terminal-bar">
+            <div class="seg-tabs" role="tablist" aria-label="Protocol preview" id="hero-proto-tabs">
+              <button type="button" role="tab" aria-selected="true" data-hero-proto="cli">CLI</button>
+              <button type="button" role="tab" aria-selected="false" data-hero-proto="graphql">GraphQL</button>
+              <button type="button" role="tab" aria-selected="false" data-hero-proto="mcp">MCP</button>
+              <button type="button" role="tab" aria-selected="false" data-hero-proto="a2a">A2A</button>
+            </div>
+            <button type="button" class="copy-pill" id="hero-copy-btn" aria-label="Copy protocol snippet">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="9" y="9" width="12" height="12" rx="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              </svg>
+              <span>Copy</span>
+            </button>
+          </div>
+          <div class="terminal-body">
+            <pre><code id="hero-proto-code">omni-utility doctor --config configs/gap.toml
+omni-utility run word-counter \
+  --input '{"text":"zero cloud"}'</code></pre>
+          </div>
+          <div class="terminal-output">
+            <span class="output-tag" id="hero-proto-tag">stdout · T0 local · 0 network</span>
+            <pre><code id="hero-proto-out">{ "ok": true, "words": 2, "chars": 10 }</code></pre>
+          </div>
+        </div>
+
         <div class="diagram-frame reveal">
           <svg class="arch-svg" role="img" aria-labelledby="arch-svg-title arch-svg-desc" viewBox="0 0 960 316" width="960" height="316">
             <title id="arch-svg-title">Omni Utility GAP v2.2.0 Architecture</title>
@@ -174,7 +288,6 @@ omni-utility run word-counter \
 
             <rect class="svg-canvas" x="0" y="0" width="960" height="316" rx="12" fill="#eaf0ed"></rect>
 
-            <!-- Orthogonal connectors painted before masks and nodes -->
             <path class="svg-line" d="M 196 96 L 240 96" stroke="#35443d" stroke-width="2" fill="none"></path>
             <path class="svg-line" d="M 412 96 L 460 96" stroke="#35443d" stroke-width="2" fill="none"></path>
             <path class="svg-line" d="M 656 96 L 704 96" stroke="#35443d" stroke-width="2" fill="none"></path>
@@ -182,7 +295,6 @@ omni-utility run word-counter \
             <path class="svg-line" d="M 556 132 L 556 208" stroke="#35443d" stroke-width="2" fill="none"></path>
             <path class="svg-line" d="M 556 132 L 556 164 Q 556 172 564 172 L 806 172 Q 814 172 814 180 L 814 208" stroke="#35443d" stroke-width="2" fill="none"></path>
 
-            <!-- Opaque label masks on connector bus -->
             <rect class="svg-label-mask" x="200" y="68" width="36" height="20" rx="6" fill="#eaf0ed"></rect>
             <text class="svg-edge-label" x="218" y="83" text-anchor="middle" font-size="14" font-weight="600" fill="#111815">IPC</text>
 
@@ -198,7 +310,6 @@ omni-utility run word-counter \
             <rect class="svg-label-mask" x="644" y="148" width="88" height="22" rx="6" fill="#eaf0ed"></rect>
             <text class="svg-edge-label" x="688" y="164" text-anchor="middle" font-size="14" font-weight="600" fill="#111815">Opt-in</text>
 
-            <!-- Top Row Nodes (4px grid, rounded rx=10) -->
             <rect class="svg-node-band" x="24" y="60" width="172" height="72" rx="10" fill="#10241c"></rect>
             <text class="svg-text-band" x="110" y="92" text-anchor="middle" font-size="16" font-weight="600" fill="#eff5f2">Entry Facades</text>
             <text class="svg-sub-band" x="110" y="114" text-anchor="middle" font-size="14" fill="#a8bfb5">CLI · GraphQL · MCP</text>
@@ -215,7 +326,6 @@ omni-utility run word-counter \
             <text class="svg-text-ink" x="820" y="92" text-anchor="middle" font-size="16" font-weight="600" fill="#111815">10 T0 Compute Shards</text>
             <text class="svg-sub-ink" x="820" y="114" text-anchor="middle" font-size="14" fill="#35443d">521 tools · allow_fs = false</text>
 
-            <!-- Bottom Row Nodes -->
             <rect class="svg-node" x="64" y="208" width="216" height="76" rx="10" fill="#ffffff"></rect>
             <text class="svg-text-ink" x="172" y="240" text-anchor="middle" font-size="16" font-weight="600" fill="#111815">T0 Meta Branch</text>
             <text class="svg-sub-ink" x="172" y="264" text-anchor="middle" font-size="14" fill="#35443d">search · describe · task DAG</text>
@@ -232,7 +342,7 @@ omni-utility run word-counter \
       </div>
     </section>
 
-    <!-- 4. SHOWCASE & 522-TOOL EXPLORER -->
+    <!-- 5. SHOWCASE & 522-TOOL EXPLORER -->
     <section class="chapter explorer" id="explorer" data-chapter="surface" aria-labelledby="explorer-title">
       <div class="section-inner">
         <div class="section-head reveal">
@@ -359,7 +469,7 @@ omni-utility run word-counter \
       </div>
     </section>
 
-    <!-- 5. METRICS: Clean decimal-aligned metric cards -->
+    <!-- 6. METRICS -->
     <section class="chapter metrics" id="metrics" data-chapter="bg" aria-labelledby="metrics-title">
       <div class="section-inner">
         <div class="section-head reveal">
@@ -370,23 +480,23 @@ omni-utility run word-counter \
         </div>
         <dl class="ledger">
           <div class="ledger-card reveal">
-            <dd class="ledger-num">522</dd>
+            <dd class="ledger-num" data-count-target="522">522</dd>
             <dt class="ledger-cap">tools passing automated selftest with zero internal errors or panics</dt>
           </div>
           <div class="ledger-card reveal">
-            <dd class="ledger-num">44.1s</dd>
+            <dd class="ledger-num" data-count-target="44.1" data-decimals="1" data-suffix="s">44.1s</dd>
             <dt class="ledger-cap">measured across 1,044 selftest invocations</dt>
           </div>
           <div class="ledger-card reveal">
-            <dd class="ledger-num">206</dd>
+            <dd class="ledger-num" data-count-target="206">206</dd>
             <dt class="ledger-cap">workspace tests passing across all 6 crates and NGC conformance</dt>
           </div>
           <div class="ledger-card reveal">
-            <dd class="ledger-num">20</dd>
+            <dd class="ledger-num" data-count-target="20">20</dd>
             <dt class="ledger-cap">AI provider presets including Ollama Local/Cloud and Gemini</dt>
           </div>
           <div class="ledger-card reveal">
-            <dd class="ledger-num">12</dd>
+            <dd class="ledger-num" data-count-target="12">12</dd>
             <dt class="ledger-cap">sharded GAP v2.2.0 branches enforcing T0 and T1 trust tiers</dt>
           </div>
           <div class="ledger-card reveal">
@@ -397,7 +507,7 @@ omni-utility run word-counter \
       </div>
     </section>
 
-    <!-- 6. CONTROLS YOU OWN: Calm pill-switch configurator + live preview -->
+    <!-- 7. CONTROLS YOU OWN -->
     <section class="chapter capabilities" id="capabilities" data-chapter="surface" aria-labelledby="cap-title">
       <div class="section-inner">
         <div class="section-head reveal">
@@ -466,7 +576,7 @@ omni-utility run word-counter \
       </div>
     </section>
 
-    <!-- 7. FAQ: Clean 2-column Q&A grid -->
+    <!-- 8. FAQ -->
     <section class="chapter faq" id="faq" data-chapter="bg" aria-labelledby="faq-title">
       <div class="section-inner">
         <div class="section-head reveal">
@@ -501,7 +611,7 @@ omni-utility run word-counter \
       </div>
     </section>
 
-    <!-- 8. RELEASES CTA: Sleek 4-platform segmented terminal card (zero native <select>) -->
+    <!-- 9. RELEASES CTA: 5-platform terminal card (incl. NixOS / Nix) -->
     <section class="chapter releases" id="releases" data-chapter="surface" aria-labelledby="releases-title">
       <div class="section-inner">
         <div class="section-head reveal">
@@ -545,7 +655,7 @@ tar -xzf omni-utility.tar.gz
     </section>
   </main>
 
-  <!-- 9. FOOTER: Calm pine-obsidian anchor with single-row theme picker -->
+  <!-- 10. FOOTER -->
   <footer class="chapter site-footer" id="footer" data-chapter="band">
     <div class="section-inner footer-inner">
       <div class="footer-top">
@@ -563,7 +673,7 @@ tar -xzf omni-utility.tar.gz
       <div class="footer-links">
         <div class="footer-col">
           <h3>Product</h3>
-          <a href="#compare">Overview</a>
+          <a href="#demo">Feature Demo</a>
           <a href="#explorer">Tool Explorer</a>
           <a href="#metrics">Metrics</a>
           <a href="#faq">FAQ</a>
@@ -591,6 +701,29 @@ tar -xzf omni-utility.tar.gz
       </div>
     </div>
   </footer>
+
+  <!-- Full-screen Cinema Lightbox Modal -->
+  <dialog id="cinema-dialog" class="cinema-dialog" closedby="any" aria-labelledby="cinema-dialog-title">
+    <div class="cinema-dialog-body">
+      <div class="cinema-dialog-bar">
+        <h2 id="cinema-dialog-title" class="cinema-dialog-title">Omni Utility Film</h2>
+        <div class="seg-tabs" role="tablist" aria-label="Select video" id="cinema-tabs">
+          <button type="button" role="tab" aria-selected="true" data-film="launch">Launch Film (0:18)</button>
+          <button type="button" role="tab" aria-selected="false" data-film="demo">Feature Demo (0:22)</button>
+        </div>
+        <button type="button" class="dialog-close" id="cinema-close-btn" aria-label="Close video theater">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+            <path d="M6 6L18 18M18 6L6 18"></path>
+          </svg>
+        </button>
+      </div>
+      <div class="cinema-dialog-stage">
+        <video id="cinema-video" controls playsinline preload="none" poster="./assets/omni-launch-poster.jpg" width="1280" height="720">
+          <source id="cinema-video-src" src="./assets/omni-launch-film.mp4" type="video/mp4">
+        </video>
+      </div>
+    </div>
+  </dialog>
 
   <!-- Native accessible tool detail modal (light-dismiss + Esc) -->
   <dialog id="tool-dialog" class="tool-dialog" closedby="any" aria-labelledby="tool-dialog-title">
