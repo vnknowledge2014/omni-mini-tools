@@ -1,0 +1,226 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (must match Cargo.toml workspace version, e.g. v0.1.0)"
+        required: true
+        type: string
+      prerelease:
+        description: "Mark release as prerelease"
+        required: false
+        default: false
+        type: boolean
+      draft:
+        description: "Create release as draft"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+    steps:
+      - name: Checkout mini_tools
+        uses: actions/checkout@v4
+
+      - name: Validate release tag and workspace version
+        id: meta
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          TAG="${INPUT_TAG:-${GITHUB_REF_NAME}}"
+          echo "Validating tag: $TAG"
+          if ! printf '%s' "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
+            echo "::error::Tag '$TAG' does not match SemVer pattern vX.Y.Z[-prerelease]"
+            exit 1
+          fi
+          WS_VER="$(python3 -c '
+          import tomllib
+          with open("Cargo.toml", "rb") as f:
+              print(tomllib.load(f)["workspace"]["package"]["version"])
+          ')"
+          TAG_VER="${TAG#v}"
+          if [ "$TAG_VER" != "$WS_VER" ]; then
+            echo "::error::Tag version '$TAG_VER' does not match [workspace.package].version '$WS_VER'"
+            exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Validate plans, registry parity, and site bundle
+        run: |
+          python3 scripts/check_plans.py
+          diff -q crates/omni-utility-core/data/tools.json docs/registry/tools.json
+          python3 scripts/build_site.py --verify
+
+  build:
+    needs: validate
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-latest
+            archive: tar.gz
+            ext: ""
+          - target: aarch64-apple-darwin
+            os: macos-15
+            archive: tar.gz
+            ext: ""
+          - target: x86_64-apple-darwin
+            os: macos-15-intel
+            archive: tar.gz
+            ext: ""
+          - target: x86_64-pc-windows-msvc
+            os: windows-latest
+            archive: zip
+            ext: ".exe"
+    defaults:
+      run:
+        working-directory: mini_tools
+    steps:
+      - name: Checkout mini_tools
+        uses: actions/checkout@v4
+        with:
+          path: mini_tools
+
+      - name: Checkout GraphProtocol sibling
+        uses: actions/checkout@v4
+        with:
+          repository: vnknowledge2014/GraphProtocol
+          path: GraphProtocol
+          token: ${{ secrets.GRAPHPROTOCOL_TOKEN || github.token }}
+
+      - name: Install native build dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libdav1d-dev pkg-config protobuf-compiler
+
+      - name: Install protoc (macOS & Windows)
+        if: runner.os != 'Linux'
+        uses: arduino/setup-protoc@v3
+        with:
+          repo-token: ${{ github.token }}
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.98.1"
+          targets: ${{ matrix.target }}
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: mini_tools -> target
+
+      - name: Build release binaries
+        run: cargo build --release -p omni-utility-cli -p omni-utility-server --target ${{ matrix.target }}
+
+      - name: Package release archive (Unix)
+        if: runner.os != 'Windows'
+        env:
+          TAG: ${{ needs.validate.outputs.tag }}
+          TARGET: ${{ matrix.target }}
+        run: |
+          PKG="omni-utility-${TAG}-${TARGET}"
+          mkdir -p "dist/${PKG}/configs/policies"
+          cp "target/${TARGET}/release/omni-utility" "dist/${PKG}/"
+          cp "target/${TARGET}/release/omni-utility-server" "dist/${PKG}/"
+          cp configs/gap.toml configs/gap.prod.toml configs/providers.example.toml "dist/${PKG}/configs/"
+          cp configs/policies/* "dist/${PKG}/configs/policies/"
+          cp README.md LICENSE "dist/${PKG}/"
+          (cd dist && tar -czf "${PKG}.tar.gz" "${PKG}")
+          (cd dist && shasum -a 256 "${PKG}.tar.gz" > "${PKG}.tar.gz.sha256")
+
+      - name: Package release archive (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          TAG: ${{ needs.validate.outputs.tag }}
+          TARGET: ${{ matrix.target }}
+        run: |
+          $pkg = "omni-utility-$env:TAG-$env:TARGET"
+          New-Item -ItemType Directory -Force -Path "dist/$pkg/configs/policies" | Out-Null
+          Copy-Item "target/$env:TARGET/release/omni-utility.exe" "dist/$pkg/"
+          Copy-Item "target/$env:TARGET/release/omni-utility-server.exe" "dist/$pkg/"
+          Copy-Item "configs/gap.toml","configs/gap.prod.toml","configs/providers.example.toml" "dist/$pkg/configs/"
+          Copy-Item "configs/policies/*" "dist/$pkg/configs/policies/"
+          Copy-Item "README.md","LICENSE" "dist/$pkg/"
+          Compress-Archive -Path "dist/$pkg" -DestinationPath "dist/$pkg.zip" -Force
+          $hash = (Get-FileHash "dist/$pkg.zip" -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $pkg.zip" | Set-Content -Encoding ascii "dist/$pkg.zip.sha256"
+
+      - name: Upload release artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.target }}
+          path: |
+            mini_tools/dist/omni-utility-*.tar.gz
+            mini_tools/dist/omni-utility-*.tar.gz.sha256
+            mini_tools/dist/omni-utility-*.zip
+            mini_tools/dist/omni-utility-*.zip.sha256
+
+  release:
+    needs: [validate, build]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS.txt
+        run: |
+          cat artifacts/*.sha256 | sort > artifacts/SHA256SUMS.txt
+          cat artifacts/SHA256SUMS.txt
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.validate.outputs.tag }}
+          name: "Omni Utility ${{ needs.validate.outputs.tag }}"
+          draft: ${{ inputs.draft || false }}
+          prerelease: ${{ inputs.prerelease || false }}
+          generate_release_notes: true
+          body: |
+            ## Omni Utility ${{ needs.validate.outputs.tag }} (Infinite Agent Labs)
+
+            Cross-platform release packaging **522 offline native Rust tools**, the **GAP v2.2.0 (`cf8fba4`)** gateway (`omni-utility-server`), Cedar security policies, and the System-1 / 20-provider AI agent (`omni-utility`).
+
+            ### Included Assets
+            - `omni-utility-${{ needs.validate.outputs.tag }}-x86_64-unknown-linux-gnu.tar.gz`
+            - `omni-utility-${{ needs.validate.outputs.tag }}-aarch64-apple-darwin.tar.gz`
+            - `omni-utility-${{ needs.validate.outputs.tag }}-x86_64-apple-darwin.tar.gz`
+            - `omni-utility-${{ needs.validate.outputs.tag }}-x86_64-pc-windows-msvc.zip`
+            - `SHA256SUMS.txt`
+
+            ### Verify Checksum
+            ```bash
+            sha256sum -c SHA256SUMS.txt --ignore-missing
+            # macOS:
+            shasum -a 256 -c SHA256SUMS.txt --ignore-missing
+            ```
+
+            ### Quick Start
+            ```bash
+            ./omni-utility doctor --config configs/gap.toml
+            ./omni-utility list
+            ./omni-utility-server --config configs/gap.toml
+            ```
+          files: |
+            artifacts/omni-utility-*.tar.gz
+            artifacts/omni-utility-*.zip
+            artifacts/SHA256SUMS.txt

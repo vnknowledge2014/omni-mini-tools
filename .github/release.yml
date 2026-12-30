@@ -1,0 +1,28 @@
+changelog:
+  categories:
+    - title: Features
+      labels:
+        - feat
+        - enhancement
+    - title: GAP & Protocol
+      labels:
+        - gap
+        - protocol
+    - title: AI Agent & System-1
+      labels:
+        - agent
+        - system1
+    - title: Tools
+      labels:
+        - tools
+    - title: Security & Hardening
+      labels:
+        - security
+    - title: Documentation
+      labels:
+        - docs
+    - title: Maintenance
+      labels:
+        - chore
+        - ci
+        - "*"

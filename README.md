@@ -18,6 +18,7 @@ Bộ **522 công cụ tiện ích Rust native** do **Infinite Agent Labs** thi�
 | AI Providers & System-1 | `omni-utility providers [list\|check] [--json]`; mẫu [`configs/providers.example.toml`](configs/providers.example.toml) (`api_key_env` only, cấm plaintext secret); Ollama local & cloud `gemma4:31b-cloud`; embeddings `embeddinggemma-2:740m` / `openai_compatible`; Laya S1 `laya_serve`/`vega`, `laya_candle` offline, `jev_lts`, `gemini_decisions` |
 | GAP | v2.2.0 commit `cf8fba4` (trên tag `v2.2.0` `1aa5e2d`; latest `origin/main`, `M22 v2.1.0` + `v2.1.1` + `M23 v2.2.0`, `[a2a]` dual-tier profiles & fleet introspection, opt-in `docs`/`lsp`/`media`/`code-wasm`) — [chi tiết](docs/plans/24-gap-v2.2.0.md) |
 | Kế hoạch | master + 12 category + 522 tool |
+| Website & CI/CD | GitHub Pages static bundle [`site/`](site/) (`scripts/build_site.py`, 522-tool explorer, GAP v2.2.0 diagram, `DESIGN.md`, `llms.txt`) + `.github/workflows/{ci,pages,release}.yml` & `.github/release.yml` (4-platform matrix: Linux x86_64, macOS ARM64/Intel, Windows x86_64) |
 
 ## Build
 
@@ -152,6 +153,8 @@ crates/omni-utility-agent/     5 meta-tools (omni_utility_task DAG) + EmbeddedAg
 crates/omni-utility-cli/       binary `omni-utility` (list/describe/providers/run/batch/ask/system1/doctor/exec/mcp/ngc/hub)
 crates/omni-utility-server/    binary `omni-utility-server` (multi-mode GAP server; default ipc/cua/federation-peer/s1)
 configs/                gap.toml (dev), gap.prod.toml (prod), providers.example.toml, policies/ (Cedar schema + rules)
+site/                   static GitHub Pages site (522-tool explorer, DESIGN.md, llms.txt, 4 PNG assets)
+.github/                workflows/{ci,pages,release}.yml + release.yml categorized notes
 docs/plans/             master + category + tool + engine plans
 docs/registry/          inventory JSON
 ```

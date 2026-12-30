@@ -26,6 +26,7 @@ jobs:
         with:
           repository: vnknowledge2014/GraphProtocol
           path: GraphProtocol
+          token: ${{ secrets.GRAPHPROTOCOL_TOKEN || github.token }}
 
       - name: Install native build dependencies
         run: sudo apt-get update && sudo apt-get install -y libdav1d-dev pkg-config protobuf-compiler
@@ -52,6 +53,9 @@ jobs:
 
       - name: Verify registry copies match
         run: diff -q crates/omni-utility-core/data/tools.json docs/registry/tools.json
+
+      - name: Verify GitHub Pages site bundle
+        run: python3 scripts/build_site.py --verify
 
       - name: Run workspace tests
         run: cargo test -p omni-utility-core -p omni-utility-agent -p omni-utility-gap -p omni-utility-cli -p omni-utility-server
